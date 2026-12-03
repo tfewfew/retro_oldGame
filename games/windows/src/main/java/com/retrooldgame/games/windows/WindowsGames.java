@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.text.InputType;
+import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import com.retrooldgame.engines.androidruntimes.RuntimeApp;
@@ -54,7 +55,9 @@ public final class WindowsGames {
         SharedPreferences settings = getSettings(activity);
         EditText path = new EditText(activity);
         path.setSingleLine(true);
-        path.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        path.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        path.setImeOptions(EditorInfo.IME_FLAG_FORCE_ASCII | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         path.setHint(R.string.windows_shortcut_hint);
         path.setText(settings.getString(game, ""));
 

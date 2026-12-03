@@ -21,8 +21,8 @@ android {
         applicationId = 'com.softstar.swd3e'
         minSdk = 13
         targetSdk = 21
-        versionCode = 116
-        versionName = '3.1.0'
+        versionCode = 117
+        versionName = '3.2.0'
     }
 
     signingConfigs {

@@ -22,6 +22,8 @@ public class LibraryActivity extends Activity {
     private static final int TITLE = Color.rgb(245, 237, 217);
     private static final int SECTION = Color.rgb(222, 197, 142);
     private static final int DETAILS = Color.rgb(182, 199, 185);
+    private static final String NEW_PAL_SHORTCUT = "new_pal";
+    private static final String TWIN_HEROES_SHORTCUT = "twin_heroes";
 
     private TextView swordOneStatus;
     private TextView swordTwoStatus;
@@ -29,6 +31,9 @@ public class LibraryActivity extends Activity {
     private TextView palOneStatus;
     private TextView palTwoStatus;
     private TextView palThreeStatus;
+    private TextView newPalStatus;
+    private TextView jinYongStatus;
+    private TextView twinHeroesStatus;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -39,20 +44,14 @@ public class LibraryActivity extends Activity {
         screen.setBackgroundColor(BACKGROUND);
 
         LinearLayout content = verticalLayout();
-        content.setPadding(dp(24), dp(16), dp(24), dp(16));
+        content.setPadding(dp(24), dp(12), dp(24), dp(12));
         screen.addView(content);
 
-        TextView heading = text(getString(R.string.library_name), 29, TITLE);
+        TextView heading = text(getString(R.string.library_name), 27, TITLE);
         heading.setTypeface(Typeface.SERIF, Typeface.BOLD);
         content.addView(heading);
 
-        LinearLayout shelves = new LinearLayout(this);
-        shelves.setBaselineAligned(false);
-        LinearLayout.LayoutParams shelfParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        shelfParams.topMargin = dp(12);
-        content.addView(shelves, shelfParams);
-
+        LinearLayout shelves = addRow(content, 8);
         LinearLayout sword = addSeries(shelves, R.string.sword_series, 12);
         LinearLayout paladin = addSeries(shelves, R.string.paladin_series, 0);
 
@@ -71,6 +70,19 @@ public class LibraryActivity extends Activity {
         palTwoStatus = addWindowsGame(paladin, R.string.pal_two, "pal2");
         palThreeStatus = addGame(paladin, R.string.pal_three, PalThree.status(this),
                 () -> PalThree.open(this));
+        newPalStatus = addWindowsGame(paladin, R.string.new_pal, NEW_PAL_SHORTCUT);
+
+        LinearLayout otherGames = verticalLayout();
+        LinearLayout.LayoutParams otherParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        otherParams.topMargin = dp(4);
+        content.addView(otherGames, otherParams);
+        addSectionHeading(otherGames, R.string.other_games);
+        LinearLayout otherRow = addRow(otherGames, 0);
+        jinYongStatus = addGame(addColumn(otherRow, 12), R.string.jin_yong, dosStatus,
+                () -> DosGames.open(this, R.string.jin_yong));
+        twinHeroesStatus = addWindowsGame(addColumn(otherRow, 0), R.string.twin_heroes,
+                TWIN_HEROES_SHORTCUT);
 
         setContentView(screen);
         if (state == null && !screen.isInTouchMode()) {
@@ -84,8 +96,11 @@ public class LibraryActivity extends Activity {
         int dosStatus = DosGames.status(this);
         swordOneStatus.setText(dosStatus);
         swordTwoStatus.setText(dosStatus);
+        jinYongStatus.setText(dosStatus);
         swordThreeStatus.setText(WindowsGames.status(this, "swd3"));
         palTwoStatus.setText(WindowsGames.status(this, "pal2"));
+        newPalStatus.setText(WindowsGames.status(this, NEW_PAL_SHORTCUT));
+        twinHeroesStatus.setText(WindowsGames.status(this, TWIN_HEROES_SHORTCUT));
         palOneStatus.setText(PalOne.status(this));
         palThreeStatus.setText(PalThree.status(this));
     }
@@ -120,29 +135,47 @@ public class LibraryActivity extends Activity {
     }
 
     private LinearLayout addSeries(LinearLayout shelves, int label, int rightMargin) {
+        LinearLayout group = addColumn(shelves, rightMargin);
+        addSectionHeading(group, label);
+        return group;
+    }
+
+    private LinearLayout addRow(LinearLayout parent, int topMargin) {
+        LinearLayout row = new LinearLayout(this);
+        row.setBaselineAligned(false);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(topMargin);
+        parent.addView(row, params);
+        return row;
+    }
+
+    private LinearLayout addColumn(LinearLayout row, int rightMargin) {
         LinearLayout group = verticalLayout();
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         params.rightMargin = dp(rightMargin);
-        shelves.addView(group, params);
+        row.addView(group, params);
+        return group;
+    }
 
+    private void addSectionHeading(LinearLayout group, int label) {
         TextView heading = text(getString(label), 17, SECTION);
         heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         heading.setPadding(dp(2), 0, 0, dp(6));
         group.addView(heading);
-        return group;
     }
 
     private TextView addGame(LinearLayout group, int label, int details, Runnable open) {
         LinearLayout card = verticalLayout();
         card.setBackgroundResource(R.drawable.game_card);
-        card.setPadding(dp(12), dp(8), dp(12), dp(8));
+        card.setPadding(dp(12), dp(6), dp(12), dp(6));
         card.setFocusable(true);
         card.setOnClickListener(view -> open.run());
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        params.bottomMargin = dp(6);
+        params.bottomMargin = dp(5);
         group.addView(card, params);
 
         TextView name = text(getString(label), 18, TITLE);
