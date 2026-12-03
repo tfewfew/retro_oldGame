@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <queries>
-        <package android:name="com.whereq.dosbox" />
-    </queries>
+    <application>
+        <activity android:name=".DosDataActivity"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+        <activity android:name="com.whereq.dosbox.RetroDosActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode"
+            android:exported="false"
+            android:process=":dosbox"
+            android:screenOrientation="landscape" />
+    </application>
 </manifest>

@@ -10,9 +10,4 @@
             android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
     </application>
 
-    <queries>
-        <package android:name="com.sdlpal.sdlpal" />
-        <package android:name="com.softstar.sdlpal" />
-        <package android:name="com.softstar.sdlpal98" />
-    </queries>
 </manifest>

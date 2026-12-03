@@ -14,6 +14,35 @@ android {
     }
 }
 
-dependencies {
-    implementation project(':engines:android-runtimes')
+def sdk = androidComponents.sdkComponents.sdkDirectory
+def platformJar = sdk.map { it.file('platforms/android-36/android.jar') }
+def bridgeClasses = tasks.register('compileDosboxBridge', JavaCompile) {
+    source = fileTree('src/bridge/java') { include '**/*.java' }
+    classpath = files(platformJar)
+    options.release = 8
+    destinationDirectory = layout.buildDirectory.dir('classes/dosboxBridge')
 }
+def bridgeJar = tasks.register('dosboxBridgeJar', Jar) {
+    archiveFileName = 'dosbox-bridge.jar'
+    destinationDirectory = layout.buildDirectory.dir('intermediates/dosboxBridge')
+    from bridgeClasses.flatMap { it.destinationDirectory }
+}
+
+def bridgeAssets = layout.buildDirectory.dir('generated/dosboxBridgeAssets')
+def engineJar = bridgeAssets.map { it.file('engines/dosbox.jar') }
+def dexBridge = tasks.register('dexDosboxBridge', JavaExec) {
+    def jar = bridgeJar.flatMap { it.archiveFile }
+    inputs.files(jar, platformJar)
+    outputs.file(engineJar)
+    classpath = files(sdk.map { it.file('build-tools/36.1.0/lib/d8.jar') })
+    mainClass = 'com.android.tools.r8.D8'
+    doFirst {
+        def output = engineJar.get().asFile
+        output.parentFile.mkdirs()
+        setArgs(['--min-api', '28', '--lib', platformJar.get().asFile.absolutePath,
+                 '--output', output.absolutePath, jar.get().asFile.absolutePath])
+    }
+}
+
+android.sourceSets.main.assets.srcDir(bridgeAssets)
+tasks.named('preBuild') { dependsOn dexBridge }

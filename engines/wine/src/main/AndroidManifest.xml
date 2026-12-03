@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Wine's control and MIDI sockets use 127.0.0.1. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application>
+        <activity android:name="com.winlator.RetroWineActivity"
+            android:exported="false"
+            android:process=":wine"
+            android:screenOrientation="landscape"
+            android:theme="@style/AppThemeDark" />
+        <activity android:name="com.winlator.XServerDisplayActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|navigation"
+            android:exported="false"
+            android:process=":wine"
+            android:screenOrientation="sensorLandscape"
+            android:theme="@style/AppThemeFullscreenDark" />
+        <activity android:name="com.winlator.MainActivity"
+            android:exported="false"
+            android:process=":wine"
+            android:theme="@style/AppThemeDark" />
+        <activity android:name="com.winlator.ControlsEditorActivity"
+            android:exported="false"
+            android:process=":wine"
+            android:theme="@style/AppThemeFullscreenDark" />
+        <activity android:name="com.winlator.ExternalControllerBindingsActivity"
+            android:exported="false"
+            android:process=":wine"
+            android:theme="@style/AppThemeDark" />
+    </application>
+</manifest>

@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="dos_ready">WhereQ-DOSBox</string>
-    <string name="dos_runtime_needed">需安装 WhereQ-DOSBox</string>
-    <string name="dos_runtime_install">请先安装 WhereQ-DOSBox，再导入本地 DOS 游戏 ZIP。</string>
-    <string name="dos_import_help">选择已有的 DOS 游戏 ZIP 导入。导入完成后，在 WhereQ-DOSBox 里选 Play。只需导入一次。</string>
-    <string name="dos_import_zip">导入 ZIP</string>
-    <string name="dos_open_runtime">打开 DOSBox</string>
+    <string name="dos_ready">内置 DOSBox</string>
+    <string name="dos_import_help">选择 ZIP。游戏文件和 PLAY.BAT 需要位于压缩包根目录。</string>
+    <string name="dos_import_zip">选择 ZIP</string>
+    <string name="dos_importing">正在解压游戏数据</string>
+    <string name="dos_import_failed">无法导入游戏。请确认压缩包可读取，且根目录包含 PLAY.BAT。</string>
 </resources>

@@ -1,13 +1,11 @@
 package com.retrooldgame.launcher;
 
+import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.os.Build;
 import android.os.Bundle;
-import android.os.Process;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -18,7 +16,6 @@ import com.retrooldgame.games.dos.DosGames;
 import com.retrooldgame.games.pal1.PalOne;
 import com.retrooldgame.games.pal3.PalThree;
 import com.retrooldgame.games.windows.WindowsGames;
-import com.softstar.swd3e.StartActivity;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -27,12 +24,11 @@ public class LibraryActivity extends Activity {
     private static final int TITLE = Color.rgb(245, 237, 217);
     private static final int SECTION = Color.rgb(222, 197, 142);
     private static final int DETAILS = Color.rgb(182, 199, 185);
+    private static final int STORAGE_REQUEST = 1;
     private final Map<String, TextView> windowsStatuses = new LinkedHashMap<>();
-    private TextView swordOneStatus;
-    private TextView swordTwoStatus;
     private TextView palOneStatus;
     private TextView palThreeStatus;
-    private TextView jinYongStatus;
+    private Runnable pendingGame;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -54,22 +50,18 @@ public class LibraryActivity extends Activity {
         LinearLayout sword = addSeries(shelves, R.string.sword_series, 12);
         LinearLayout paladin = addSeries(shelves, R.string.paladin_series, 0);
 
-        boolean supportsTianzhihen = supportsTianzhihen();
-        TextView localGame = addGame(sword, R.string.tianzhihen,
-                supportsTianzhihen ? R.string.local_game : R.string.tianzhihen_needs_32bit,
-                this::openTianzhihen);
-        int dosStatus = DosGames.status(this);
-        swordOneStatus = addGame(sword, R.string.sword_one, dosStatus,
-                () -> DosGames.open(this, R.string.sword_one));
-        swordTwoStatus = addGame(sword, R.string.sword_two, dosStatus,
-                () -> DosGames.open(this, R.string.sword_two));
+        int dosStatus = com.retrooldgame.games.dos.R.string.dos_ready;
+        TextView swordOneStatus = addGame(sword, R.string.sword_one, dosStatus,
+                () -> DosGames.open(this, "swd1", R.string.sword_one, "SwdDos1.zip"));
+        addGame(sword, R.string.sword_two, dosStatus,
+                () -> DosGames.open(this, "swd2", R.string.sword_two, "SwdDos2Ready.zip", "SwdDos2.zip"));
 
         addWindowsGame(sword, R.string.sword_three, "swd3");
 
         palOneStatus = addGame(paladin, R.string.pal_one, PalOne.status(this),
                 () -> PalOne.open(this));
         ((View) palOneStatus.getParent()).setOnLongClickListener(view -> {
-            PalOne.configure(this);
+            withGameStorage(() -> PalOne.configure(this));
             return true;
         });
         addWindowsGame(paladin, R.string.pal_two, "pal2");
@@ -89,37 +81,24 @@ public class LibraryActivity extends Activity {
 
         LinearLayout otherGames = addSection(content, R.string.other_games);
         LinearLayout otherRow = addRow(otherGames, 0);
-        jinYongStatus = addGame(addColumn(otherRow, 12), R.string.jin_yong, dosStatus,
-                () -> DosGames.open(this, R.string.jin_yong));
+        addGame(addColumn(otherRow, 12), R.string.jin_yong, dosStatus,
+                () -> DosGames.open(this, "jinyong", R.string.jin_yong, "RetroOldGame/JinYongDOS.zip", "JinYongDOS.zip"));
         addWindowsGame(addColumn(otherRow, 0), R.string.handkerchief, "handkerchief");
 
         setContentView(screen);
         if (state == null && !screen.isInTouchMode()) {
-            ((View) localGame.getParent()).requestFocus();
+            ((View) swordOneStatus.getParent()).requestFocus();
         }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        int dosStatus = DosGames.status(this);
-        swordOneStatus.setText(dosStatus);
-        swordTwoStatus.setText(dosStatus);
-        jinYongStatus.setText(dosStatus);
         for (Map.Entry<String, TextView> entry : windowsStatuses.entrySet()) {
             entry.getValue().setText(WindowsGames.status(this, entry.getKey()));
         }
         palOneStatus.setText(PalOne.status(this));
         palThreeStatus.setText(PalThree.status(this));
-    }
-
-    @Override
-    protected void onActivityResult(int request, int result, Intent data) {
-        super.onActivityResult(request, result, data);
-        if (request == DosGames.IMPORT_REQUEST && result == RESULT_OK
-                && data != null && data.getData() != null) {
-            DosGames.importArchive(this, data.getData());
-        }
     }
 
     @Override
@@ -142,23 +121,32 @@ public class LibraryActivity extends Activity {
         return super.dispatchKeyEvent(event);
     }
 
-    private boolean supportsTianzhihen() {
-        if (Build.VERSION.SDK_INT >= 23) {
-            return !Process.is64Bit();
+    private void withGameStorage(Runnable open) {
+        if (hasGameStorage()) {
+            open.run();
+        } else {
+            pendingGame = open;
+            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE,
+                    Manifest.permission.WRITE_EXTERNAL_STORAGE}, STORAGE_REQUEST);
         }
-        return Build.VERSION.SDK_INT < 21
-                || !getApplicationInfo().nativeLibraryDir.endsWith("/arm64");
     }
 
-    private void openTianzhihen() {
-        if (supportsTianzhihen()) {
-            startActivity(new Intent(this, StartActivity.class));
-        } else {
-            new AlertDialog.Builder(this)
-                    .setTitle(R.string.tianzhihen)
-                    .setMessage(R.string.tianzhihen_needs_32bit)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .show();
+    private boolean hasGameStorage() {
+        return checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
+                    == PackageManager.PERMISSION_GRANTED
+                && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    == PackageManager.PERMISSION_GRANTED;
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == STORAGE_REQUEST) {
+            Runnable open = pendingGame;
+            pendingGame = null;
+            if (open != null && hasGameStorage()) {
+                open.run();
+            }
         }
     }
 
@@ -209,7 +197,7 @@ public class LibraryActivity extends Activity {
         card.setBackgroundResource(R.drawable.game_card);
         card.setPadding(dp(12), dp(6), dp(12), dp(6));
         card.setFocusable(true);
-        card.setOnClickListener(view -> open.run());
+        card.setOnClickListener(view -> withGameStorage(open));
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -228,7 +216,7 @@ public class LibraryActivity extends Activity {
         TextView status = addGame(group, title, WindowsGames.status(this, game),
                 () -> WindowsGames.open(this, title, game));
         ((View) status.getParent()).setOnLongClickListener(view -> {
-            WindowsGames.configure(this, title, game);
+            withGameStorage(() -> WindowsGames.configure(this, title, game));
             return true;
         });
         windowsStatuses.put(game, status);

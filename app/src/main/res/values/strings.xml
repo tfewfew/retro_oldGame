@@ -6,7 +6,6 @@
     <string name="sword_one">轩辕剑壹</string>
     <string name="sword_two">轩辕剑贰</string>
     <string name="sword_three">轩辕剑叁 云和山的彼端</string>
-    <string name="tianzhihen">轩辕剑叁外传 天之痕</string>
     <string name="pal_one">仙剑奇侠传</string>
     <string name="pal_two">仙剑奇侠传二</string>
     <string name="pal_three">仙剑奇侠传三</string>
@@ -20,6 +19,4 @@
     <string name="twin_heroes_moon">新绝代双骄叁 明月孤星</string>
     <string name="twin_heroes_prequel">新绝代双骄前传</string>
     <string name="handkerchief">手绢2000</string>
-    <string name="local_game">本地 OBB</string>
-    <string name="tianzhihen_needs_32bit">天之痕需要 32 位 ARM 进程。</string>
 </resources>

@@ -1,0 +1,699 @@
+diff --git a/app/src/main/java/com/winlator/ContainerDetailFragment.java b/app/src/main/java/com/winlator/ContainerDetailFragment.java
+index 8b8cd46..028b22b 100644
+--- a/app/src/main/java/com/winlator/ContainerDetailFragment.java
++++ b/app/src/main/java/com/winlator/ContainerDetailFragment.java
+@@ -509,8 +509,8 @@ public class ContainerDetailFragment extends Fragment {
+ 
+         popupMenu.setOnMenuItemClickListener((menuItem) -> {
+             int itemId = menuItem.getItemId();
+-            switch (itemId) {
+-                case R.id.menu_item_open_directory:
++            switch (getResources().getResourceEntryName(itemId)) {
++                case "menu_item_open_directory":
+                     openDirectoryCallback = (path) -> {
+                         drive.path = path;
+                         editText.setText(path);
+@@ -520,11 +520,11 @@ public class ContainerDetailFragment extends Fragment {
+                     intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.fromFile(Environment.getExternalStorageDirectory()));
+                     activity.startActivityFromFragment($this, intent, MainActivity.OPEN_DIRECTORY_REQUEST_CODE);
+                     break;
+-                case R.id.menu_item_downloads:
++                case "menu_item_downloads":
+                     drive.path = AppUtils.DIRECTORY_DOWNLOADS;
+                     editText.setText(AppUtils.DIRECTORY_DOWNLOADS);
+                     break;
+-                case R.id.menu_item_internal_storage:
++                case "menu_item_internal_storage":
+                     drive.path = AppUtils.INTERNAL_STORAGE;
+                     editText.setText(AppUtils.INTERNAL_STORAGE);
+                     break;
+diff --git a/app/src/main/java/com/winlator/ContainerFileManagerFragment.java b/app/src/main/java/com/winlator/ContainerFileManagerFragment.java
+index 872621b..4f65b31 100644
+--- a/app/src/main/java/com/winlator/ContainerFileManagerFragment.java
++++ b/app/src/main/java/com/winlator/ContainerFileManagerFragment.java
+@@ -137,17 +137,17 @@ public class ContainerFileManagerFragment extends BaseFileManagerFragment<FileIn
+     @Override
+     public boolean onOptionsItemSelected(MenuItem menuItem) {
+         int itemId = menuItem.getItemId();
+-        switch (itemId) {
+-            case R.id.menu_item_home:
++        switch (getResources().getResourceEntryName(itemId)) {
++            case "menu_item_home":
+                 folderStack.clear();
+                 refreshContent();
+                 return true;
+-            case R.id.menu_item_view_style:
++            case "menu_item_view_style":
+                 setViewStyle(viewStyle == ViewStyle.GRID ? ViewStyle.LIST : ViewStyle.GRID);
+                 preferences.edit().putString("container_file_manager_view_style", viewStyle.name()).apply();
+                 refreshViewStyleMenuItem(menuItem);
+                 return true;
+-            case R.id.menu_item_new_folder:
++            case "menu_item_new_folder":
+                 createFolder();
+                 return true;
+             default:
+@@ -343,26 +343,26 @@ public class ContainerFileManagerFragment extends BaseFileManagerFragment<FileIn
+ 
+             listItemMenu.setOnMenuItemClickListener((menuItem) -> {
+                 int itemId = menuItem.getItemId();
+-                switch (itemId) {
+-                    case R.id.menu_item_copy:
+-                    case R.id.menu_item_cut:
++                switch (getResources().getResourceEntryName(itemId)) {
++                    case "menu_item_copy":
++                    case "menu_item_cut":
+                         instantiateClipboard(file, itemId == R.id.menu_item_cut);
+                         break;
+-                    case R.id.menu_item_remove:
++                    case "menu_item_remove":
+                         clearClipboard();
+                         ContentDialog.confirm(context, R.string.do_you_want_to_remove_this_file, () -> removeFile(file.toFile()));
+                         break;
+-                    case R.id.menu_item_rename:
++                    case "menu_item_rename":
+                         clearClipboard();
+                         ContentDialog.prompt(context, R.string.rename, file.name, (newName) -> {
+                             file.renameTo(newName);
+                             refreshContent();
+                         });
+                         break;
+-                    case R.id.menu_item_add_favorite:
++                    case "menu_item_add_favorite":
+                         addFavorite(file);
+                         break;
+-                    case R.id.menu_item_info:
++                    case "menu_item_info":
+                         (new FileInfoDialog(context, file, container)).show();
+                         break;
+                 }
+diff --git a/app/src/main/java/com/winlator/ContainersFragment.java b/app/src/main/java/com/winlator/ContainersFragment.java
+index aab4c0a..8af876c 100644
+--- a/app/src/main/java/com/winlator/ContainersFragment.java
++++ b/app/src/main/java/com/winlator/ContainersFragment.java
+@@ -145,14 +145,14 @@ public class ContainersFragment extends Fragment {
+             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) listItemMenu.setForceShowIcon(true);
+ 
+             listItemMenu.setOnMenuItemClickListener((menuItem) -> {
+-                switch (menuItem.getItemId()) {
+-                    case R.id.menu_item_file_manager:
++                switch (getResources().getResourceEntryName(menuItem.getItemId())) {
++                    case "menu_item_file_manager":
+                         activity.showFragment(new ContainerFileManagerFragment(container.id));
+                         break;
+-                    case R.id.menu_item_edit:
++                    case "menu_item_edit":
+                         activity.showFragment(new ContainerDetailFragment(container.id));
+                         break;
+-                    case R.id.menu_item_duplicate:
++                    case "menu_item_duplicate":
+                         ContentDialog.confirm(getContext(), R.string.do_you_want_to_duplicate_this_container, () -> {
+                             preloaderDialog.show(R.string.duplicating_container);
+                             manager.duplicateContainerAsync(container, () -> {
+@@ -161,7 +161,7 @@ public class ContainersFragment extends Fragment {
+                             });
+                         });
+                         break;
+-                    case R.id.menu_item_remove:
++                    case "menu_item_remove":
+                         ContentDialog.confirm(getContext(), R.string.do_you_want_to_remove_this_container, () -> {
+                             preloaderDialog.show(R.string.removing_container);
+                             manager.removeContainerAsync(container, () -> {
+@@ -170,7 +170,7 @@ public class ContainersFragment extends Fragment {
+                             });
+                         });
+                         break;
+-                    case R.id.menu_item_info:
++                    case "menu_item_info":
+                         (new StorageInfoDialog(activity, container)).show();
+                         break;
+                 }
+diff --git a/app/src/main/java/com/winlator/ControlsEditorActivity.java b/app/src/main/java/com/winlator/ControlsEditorActivity.java
+index 852d708..5ab04c7 100644
+--- a/app/src/main/java/com/winlator/ControlsEditorActivity.java
++++ b/app/src/main/java/com/winlator/ControlsEditorActivity.java
+@@ -114,18 +114,18 @@ public class ControlsEditorActivity extends AppCompatActivity implements View.On
+ 
+     @Override
+     public void onClick(View v) {
+-        switch (v.getId()) {
+-            case R.id.BTAddElement:
++        switch (getResources().getResourceEntryName(v.getId())) {
++            case "BTAddElement":
+                 if (!inputControlsView.addElement()) {
+                     AppUtils.showToast(this, R.string.no_profile_selected);
+                 }
+                 break;
+-            case R.id.BTRemoveElement:
++            case "BTRemoveElement":
+                 if (!inputControlsView.removeElement()) {
+                     AppUtils.showToast(this, R.string.no_control_element_selected);
+                 }
+                 break;
+-            case R.id.BTElementSettings:
++            case "BTElementSettings":
+                 ControlElement selectedElement = inputControlsView.getSelectedElement();
+                 if (selectedElement != null) {
+                     showControlElementSettings(v);
+diff --git a/app/src/main/java/com/winlator/InputControlsFragment.java b/app/src/main/java/com/winlator/InputControlsFragment.java
+index c815c59..79a5796 100644
+--- a/app/src/main/java/com/winlator/InputControlsFragment.java
++++ b/app/src/main/java/com/winlator/InputControlsFragment.java
+@@ -32,7 +32,6 @@ import com.winlator.contentdialog.ContentDialog;
+ import com.winlator.core.AppUtils;
+ import com.winlator.core.Callback;
+ import com.winlator.core.FileUtils;
+-import com.winlator.core.HttpUtils;
+ import com.winlator.inputcontrols.ControlsProfile;
+ import com.winlator.inputcontrols.ExternalController;
+ import com.winlator.inputcontrols.InputControlsManager;
+@@ -48,7 +47,6 @@ import java.util.Locale;
+ import java.util.concurrent.atomic.AtomicInteger;
+ 
+ public class InputControlsFragment extends Fragment {
+-    private static final String INPUT_CONTROLS_URL = "https://raw.githubusercontent.com/brunodev85/winlator/main/input_controls/%s";
+     private InputControlsManager manager;
+     private ControlsProfile currentProfile;
+     private Runnable updateLayout;
+@@ -172,22 +170,7 @@ public class InputControlsFragment extends Fragment {
+             else AppUtils.showToast(context, R.string.no_profile_selected);
+         });
+ 
+-        view.findViewById(R.id.BTImportProfile).setOnClickListener((v) -> {
+-            PopupMenu popupMenu = new PopupMenu(context, v);
+-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) popupMenu.setForceShowIcon(true);
+-            popupMenu.inflate(R.menu.open_file_popup_menu);
+-            popupMenu.setOnMenuItemClickListener((menuItem) -> {
+-                int itemId = menuItem.getItemId();
+-                if (itemId == R.id.menu_item_open_file) {
+-                    openProfileFile(sProfile);
+-                }
+-                else if (itemId == R.id.menu_item_download_file) {
+-                    downloadProfileList(sProfile);
+-                }
+-                return true;
+-            });
+-            popupMenu.show();
+-        });
++        view.findViewById(R.id.BTImportProfile).setOnClickListener(v -> openProfileFile(sProfile));
+ 
+         view.findViewById(R.id.BTExportProfile).setOnClickListener((v) -> {
+             if (currentProfile != null) {
+@@ -224,46 +207,6 @@ public class InputControlsFragment extends Fragment {
+         getActivity().startActivityFromFragment(this, intent, MainActivity.OPEN_FILE_REQUEST_CODE);
+     }
+ 
+-    private void downloadSelectedProfiles(final Spinner sProfile, String[] items, final ArrayList<Integer> positions) {
+-        final MainActivity activity = (MainActivity)getActivity();
+-        activity.preloaderDialog.show(R.string.downloading_file);
+-        currentProfile = null;
+-        final AtomicInteger processedItemCount = new AtomicInteger();
+-
+-        for (int position : positions) {
+-            HttpUtils.download(String.format(INPUT_CONTROLS_URL, items[position]), (content) -> {
+-                try {
+-                    if (content != null) manager.importProfile(new JSONObject(content));
+-                }
+-                catch (JSONException e) {}
+-                if (processedItemCount.incrementAndGet() == positions.size()) {
+-                    activity.runOnUiThread(() -> {
+-                        activity.preloaderDialog.close();
+-                        loadProfileSpinner(sProfile);
+-                        updateLayout.run();
+-                    });
+-                }
+-            });
+-        }
+-    }
+-
+-    private void downloadProfileList(final Spinner sProfile) {
+-        final MainActivity activity = (MainActivity)getActivity();
+-        activity.preloaderDialog.show(R.string.loading);
+-        HttpUtils.download(String.format(INPUT_CONTROLS_URL, "index.txt"), (content) -> activity.runOnUiThread(() -> {
+-            activity.preloaderDialog.close();
+-            if (content != null) {
+-                final String[] items = content.split("\n");
+-                ContentDialog.showSelectionList(activity, R.string.import_profile, items, true, (positions) -> {
+-                    if (!positions.isEmpty()) {
+-                        ContentDialog.confirm(activity, R.string.do_you_want_to_download_the_selected_profiles, () -> downloadSelectedProfiles(sProfile, items, positions));
+-                    }
+-                });
+-            }
+-            else AppUtils.showToast(activity, R.string.a_network_error_occurred);
+-        }));
+-    }
+-
+     @Override
+     public void onStart() {
+         super.onStart();
+diff --git a/app/src/main/java/com/winlator/MainActivity.java b/app/src/main/java/com/winlator/MainActivity.java
+index dd126b1..acd8e89 100644
+--- a/app/src/main/java/com/winlator/MainActivity.java
++++ b/app/src/main/java/com/winlator/MainActivity.java
+@@ -25,7 +25,6 @@ import androidx.fragment.app.FragmentManager;
+ import androidx.preference.PreferenceManager;
+ 
+ import com.google.android.material.navigation.NavigationView;
+-import com.winlator.contentdialog.AboutDialog;
+ import com.winlator.core.AppUtils;
+ import com.winlator.core.Callback;
+ import com.winlator.core.LocaleHelper;
+@@ -185,24 +184,21 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
+             fragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+         }
+ 
+-        switch (item.getItemId()) {
+-            case R.id.menu_item_shortcuts:
++        switch (getResources().getResourceEntryName(item.getItemId())) {
++            case "menu_item_shortcuts":
+                 preferences.edit().putBoolean("show_shortcuts_first", true).apply();
+                 showFragment(new ShortcutsFragment());
+                 break;
+-            case R.id.menu_item_containers:
++            case "menu_item_containers":
+                 preferences.edit().putBoolean("show_shortcuts_first", false).apply();
+                 showFragment(new ContainersFragment());
+                 break;
+-            case R.id.menu_item_input_controls:
++            case "menu_item_input_controls":
+                 showFragment(new InputControlsFragment(selectedProfileId));
+                 break;
+-            case R.id.menu_item_settings:
++            case "menu_item_settings":
+                 showFragment(new SettingsFragment());
+                 break;
+-            case R.id.menu_item_about:
+-                (new AboutDialog(this)).show();
+-                break;
+         }
+         return true;
+     }
+diff --git a/app/src/main/java/com/winlator/ShortcutsFragment.java b/app/src/main/java/com/winlator/ShortcutsFragment.java
+index ca3c83b..20a6fa1 100644
+--- a/app/src/main/java/com/winlator/ShortcutsFragment.java
++++ b/app/src/main/java/com/winlator/ShortcutsFragment.java
+@@ -191,16 +191,16 @@ public class ShortcutsFragment extends BaseFileManagerFragment<Shortcut> {
+ 
+             listItemMenu.setOnMenuItemClickListener((menuItem) -> {
+                 int itemId = menuItem.getItemId();
+-                switch (itemId) {
+-                    case R.id.menu_item_settings:
++                switch (getResources().getResourceEntryName(itemId)) {
++                    case "menu_item_settings":
+                         clearClipboard();
+                         (new ShortcutSettingsDialog(ShortcutsFragment.this, shortcut)).show();
+                         break;
+-                    case R.id.menu_item_copy:
+-                    case R.id.menu_item_cut:
++                    case "menu_item_copy":
++                    case "menu_item_cut":
+                         instantiateClipboard(shortcut, itemId == R.id.menu_item_cut);
+                         break;
+-                    case R.id.menu_item_remove:
++                    case "menu_item_remove":
+                         clearClipboard();
+                         ContentDialog.confirm(context, R.string.do_you_want_to_remove_this_file, () -> {
+                             shortcut.remove();
+diff --git a/app/src/main/java/com/winlator/XServerDisplayActivity.java b/app/src/main/java/com/winlator/XServerDisplayActivity.java
+index 53fb456..47e0a4a 100644
+--- a/app/src/main/java/com/winlator/XServerDisplayActivity.java
++++ b/app/src/main/java/com/winlator/XServerDisplayActivity.java
+@@ -67,7 +67,6 @@ import com.winlator.inputcontrols.ExternalController;
+ import com.winlator.inputcontrols.InputControlsManager;
+ import com.winlator.math.Mathf;
+ import com.winlator.renderer.GLRenderer;
+-import com.winlator.services.ForegroundService;
+ import com.winlator.widget.FrameRating;
+ import com.winlator.widget.InputControlsView;
+ import com.winlator.widget.MagnifierView;
+@@ -80,7 +79,6 @@ import com.winlator.xenvironment.RootFS;
+ import com.winlator.xenvironment.XEnvironment;
+ import com.winlator.xenvironment.components.ALSAServerComponent;
+ import com.winlator.xenvironment.components.GuestProgramLauncherComponent;
+-import com.winlator.xenvironment.components.NetworkInfoUpdateComponent;
+ import com.winlator.xenvironment.components.PulseAudioComponent;
+ import com.winlator.xenvironment.components.SysVSharedMemoryComponent;
+ import com.winlator.xenvironment.components.VirGLRendererComponent;
+@@ -144,7 +142,6 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+         AppUtils.hideSystemUI(this);
+         AppUtils.keepScreenOn(this);
+         setContentView(R.layout.xserver_display_activity);
+-        ForegroundService.startSession(this);
+ 
+         final PreloaderDialog preloaderDialog = new PreloaderDialog(this);
+         preferences = PreferenceManager.getDefaultSharedPreferences(this);
+@@ -316,12 +313,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+             xServerView.onResume();
+             environment.onResume();
+         }
+-        ForegroundService.onResumeSession(this);
+     }
+ 
+     @Override
+     public void onPause() {
+-        ForegroundService.onPauseSession(this);
+         super.onPause();
+         if (environment != null && !isInPictureInPictureMode()) {
+             environment.onPause();
+@@ -332,14 +327,12 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+     @Override
+     public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, Configuration newConfig) {
+         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+-        ForegroundService.setPipMode(isInPictureInPictureMode);
+     }
+ 
+     @Override
+     protected void onDestroy() {
+         winHandler.stop();
+         if (environment != null) environment.stopEnvironmentComponents();
+-        ForegroundService.stopSession(this);
+         super.onDestroy();
+     }
+ 
+@@ -356,28 +349,28 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+     @Override
+     public boolean onNavigationItemSelected(@NonNull MenuItem item) {
+         final GLRenderer renderer = xServerView.getRenderer();
+-        switch (item.getItemId()) {
+-            case R.id.menu_item_keyboard:
++        switch (getResources().getResourceEntryName(item.getItemId())) {
++            case "menu_item_keyboard":
+                 AppUtils.showKeyboard(this);
+                 drawerLayout.closeDrawers();
+                 break;
+-            case R.id.menu_item_input_controls:
++            case "menu_item_input_controls":
+                 showInputControlsDialog();
+                 drawerLayout.closeDrawers();
+                 break;
+-            case R.id.menu_item_toggle_fullscreen:
++            case "menu_item_toggle_fullscreen":
+                 renderer.toggleFullscreen();
+                 drawerLayout.closeDrawers();
+                 break;
+-            case R.id.menu_item_task_manager:
++            case "menu_item_task_manager":
+                 (new TaskManagerDialog(this)).show();
+                 drawerLayout.closeDrawers();
+                 break;
+-            case R.id.menu_item_active_windows:
++            case "menu_item_active_windows":
+                 (new ActiveWindowsDialog(this)).show();
+                 drawerLayout.closeDrawers();
+                 break;
+-            case R.id.menu_item_magnifier:
++            case "menu_item_magnifier":
+                 if (magnifierView == null) {
+                     final FrameLayout container = findViewById(R.id.FLXServerDisplay);
+                     magnifierView = new MagnifierView(this);
+@@ -394,25 +387,25 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+                 }
+                 drawerLayout.closeDrawers();
+                 break;
+-            case R.id.menu_item_screen_effect:
++            case "menu_item_screen_effect":
+                 (new ScreenEffectDialog(this)).show();
+                 drawerLayout.closeDrawers();
+                 break;
+-            case R.id.menu_item_pip_mode:
++            case "menu_item_pip_mode":
+                 PictureInPictureParams pipParams = (new PictureInPictureParams.Builder())
+                     .setAspectRatio(screenInfo.aspectRatio())
+                     .build();
+                 enterPictureInPictureMode(pipParams);
+                 drawerLayout.closeDrawers();
+                 break;
+-            case R.id.menu_item_logs:
++            case "menu_item_logs":
+                 debugDialog.show();
+                 drawerLayout.closeDrawers();
+                 break;
+-            case R.id.menu_item_touchpad_help:
++            case "menu_item_touchpad_help":
+                 showTouchpadHelpDialog();
+                 break;
+-            case R.id.menu_item_exit:
++            case "menu_item_exit":
+                 exit();
+                 break;
+         }
+@@ -426,16 +419,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+     private void exit() {
+         winHandler.stop();
+         if (environment != null) environment.stopEnvironmentComponents();
+-
+-        Intent intent = getIntent();
+-        if (intent.hasExtra("exec_path")) {
+-            AppUtils.RestartApplicationOptions options = new AppUtils.RestartApplicationOptions();
+-            options.containerId = container.id;
+-            options.startPath = FileUtils.getDirname(intent.getStringExtra("exec_path"));
+-            AppUtils.restartApplication(this, options);
+-        }
+-        else AppUtils.restartApplication(this);
+-        ForegroundService.stopSession(this);
++        finish();
+     }
+ 
+     private void setupWineSystemFiles() {
+@@ -477,7 +461,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+             containerDataChanged = true;
+         }
+ 
+-        boolean openAndroidBrowserFromWine = preferences.getBoolean("open_android_browser_from_wine", true);
++        boolean openAndroidBrowserFromWine = false;
+         String openAndroidBrowserFromWineStr = openAndroidBrowserFromWine ? "t" : "f";
+         if (!openAndroidBrowserFromWineStr.equals(container.getExtra("openAndroidBrowserFromWine")) || wineprefixWasUpdated) {
+             WineUtils.changeBrowsersRegistryKey(container, openAndroidBrowserFromWine);
+@@ -512,15 +496,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+ 
+             envVars.putAll(container.getEnvVars());
+             if (shortcut != null) envVars.putAll(shortcut.getExtra("envVars"));
+-            if (!envVars.has("WINEESYNC")) envVars.put("WINEESYNC", "1");
++            // The bundled glibc shared-memory mount belongs to the upstream package.
++            envVars.put("WINEESYNC", "0");
+ 
+             guestProgramLauncherComponent.setBox64Preset(shortcut != null ? shortcut.getExtra("box64Preset", container.getBox64Preset()) : container.getBox64Preset());
+         }
+ 
+         environment = new XEnvironment(this, rootFS);
+         environment.addComponent(new SysVSharedMemoryComponent(xServer, UnixSocketConfig.create(rootPath, UnixSocketConfig.SYSVSHM_SERVER_PATH)));
+-        environment.addComponent(new XServerComponent(xServer, UnixSocketConfig.create(rootPath, UnixSocketConfig.XSERVER_PATH)));
+-        environment.addComponent(new NetworkInfoUpdateComponent());
++        environment.addComponent(new XServerComponent(xServer, UnixSocketConfig.create(getFilesDir().getPath(), com.winlator.core.WineSocketPaths.X11_SERVER_PATH)));
+ 
+         if (audioDriver.equals(AudioDrivers.ALSA)) {
+             envVars.put("ANDROID_ALSA_SERVER", rootPath+UnixSocketConfig.ALSA_SERVER_PATH);
+diff --git a/app/src/main/java/com/winlator/core/GeneralComponents.java b/app/src/main/java/com/winlator/core/GeneralComponents.java
+index a035d2c..6ebc97f 100644
+--- a/app/src/main/java/com/winlator/core/GeneralComponents.java
++++ b/app/src/main/java/com/winlator/core/GeneralComponents.java
+@@ -25,7 +25,6 @@ import java.util.Locale;
+ 
+ public abstract class GeneralComponents {
+     public enum InstallMode {DOWNLOAD, FILE, BOTH}
+-    private static final String INSTALLABLE_COMPONENTS_URL = "https://raw.githubusercontent.com/brunodev85/winlator/main/installable_components/%s";
+ 
+     public enum Type {
+         BOX64, TURNIP, DXVK, VKD3D, WINED3D, SOUNDFONT, ADRENOTOOLS_DRIVER;
+@@ -228,18 +227,6 @@ public abstract class GeneralComponents {
+         return filename.replace(type.lowerName()+"-", "").replace(".tzst", "").replace(".sf2", "");
+     }
+ 
+-    private static void downloadComponentFile(final Type type, final String filename, final Spinner spinner, final String defaultItem) {
+-        final Activity activity = (Activity)spinner.getContext();
+-        File destination = new File(getComponentDir(type, activity), filename);
+-        if (destination.isFile()) destination.delete();
+-        HttpUtils.download(activity, String.format(INSTALLABLE_COMPONENTS_URL, type.lowerName()+"/"+filename), destination, (success) -> {
+-            if (success) {
+-                loadSpinner(type, spinner, parseDisplayText(type, filename), defaultItem);
+-            }
+-            else AppUtils.showToast(activity, R.string.a_network_error_occurred);
+-        });
+-    }
+-
+     private static void installFromPackagedFile(Context context, TarCompressorUtils.Type compressedType, final Type type, File originFile, String identifier, JSONArray filesJSONArray) throws JSONException {
+         File componentDir = getComponentDir(type, context);
+         File tempDir = new File(componentDir, type.lowerName()+"-"+identifier);
+@@ -327,60 +314,9 @@ public abstract class GeneralComponents {
+         activity.startActivityForResult(intent, MainActivity.OPEN_FILE_REQUEST_CODE);
+     }
+ 
+-    private static void showDownloadableListDialog(Type type, final Spinner spinner, final String defaultItem) {
+-        final Activity activity = (Activity)spinner.getContext();
+-        final PreloaderDialog preloaderDialog = new PreloaderDialog(activity);
+-        preloaderDialog.show(R.string.loading);
+-        HttpUtils.download(String.format(INSTALLABLE_COMPONENTS_URL, type.lowerName()+"/index.txt"), (content) -> activity.runOnUiThread(() -> {
+-            preloaderDialog.close();
+-            if (content != null) {
+-                if (content.isEmpty()) {
+-                    AppUtils.showToast(activity, R.string.there_are_no_items_to_download);
+-                    return;
+-                }
+-                final String[] filenames = content.split("\n");
+-                final String[] items = filenames.clone();
+-                for (int i = 0; i < items.length; i++) {
+-                    items[i] = type.title()+" "+parseDisplayText(type, items[i]);
+-                }
+-
+-                ContentDialog.showSelectionList(activity, R.string.install_component, items, false, (positions) -> {
+-                    if (!positions.isEmpty()) downloadComponentFile(type, filenames[positions.get(0)], spinner, defaultItem);
+-                });
+-            }
+-            else AppUtils.showToast(activity, R.string.a_network_error_occurred);
+-        }));
+-    }
+-
+     public static void initViews(final Type type, View toolbox, final Spinner spinner, final String selectedItem, final String defaultItem) {
+         final Context context = spinner.getContext();
+-        toolbox.findViewWithTag("install").setOnClickListener((v) -> {
+-            InstallMode installMode = type.getInstallMode();
+-            switch (installMode) {
+-                case DOWNLOAD:
+-                    showDownloadableListDialog(type, spinner, defaultItem);
+-                    break;
+-                case FILE:
+-                    openFileForInstall((MainActivity)context, type, spinner, defaultItem);
+-                    break;
+-                case BOTH:
+-                    PopupMenu popupMenu = new PopupMenu(context, v);
+-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) popupMenu.setForceShowIcon(true);
+-                    popupMenu.inflate(R.menu.open_file_popup_menu);
+-                    popupMenu.setOnMenuItemClickListener((menuItem) -> {
+-                        int itemId = menuItem.getItemId();
+-                        if (itemId == R.id.menu_item_open_file) {
+-                            openFileForInstall((MainActivity)context, type, spinner, defaultItem);
+-                        }
+-                        else if (itemId == R.id.menu_item_download_file) {
+-                            showDownloadableListDialog(type, spinner, defaultItem);
+-                        }
+-                        return true;
+-                    });
+-                    popupMenu.show();
+-                    break;
+-            }
+-        });
++        toolbox.findViewWithTag("install").setOnClickListener(v -> openFileForInstall((MainActivity)context, type, spinner, defaultItem));
+ 
+         toolbox.findViewWithTag("remove").setOnClickListener((v) -> {
+             String identifier = spinner.getSelectedItem().toString();
+diff --git a/app/src/main/java/com/winlator/core/ProcessHelper.java b/app/src/main/java/com/winlator/core/ProcessHelper.java
+index 4651b83..29d937f 100644
+--- a/app/src/main/java/com/winlator/core/ProcessHelper.java
++++ b/app/src/main/java/com/winlator/core/ProcessHelper.java
+@@ -71,7 +71,9 @@ public abstract class ProcessHelper {
+         int pid = -1;
+         try {
+             ProcessBuilder processBuilder = (new ProcessBuilder(splitCommand(command))).directory(workingDir);
+-            if (debugCallbacks.isEmpty()) processBuilder.redirectOutput(new File("/dev/null")).redirectErrorStream(true);
++            boolean box64 = command.contains("/usr/local/bin/box64");
++            if (debugCallbacks.isEmpty() && !box64) processBuilder.redirectOutput(new File("/dev/null")).redirectErrorStream(true);
++            else if (box64 && debugCallbacks.isEmpty()) processBuilder.redirectErrorStream(true);
+ 
+             Map<String, String> environment = processBuilder.environment();
+             for (String name : envVars) environment.put(name, envVars.get(name));
+@@ -87,12 +89,35 @@ public abstract class ProcessHelper {
+                 createDebugThread(process.getErrorStream());
+             }
+ 
++            else if (box64) {
++                logGuestFailures(process);
++            }
+             if (terminationCallback != null) createWaitForThread(process, terminationCallback);
+         }
+-        catch (Exception e) {}
++        catch (Exception e) {
++            android.util.Log.e("RetroWine", "Unable to start the Windows runtime process", e);
++        }
+         return pid;
+     }
+ 
++    private static void logGuestFailures(java.lang.Process process) {
++        new Thread(() -> {
++            java.util.ArrayDeque<String> tail = new java.util.ArrayDeque<>();
++            try (BufferedReader reader = new BufferedReader(new InputStreamReader(process.getInputStream()))) {
++                for (String line; (line = reader.readLine()) != null; ) {
++                    if (tail.size() == 16) tail.removeFirst();
++                    tail.addLast(line);
++                }
++                int status = process.waitFor();
++                if (status != 0) {
++                    android.util.Log.w("RetroWine", "Box64 exited with " + status + ": " + String.join("\n", tail));
++                }
++            } catch (IOException | InterruptedException error) {
++                android.util.Log.w("RetroWine", "Unable to read Box64 output", error);
++            }
++        }, "Box64 process output").start();
++    }
++
+     private static void createDebugThread(final InputStream inputStream) {
+         Executors.newSingleThreadExecutor().execute(() -> {
+             try (BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream))) {
+diff --git a/app/src/main/java/com/winlator/core/WineUtils.java b/app/src/main/java/com/winlator/core/WineUtils.java
+index 131d341..6923231 100644
+--- a/app/src/main/java/com/winlator/core/WineUtils.java
++++ b/app/src/main/java/com/winlator/core/WineUtils.java
+@@ -101,7 +101,6 @@ public abstract class WineUtils {
+             registryEditor.setStringValue("Software\\Winlator\\WFM\\ContextMenu\\7-Zip", "Open Archive", "Z:\\opt\\apps\\7-Zip\\7zFM.exe \"%FILE%\"");
+             registryEditor.setStringValue("Software\\Winlator\\WFM\\ContextMenu\\7-Zip", "Extract Here", "Z:\\opt\\apps\\7-Zip\\7zG.exe x \"%FILE%\" -r -o\"%DIR%\" -y");
+             registryEditor.setStringValue("Software\\Winlator\\WFM\\ContextMenu\\7-Zip", "Extract to Folder", "Z:\\opt\\apps\\7-Zip\\7zG.exe x \"%FILE%\" -r -o\"%DIR%\\%BASENAME%\" -y");
+-            registryEditor.setStringValue("Software\\Wine\\AddonsURL", null, "https://raw.githubusercontent.com/brunodev85/winlator/main/wine_addons/");
+             registryEditor.setStringValue("Software\\Wine\\Drivers", "Graphics", "x11");
+         }
+     }
+diff --git a/app/src/main/java/com/winlator/winhandler/TaskManagerDialog.java b/app/src/main/java/com/winlator/winhandler/TaskManagerDialog.java
+index 28849bf..9ac7601 100644
+--- a/app/src/main/java/com/winlator/winhandler/TaskManagerDialog.java
++++ b/app/src/main/java/com/winlator/winhandler/TaskManagerDialog.java
+@@ -190,15 +190,15 @@ public class TaskManagerDialog extends ContentDialog implements OnGetProcessInfo
+         listItemMenu.setOnMenuItemClickListener((menuItem) -> {
+             int itemId = menuItem.getItemId();
+             final WinHandler winHandler = activity.getWinHandler();
+-            switch (itemId) {
+-                case R.id.menu_item_process_affinity:
++            switch (activity.getResources().getResourceEntryName(itemId)) {
++                case "menu_item_process_affinity":
+                     showProcessorAffinityDialog(processInfo);
+                     break;
+-                case R.id.menu_item_bring_to_front:
++                case "menu_item_bring_to_front":
+                     winHandler.bringToFront(processInfo.name);
+                     dismiss();
+                     break;
+-                case R.id.menu_item_end_process:
++                case "menu_item_end_process":
+                     ContentDialog.confirm(activity, R.string.do_you_want_to_end_this_process, () -> {
+                         winHandler.killProcess(null, processInfo.pid);
+                     });
+diff --git a/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java b/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java
+index 84c4702..ab3e633 100644
+--- a/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java
++++ b/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java
+@@ -105,7 +105,15 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+         File shmDir = new File(rootDir, "/tmp/shm");
+         if (!shmDir.isDirectory()) shmDir.mkdirs();
+ 
+-        String command = rootDir+"/usr/local/bin/box64 "+guestExecutable;
++        File box64 = new File(rootDir, "usr/local/bin/box64");
++        File loader = new File(rootFS.getLibDir(), "ld-linux-aarch64.so.1");
++        try {
++            com.winlator.core.Box64Loader.setInterpreter(box64, loader);
++        } catch (java.io.IOException error) {
++            android.util.Log.e("RetroWine", "Could not prepare the Box64 loader", error);
++            return -1;
++        }
++        String command = box64.getPath() + " " + guestExecutable;
+ 
+         return ProcessHelper.exec(command, envVars, rootDir, (status) -> {
+             synchronized (lock) {
+diff --git a/app/src/main/res/menu/main_menu.xml b/app/src/main/res/menu/main_menu.xml
+index 40a7b19..c68ab6f 100644
+--- a/app/src/main/res/menu/main_menu.xml
++++ b/app/src/main/res/menu/main_menu.xml
+@@ -6,6 +6,5 @@
+         <item android:icon="@drawable/icon_container" android:id="@+id/menu_item_containers" android:title="@string/containers" />
+         <item android:icon="@drawable/icon_input_controls" android:id="@+id/menu_item_input_controls" android:title="@string/input_controls" />
+         <item android:icon="@drawable/icon_settings" android:id="@+id/menu_item_settings" android:title="@string/settings" />
+-        <item android:icon="@drawable/icon_about" android:id="@+id/menu_item_about" android:title="@string/about" />
+     </group>
+ </menu>
+\ No newline at end of file

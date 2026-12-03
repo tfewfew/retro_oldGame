@@ -2,6 +2,11 @@ plugins {
     id 'com.android.library'
 }
 
+import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
+
 android {
     namespace = 'com.retrooldgame.games.pal3'
     compileSdk = 36
@@ -14,6 +19,80 @@ android {
     }
 }
 
-dependencies {
-    implementation project(':engines:android-runtimes')
+def engine = layout.buildDirectory.dir('generated/pal3Arm64')
+def vendor = rootProject.file('.local/community/PAL3.apk')
+def stageRuntime = tasks.register('stagePal3Runtime') {
+    inputs.property('apkSha256', 'f089ab19f5c690cde0918feb6b0c1f064146d56f0f4f8ab7f204d34a06528314')
+    if (vendor.isFile()) {
+        inputs.file(vendor)
+    }
+    outputs.dir(engine)
+    doLast {
+        File apk = vendor
+        if (!apk.isFile()) {
+            def upstream = layout.buildDirectory.dir('downloads').get().asFile
+            upstream.mkdirs()
+            apk = new File(upstream, 'PAL3.apk')
+            if (!apk.isFile()) {
+                File download = File.createTempFile('pal3-', '.zip', upstream)
+                try {
+                    URI.create('https://github.com/0x7c13/Pal3.Unity/releases/download/v0.78/PAL3_v0.78_Android.zip')
+                            .toURL().withInputStream { stream -> download.withOutputStream { it << stream } }
+                    new ZipFile(download).withCloseable { release ->
+                        release.getInputStream(release.getEntry('PAL3.apk')).withCloseable { stream ->
+                            apk.withOutputStream { it << stream }
+                        }
+                    }
+                } finally {
+                    download.delete()
+                }
+            }
+        }
+        MessageDigest digest = MessageDigest.getInstance('SHA-256')
+        apk.eachByte(128 * 1024) { bytes, length -> digest.update(bytes, 0, length) }
+        if (digest.digest().encodeHex().toString() != inputs.properties.apkSha256) {
+            throw new GradleException("Unexpected PAL3 0.78 APK checksum: ${apk}")
+        }
+
+        def output = engine.get().asFile
+        def javaCode = new File(output, 'assets/engines/pal3.jar')
+        javaCode.parentFile.mkdirs()
+        new ZipFile(apk).withCloseable { runtime ->
+            new ZipOutputStream(new FileOutputStream(javaCode)).withCloseable { dex ->
+                runtime.entries().each { entry ->
+                    if (entry.name ==~ /classes\d*\.dex/) {
+                        dex.putNextEntry(new ZipEntry(entry.name))
+                        runtime.getInputStream(entry).withCloseable { dex << it }
+                        dex.closeEntry()
+                    } else if (!entry.directory && (entry.name.startsWith('assets/bin/Data/')
+                            || entry.name ==~ /lib\/arm64-v8a\/[A-Za-z_+0-9]+\.so/)) {
+                        def path = entry.name.replaceFirst('^lib/', 'jniLibs/')
+                        if (path.endsWith('/libc++_shared.so')) {
+                            path = path.replace('libc++_shared.so', 'libc++_pal3__.so')
+                        }
+                        File target = new File(output, path)
+                        target.parentFile.mkdirs()
+                        runtime.getInputStream(entry).withCloseable { stream ->
+                            if (path.endsWith('/libc++_pal3__.so') || path.endsWith('/libswappywrapper.so')) {
+                                // Rename exactly the pinned SONAME and DT_NEEDED string.
+                                def data = new String(stream.bytes, java.nio.charset.StandardCharsets.ISO_8859_1)
+                                def oldName = 'libc++_shared.so' + (char) 0
+                                if (data.count(oldName) != 1) {
+                                    throw new GradleException("Unexpected C++ runtime dependency: ${entry.name}")
+                                }
+                                target.bytes = data.replace(oldName, 'libc++_pal3__.so' + (char) 0)
+                                        .getBytes(java.nio.charset.StandardCharsets.ISO_8859_1)
+                            } else {
+                                target.withOutputStream { it << stream }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
+
+android.sourceSets.main.assets.srcDir(engine.map { it.dir('assets') })
+android.sourceSets.main.jniLibs.srcDir(engine.map { it.dir('jniLibs') })
+tasks.named('preBuild') { dependsOn stageRuntime }

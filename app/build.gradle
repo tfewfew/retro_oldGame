@@ -19,13 +19,13 @@ android {
 
     defaultConfig {
         applicationId = 'com.softstar.swd3e'
-        minSdk = 13
-        targetSdk = 21
-        versionCode = 121
-        versionName = '3.4.1'
-        manifestPlaceholders = [
-                prefer32BitAbi: providers.gradleProperty('retro.prefer32BitAbi').orElse('true').get()
-        ]
+        minSdk = 28
+        targetSdk = 28
+        versionCode = 122
+        versionName = '3.5.0'
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
     }
 
     signingConfigs {
@@ -47,7 +47,7 @@ android {
     }
 
     lint {
-        // The original storage behavior is required for existing OBBs and saves.
+        // Keep compatibility with the shared storage used by the game files and Wine.
         disable 'ExpiredTargetSdkVersion'
     }
 
@@ -56,13 +56,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_1_8
     }
 
-    androidResources {
-        additionalParameters += ['--stable-ids', file('resource-ids.txt').absolutePath]
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
     }
 }
 
 dependencies {
-    implementation project(':games:tianzhihen')
+    implementation project(':engines:android-runtimes')
     implementation project(':games:pal1')
     implementation project(':games:dos')
     implementation project(':games:pal3')
@@ -81,11 +83,21 @@ abstract class VerifyOfflineManifest extends DefaultTask {
         def permissions = manifest.children().findAll {
             it.name() == 'uses-permission' || it.name().startsWith('uses-permission-sdk-')
         }.collect { it.'@android:name'.text() }
-        def allowed = ['android.permission.READ_EXTERNAL_STORAGE',
+        def allowed = ['android.permission.INTERNET',
+                       'android.permission.READ_EXTERNAL_STORAGE',
                        'android.permission.WRITE_EXTERNAL_STORAGE']
         def unexpected = permissions - allowed
         if (unexpected) {
             throw new GradleException("Unexpected game APK permissions: " + unexpected.sort().join(', '))
+        }
+        def launchers = manifest.application.children().findAll { component ->
+            component.'intent-filter'.any { filter ->
+                filter.action.any { it.'@android:name'.text() == 'android.intent.action.MAIN' } &&
+                        filter.category.any { it.'@android:name'.text() == 'android.intent.category.LAUNCHER' }
+            }
+        }.collect { it.'@android:name'.text() }
+        if (launchers != ['com.retrooldgame.launcher.LibraryActivity']) {
+            throw new GradleException("Unexpected launcher activities: " + launchers)
         }
     }
 }

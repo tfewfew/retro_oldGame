@@ -1,7 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="pal3_ready">Pal3.Unity</string>
-    <string name="pal3_runtime_needed">需安装 Pal3.Unity</string>
-    <string name="pal3_title">仙剑奇侠传三</string>
-    <string name="pal3_runtime_install">请先安装 Pal3.Unity，并将原版 PC 游戏数据放进运行器目录。</string>
+    <string name="pal3_ready">内置 Pal3.Unity</string>
 </resources>

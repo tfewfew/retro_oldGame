@@ -1,14 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:installLocation="auto">
 
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+
     <application
-        android:allowBackup="true"
-        android:icon="@drawable/ic_launcher"
+        android:allowBackup="false"
+        android:appComponentFactory="com.retrooldgame.engines.androidruntimes.EngineActivityFactory"
+        android:icon="@android:drawable/ic_media_play"
         android:label="@string/library_name"
-        android:multiArch="true"
-        android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
-        android:use32bitAbi="${prefer32BitAbi}">
+        android:name="com.retrooldgame.engines.androidruntimes.EngineApplication"
+        android:requestLegacyExternalStorage="true"
+        tools:replace="android:appComponentFactory"
+        android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+        <provider android:name="androidx.startup.InitializationProvider" tools:node="remove" />
         <activity
             android:name="com.retrooldgame.launcher.LibraryActivity"
             android:exported="true"
