@@ -9,6 +9,7 @@ import android.os.AsyncTask;
 import android.os.Bundle;
 import android.os.Environment;
 import android.util.Log;
+import com.retrooldgame.engines.androidruntimes.GameInput;
 import java.io.File;
 import java.io.IOException;
 
@@ -122,7 +123,8 @@ public class StartActivity extends Activity {
         jnihelp.APKX = archive.getAbsolutePath();
         jnihelp.InstalledAPKX = OBB_VERSION;
         jnihelp.setSettings();
-        startActivity(new Intent(this, SDLActivity.class));
+        startActivity(new Intent(this, SDLActivity.class)
+                .putExtra(GameInput.EXTRA_BINDINGS, getIntent().getIntArrayExtra(GameInput.EXTRA_PENDING_BINDINGS)));
         finish();
     }
 

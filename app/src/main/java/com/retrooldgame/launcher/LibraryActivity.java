@@ -13,6 +13,7 @@ import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import com.retrooldgame.engines.androidruntimes.GameInput;
 import com.retrooldgame.games.dos.DosGames;
 import com.retrooldgame.games.pal1.PalOne;
 import com.retrooldgame.games.pal3.PalThree;
@@ -65,8 +66,10 @@ public class LibraryActivity extends Activity {
         addDosGame(sword, "swd2", dosStatus, "SwdDos2Gold.zip");
 
         addWindowsGame(sword, "swd3");
-        addGame(sword, R.string.tianzhihen, R.string.tianzhihen_data,
-                () -> startActivity(new Intent(this, com.softstar.swd3e.StartActivity.class)));
+        GameControls tianzhihen = GameControls.get("tianzhihen");
+        addGame(sword, tianzhihen.title, R.string.tianzhihen_data,
+                () -> startActivity(new Intent(this, com.softstar.swd3e.StartActivity.class)
+                        .putExtra(GameInput.EXTRA_PENDING_BINDINGS, tianzhihen.bindings(this))));
 
         GameControls palOne = GameControls.get("pal1");
         palOneStatus = addGame(paladin, palOne.title, PalOne.status(this),

@@ -41,6 +41,10 @@ android {
     }
 }
 
+dependencies {
+    implementation project(':engines:android-runtimes')
+}
+
 def buildGame = tasks.register('buildSwd3eAot') {
     inputs.files(fileTree('native') { exclude '**/__pycache__/**' })
     tools.each { name, value -> inputs.property("tool.${name}", value) }

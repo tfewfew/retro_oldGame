@@ -20,6 +20,14 @@ final class GameControls {
             action("left", "向左移动", KEYCODE_DPAD_LEFT, KEYCODE_DPAD_LEFT),
             action("right", "向右移动", KEYCODE_DPAD_RIGHT, KEYCODE_DPAD_RIGHT)
     };
+    private static final Action[] SWORD_THREE = {
+            action("menu", "主菜单／战斗指令", KEYCODE_ENTER, KEYCODE_BUTTON_START),
+            action("back", "放弃／返回", KEYCODE_ESCAPE, KEYCODE_BUTTON_X),
+            action("run", "切换跑步／走路", KEYCODE_R, KEYCODE_BUTTON_Y),
+            action("item_menu", "切换物品子菜单", KEYCODE_MOVE_END),
+            action("party", "切换人物", KEYCODE_SHIFT_RIGHT),
+            action("screenshot", "截图", KEYCODE_P)
+    };
     private static final Action[] TWIN_THREE = {
             action("run", "切换跑步／走路", KEYCODE_SHIFT_LEFT, KEYCODE_BUTTON_Y),
             action("leader", "切换领队", KEYCODE_W, KEYCODE_BUTTON_L1),
@@ -42,14 +50,14 @@ final class GameControls {
         register("swd1", R.string.sword_one, KEYCODE_SPACE, KEYCODE_CTRL_LEFT,
                 action("menu", "系统设置", KEYCODE_ESCAPE, KEYCODE_BUTTON_START));
         register("swd2", R.string.sword_two, KEYCODE_SPACE, KEYCODE_CTRL_LEFT,
-                action("menu", "主菜单", KEYCODE_ENTER, KEYCODE_BUTTON_START));
-        register("swd3", R.string.sword_three, KEYCODE_SPACE, KEYCODE_CTRL_RIGHT,
-                action("menu", "主菜单／战斗指令", KEYCODE_ENTER, KEYCODE_BUTTON_START),
-                action("back", "放弃／返回", KEYCODE_ESCAPE, KEYCODE_BUTTON_X),
-                action("run", "切换跑步／走路", KEYCODE_R, KEYCODE_BUTTON_Y),
-                action("item_menu", "切换物品子菜单", KEYCODE_MOVE_END),
-                action("party", "切换人物", KEYCODE_SHIFT_RIGHT),
-                action("screenshot", "截图", KEYCODE_P));
+                action("menu", "主菜单", KEYCODE_ENTER, KEYCODE_BUTTON_START),
+                action("previous_page", "姓名上一页", KEYCODE_PAGE_UP),
+                action("next_page", "姓名下一页", KEYCODE_PAGE_DOWN),
+                action("first", "跳到首项", KEYCODE_MOVE_HOME),
+                action("last", "跳到末项", KEYCODE_MOVE_END),
+                action("finish_name", "结束姓名选择", KEYCODE_ESCAPE));
+        register("swd3", R.string.sword_three, KEYCODE_SPACE, KEYCODE_CTRL_RIGHT, SWORD_THREE);
+        register("tianzhihen", R.string.tianzhihen, KEYCODE_SPACE, KEYCODE_CTRL_RIGHT, SWORD_THREE);
 
         registerGroups("pal1", R.string.pal_one, KEYCODE_SPACE, KEYCODE_ESCAPE,
                 palBattle("逃跑", "重复上一回合", "投掷", "状态"),
