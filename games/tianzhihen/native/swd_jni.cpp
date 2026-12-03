@@ -80,3 +80,8 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_softstar_swd3e_GameRuntime_initial
     }
     return env->NewStringUTF(error.c_str());
 }
+
+extern "C" JNIEXPORT jint JNICALL Java_com_softstar_swd3e_GameRuntime_playerScreenPosition(
+    JNIEnv*, jclass) {
+    return armbat::AotPlayerScreenPosition();
+}

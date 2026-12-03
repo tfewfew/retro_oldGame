@@ -20,10 +20,7 @@ public final class EngineApplication extends Application {
                     return;
                 }
                 int[] bindings = activity.getIntent().getIntArrayExtra(GameInput.EXTRA_BINDINGS);
-                if (bindings != null && bindings.length != 0) {
-                    Window window = activity.getWindow();
-                    window.setCallback(new GameInput(window.getCallback(), bindings));
-                }
+                GameInput.install(activity.getWindow(), bindings);
             }
 
             @Override

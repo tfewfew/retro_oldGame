@@ -21,7 +21,13 @@ public final class GameInput extends WindowCallbackWrapper {
     private final SparseIntArray heldTargets = new SparseIntArray();
     private final SparseIntArray hats = new SparseIntArray();
 
-    GameInput(Window.Callback callback, int[] bindings) {
+    public static void install(Window window, int[] bindings) {
+        if (bindings != null && bindings.length != 0) {
+            window.setCallback(new GameInput(window.getCallback(), bindings));
+        }
+    }
+
+    private GameInput(Window.Callback callback, int[] bindings) {
         super(callback);
         for (int i = 0; i + 1 < bindings.length; i += 2) {
             targets.put(bindings[i], bindings[i + 1]);

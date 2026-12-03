@@ -38,6 +38,16 @@ Module modules[] = {
 std::atomic<const armbat::GuestArena*> arena_owner{nullptr};
 std::mutex registration;
 
+// libSWD3E.so globals from the fingerprinted Android release. PlayConsole
+// projects Role[MainActor].x/y to the 640x480 playfield by subtracting gView.x/y.
+constexpr std::uint32_t kMainActor = 0x1093ac;
+constexpr std::uint32_t kRoles = 0xf7748;
+constexpr std::uint32_t kRoleSize = 0xd8;
+constexpr int kRoleCount = 300;
+constexpr std::uint32_t kView = 0xece28;
+constexpr std::uint32_t kInputLocked = 0xeb698;
+constexpr std::uint32_t kUiMode = 0x1080ac;
+
 struct Import {
     const char* module;
     std::uint32_t offset;
@@ -166,6 +176,39 @@ bool AotAuditImports(const GuestArena& arena) {
     ARMBAT_LOG_INFO("SwdAot", "imports: %u mapped, %u weak null, %u invalid",
                     resolved, weak_null, invalid);
     return invalid == 0;
+}
+
+// Called on the guest game thread through SetGameMode after a gameplay tick.
+int AotPlayerScreenPosition() {
+    const auto* arena = arena_owner.load(std::memory_order_acquire);
+    const auto module = std::find_if(std::begin(modules), std::end(modules),
+        [](const auto& entry) { return &entry.code == &swd_module; });
+    const auto base = module->base.load(std::memory_order_acquire);
+    if (!arena || !base) {
+        return -1;
+    }
+    const auto read = [&](std::uint32_t offset) {
+        std::int32_t value;
+        std::memcpy(&value, arena->Ptr(base + offset), sizeof(value));
+        return value;
+    };
+    // All of these offsets are in the game's writable data segment.
+    if (!arena->IsMapped(base + kMainActor, 4) || !arena->IsMapped(base + kView, 8) ||
+        !arena->IsMapped(base + kInputLocked, 4) || !arena->IsMapped(base + kUiMode, 4) ||
+        read(kInputLocked) != 0 || read(kUiMode) != 0) {
+        return -1;
+    }
+    const int actor = read(kMainActor);
+    if (actor < 0 || actor >= kRoleCount) {
+        return -1;
+    }
+    const auto role = kRoles + actor * kRoleSize;
+    if (!arena->IsMapped(base + role + 4, 8)) {
+        return -1;
+    }
+    const auto x = std::int64_t{read(role + 4)} - read(kView);
+    const auto y = std::int64_t{read(role + 8)} - read(kView + 4);
+    return x >= 0 && x < 640 && y >= 0 && y < 480 ? (y << 16) | x : -1;
 }
 }  // namespace armbat
 

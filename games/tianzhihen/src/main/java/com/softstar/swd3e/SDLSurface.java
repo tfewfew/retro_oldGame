@@ -25,6 +25,7 @@ class SDLSurface extends SurfaceView implements SurfaceHolder.Callback, View.OnK
     protected static float mHeight;
     protected static SensorManager mSensorManager;
     protected static float mWidth;
+    private final TianInput gameInput = new TianInput();
 
     public SDLSurface(Context context) {
         super(context);
@@ -37,7 +38,13 @@ class SDLSurface extends SurfaceView implements SurfaceHolder.Callback, View.OnK
         mDisplay = ((WindowManager) context.getSystemService("window")).getDefaultDisplay();
         mSensorManager = (SensorManager) context.getSystemService("sensor");
         if (Build.VERSION.SDK_INT >= 12) {
-            setOnGenericMotionListener(new SDLGenericMotionListener_API12());
+            SDLGenericMotionListener_API12 listener = new SDLGenericMotionListener_API12();
+            setOnGenericMotionListener((view, event) -> {
+                if (SDLActivity.mIsSurfaceReady && !SDLActivity.mIsPaused) {
+                    gameInput.onJoystick(event);
+                }
+                return listener.onGenericMotion(view, event);
+            });
         }
         mWidth = 1.0f;
         mHeight = 1.0f;
@@ -54,6 +61,10 @@ class SDLSurface extends SurfaceView implements SurfaceHolder.Callback, View.OnK
 
     public Surface getNativeSurface() {
         return getHolder().getSurface();
+    }
+
+    void resetGameInput() {
+        gameInput.reset();
     }
 
     @Override // android.view.SurfaceHolder.Callback
@@ -150,6 +161,9 @@ class SDLSurface extends SurfaceView implements SurfaceHolder.Callback, View.OnK
 
     @Override // android.view.View.OnKeyListener
     public boolean onKey(View v, int keyCode, KeyEvent event) {
+        if (SDLActivity.mIsSurfaceReady && gameInput.onKey(keyCode, event)) {
+            return true;
+        }
         if ((event.getSource() & 1025) != 0 || (event.getSource() & 513) != 0) {
             if (event.getAction() == 0) {
                 if (SDLActivity.onNativePadDown(event.getDeviceId(), keyCode) == 0) {
@@ -186,6 +200,7 @@ class SDLSurface extends SurfaceView implements SurfaceHolder.Callback, View.OnK
         int touchDevId = event.getDeviceId();
         int pointerCount = event.getPointerCount();
         int action = event.getActionMasked();
+        gameInput.onTouch(action);
         int i = -1;
         switch (action) {
             case 0:

@@ -45,4 +45,6 @@ final class GameRuntime {
 
     private static native String initialize(ClassLoader loader, String archive, String cache,
             String files, String obb, String sharedStorage);
+
+    static native int playerScreenPosition();
 }

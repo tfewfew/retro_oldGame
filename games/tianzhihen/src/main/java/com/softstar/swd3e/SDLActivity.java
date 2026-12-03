@@ -29,6 +29,7 @@ import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import com.retrooldgame.engines.androidruntimes.GameInput;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
@@ -285,7 +286,19 @@ public class SDLActivity extends Activity {
                     dialog.dismiss();
                 }
             });
+            alertDialog.setOnKeyListener((dialog, key, event) -> {
+                if (key != KeyEvent.KEYCODE_SPACE && key != KeyEvent.KEYCODE_CTRL_RIGHT) {
+                    return false;
+                }
+                if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                    alertDialog.getButton(key == KeyEvent.KEYCODE_SPACE
+                            ? DialogInterface.BUTTON_POSITIVE : DialogInterface.BUTTON_NEGATIVE).performClick();
+                }
+                return true;
+            });
             alertDialog.show();
+            GameInput.install(alertDialog.getWindow(),
+                    mSingleton.getIntent().getIntArrayExtra(GameInput.EXTRA_BINDINGS));
         }
     }
 
@@ -336,6 +349,7 @@ public class SDLActivity extends Activity {
 
     public static void handlePause() {
         if (!mIsPaused && mIsSurfaceReady) {
+            mSurface.resetGameInput();
             mIsPaused = true;
             nativePause();
             mSurface.enableSensor(1, false);
