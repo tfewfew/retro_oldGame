@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.os.Environment;
 import android.text.InputType;
 import android.widget.EditText;
+import com.retrooldgame.engines.androidruntimes.GameInput;
 import com.sdlpal.sdlpal.PalActivity;
 import java.io.File;
 import java.util.HashSet;
@@ -24,16 +25,16 @@ public final class PalOne {
                 ? R.string.pal1_local_ready : R.string.pal1_local_data_needed;
     }
 
-    public static void open(Activity activity) {
+    public static void open(Activity activity, int[] bindings) {
         File directory = getGameDirectory(activity);
         if (hasGameData(directory)) {
-            launchGame(activity, directory);
+            launchGame(activity, directory, bindings);
         } else {
-            configure(activity);
+            configure(activity, bindings);
         }
     }
 
-    public static void configure(Activity activity) {
+    public static void configure(Activity activity, int[] bindings) {
         EditText path = new EditText(activity);
         path.setSingleLine();
         path.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
@@ -55,7 +56,7 @@ public final class PalOne {
                     activity.getSharedPreferences(SETTINGS, Activity.MODE_PRIVATE)
                             .edit().putString(GAME_DIRECTORY, directory.getAbsolutePath()).apply();
                     dialog.dismiss();
-                    launchGame(activity, directory);
+                    launchGame(activity, directory, bindings);
                 }));
         dialog.show();
     }
@@ -84,9 +85,10 @@ public final class PalOne {
         return names.contains("data.mkf") && names.contains("sss.mkf") && names.contains("word.dat");
     }
 
-    private static void launchGame(Activity activity, File directory) {
+    private static void launchGame(Activity activity, File directory, int[] bindings) {
         Intent intent = new Intent(activity, PalActivity.class);
         intent.putExtra(PalActivity.GAME_DIRECTORY, directory.getAbsolutePath());
+        intent.putExtra(GameInput.EXTRA_BINDINGS, bindings);
         activity.startActivity(intent);
     }
 

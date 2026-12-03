@@ -60,6 +60,10 @@ public final class RetroDosActivity extends SDLActivity {
         addKey(controls, "↓", "down");
         addKey(controls, "→", "right");
         addKey(controls, "Esc", "esc");
+        String game = getIntent().getStringExtra("retro.dos.game");
+        if ("swd1".equals(game) || "swd2".equals(game)) {
+            addKey(controls, "Ctrl", "lctrl");
+        }
         addKey(controls, "空格", "space");
         addKey(controls, "回车", "enter");
         Button keyboard = new Button(this);
@@ -95,10 +99,6 @@ public final class RetroDosActivity extends SDLActivity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         switch (event.getKeyCode()) {
-            case KeyEvent.KEYCODE_BUTTON_A:
-                return sendKey("enter", event.getAction() == KeyEvent.ACTION_DOWN);
-            case KeyEvent.KEYCODE_BUTTON_B:
-                return sendKey("esc", event.getAction() == KeyEvent.ACTION_DOWN);
             case KeyEvent.KEYCODE_BACK:
                 if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
                     onBackPressed();

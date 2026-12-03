@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import com.retrooldgame.engines.androidruntimes.GameInput;
 import android.net.Uri;
 import android.os.AsyncTask;
 import android.os.Bundle;
@@ -177,6 +178,8 @@ public final class DosDataActivity extends Activity {
     private void launch() {
         Intent intent = new Intent().setClassName(this, "com.whereq.dosbox.RetroDosActivity");
         intent.putExtra("retro.dos.directory", gameDirectory.getAbsolutePath());
+        intent.putExtra(GAME, getIntent().getStringExtra(GAME));
+        intent.putExtra(GameInput.EXTRA_BINDINGS, getIntent().getIntArrayExtra(GameInput.EXTRA_PENDING_BINDINGS));
         startActivity(intent);
         finish();
     }

@@ -2,6 +2,7 @@ package com.retrooldgame.launcher;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -20,10 +21,10 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class LibraryActivity extends Activity {
-    private static final int BACKGROUND = Color.rgb(26, 34, 29);
-    private static final int TITLE = Color.rgb(245, 237, 217);
-    private static final int SECTION = Color.rgb(222, 197, 142);
-    private static final int DETAILS = Color.rgb(182, 199, 185);
+    static final int BACKGROUND = Color.rgb(26, 34, 29);
+    static final int TITLE = Color.rgb(245, 237, 217);
+    static final int SECTION = Color.rgb(222, 197, 142);
+    static final int DETAILS = Color.rgb(182, 199, 185);
     private static final int STORAGE_REQUEST = 1;
     private final Map<String, TextView> windowsStatuses = new LinkedHashMap<>();
     private TextView palOneStatus;
@@ -42,48 +43,56 @@ public class LibraryActivity extends Activity {
         content.setPadding(dp(24), dp(12), dp(24), dp(12));
         screen.addView(content);
 
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
         TextView heading = text(getString(R.string.library_name), 27, TITLE);
         heading.setTypeface(Typeface.SERIF, Typeface.BOLD);
-        content.addView(heading);
+        header.addView(heading, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView settings = text("设置", 16, TITLE);
+        settings.setBackgroundResource(R.drawable.game_card);
+        settings.setPadding(dp(17), dp(8), dp(17), dp(8));
+        settings.setFocusable(true);
+        settings.setOnClickListener(view -> startActivity(new Intent(this, InputSettingsActivity.class)));
+        header.addView(settings);
+        content.addView(header);
 
         LinearLayout shelves = addRow(content, 8);
         LinearLayout sword = addSeries(shelves, R.string.sword_series, 12);
         LinearLayout paladin = addSeries(shelves, R.string.paladin_series, 0);
 
         int dosStatus = com.retrooldgame.games.dos.R.string.dos_ready;
-        TextView swordOneStatus = addGame(sword, R.string.sword_one, dosStatus,
-                () -> DosGames.open(this, "swd1", R.string.sword_one, "SwdDos1.zip"));
-        addGame(sword, R.string.sword_two, dosStatus,
-                () -> DosGames.open(this, "swd2", R.string.sword_two, "SwdDos2Ready.zip", "SwdDos2.zip"));
+        TextView swordOneStatus = addDosGame(sword, "swd1", dosStatus, "SwdDos1.zip");
+        addDosGame(sword, "swd2", dosStatus, "SwdDos2Ready.zip", "SwdDos2.zip");
 
-        addWindowsGame(sword, R.string.sword_three, "swd3");
+        addWindowsGame(sword, "swd3");
 
-        palOneStatus = addGame(paladin, R.string.pal_one, PalOne.status(this),
-                () -> PalOne.open(this));
+        GameControls palOne = GameControls.get("pal1");
+        palOneStatus = addGame(paladin, palOne.title, PalOne.status(this),
+                () -> PalOne.open(this, palOne.bindings(this)));
         ((View) palOneStatus.getParent()).setOnLongClickListener(view -> {
-            withGameStorage(() -> PalOne.configure(this));
+            withGameStorage(() -> PalOne.configure(this, palOne.bindings(this)));
             return true;
         });
-        addWindowsGame(paladin, R.string.pal_two, "pal2");
-        palThreeStatus = addGame(paladin, R.string.pal_three, PalThree.status(this),
-                () -> PalThree.open(this));
-        addWindowsGame(paladin, R.string.new_pal, "new_pal");
+        addWindowsGame(paladin, "pal2");
+        GameControls palThree = GameControls.get("pal3");
+        palThreeStatus = addGame(paladin, palThree.title, PalThree.status(this),
+                () -> PalThree.open(this, palThree.bindings(this)));
+        addWindowsGame(paladin, "new_pal");
 
         LinearLayout twinHeroes = addSection(content, R.string.twin_heroes_series);
         LinearLayout twinHeroesRow = addRow(twinHeroes, 0);
         LinearLayout twinHeroesLeft = addColumn(twinHeroesRow, 12);
         LinearLayout twinHeroesRight = addColumn(twinHeroesRow, 0);
-        addWindowsGame(twinHeroesLeft, R.string.twin_heroes, "twin_heroes");
-        addWindowsGame(twinHeroesRight, R.string.twin_heroes_two, "twin_heroes_2");
-        addWindowsGame(twinHeroesLeft, R.string.twin_heroes_three, "twin_heroes_3");
-        addWindowsGame(twinHeroesRight, R.string.twin_heroes_moon, "twin_heroes_3_moon");
-        addWindowsGame(twinHeroesLeft, R.string.twin_heroes_prequel, "twin_heroes_prequel");
+        addWindowsGame(twinHeroesLeft, "twin_heroes");
+        addWindowsGame(twinHeroesRight, "twin_heroes_2");
+        addWindowsGame(twinHeroesLeft, "twin_heroes_3");
+        addWindowsGame(twinHeroesRight, "twin_heroes_3_moon");
+        addWindowsGame(twinHeroesLeft, "twin_heroes_prequel");
 
         LinearLayout otherGames = addSection(content, R.string.other_games);
         LinearLayout otherRow = addRow(otherGames, 0);
-        addGame(addColumn(otherRow, 12), R.string.jin_yong, dosStatus,
-                () -> DosGames.open(this, "jinyong", R.string.jin_yong, "RetroOldGame/JinYongDOS.zip", "JinYongDOS.zip"));
-        addWindowsGame(addColumn(otherRow, 0), R.string.handkerchief, "handkerchief");
+        addDosGame(addColumn(otherRow, 12), "jinyong", dosStatus, "RetroOldGame/JinYongDOS.zip", "JinYongDOS.zip");
+        addWindowsGame(addColumn(otherRow, 0), "handkerchief");
 
         setContentView(screen);
         if (state == null && !screen.isInTouchMode()) {
@@ -104,8 +113,7 @@ public class LibraryActivity extends Activity {
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         View selected = getCurrentFocus();
-        if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_A && selected instanceof LinearLayout
-                && selected.isClickable()) {
+        if (event.getKeyCode() == KeyEvent.KEYCODE_BUTTON_A && selected != null && selected.isClickable()) {
             if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
                 selected.performClick();
             }
@@ -212,11 +220,18 @@ public class LibraryActivity extends Activity {
         return status;
     }
 
-    private void addWindowsGame(LinearLayout group, int title, String game) {
-        TextView status = addGame(group, title, WindowsGames.status(this, game),
-                () -> WindowsGames.open(this, title, game));
+    private TextView addDosGame(LinearLayout group, String game, int status, String... archives) {
+        GameControls controls = GameControls.get(game);
+        return addGame(group, controls.title, status,
+                () -> DosGames.open(this, game, controls.title, controls.bindings(this), archives));
+    }
+
+    private void addWindowsGame(LinearLayout group, String game) {
+        GameControls controls = GameControls.get(game);
+        TextView status = addGame(group, controls.title, WindowsGames.status(this, game),
+                () -> WindowsGames.open(this, controls.title, game, controls.bindings(this)));
         ((View) status.getParent()).setOnLongClickListener(view -> {
-            withGameStorage(() -> WindowsGames.configure(this, title, game));
+            withGameStorage(() -> WindowsGames.configure(this, controls.title, game, controls.bindings(this)));
             return true;
         });
         windowsStatuses.put(game, status);

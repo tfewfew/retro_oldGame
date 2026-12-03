@@ -1,0 +1,22 @@
+# 游戏原始键位
+
+操作设置页显示动作和玩家绑定的输入。`GameControls` 记录动作对应的游戏键位，启动时由 `GameInput` 发给游戏。PC 原版、移植版和小键盘的键位可能有差异，下表以当前接入的运行器及版本为准。每个条目独立保存配置，包括本篇和资料片。
+
+| 游戏 | 原始键位 | 依据 |
+| --- | --- | --- |
+| 轩辕剑壹（DOS） | 方向键移动，空格确认或打开游戏菜单，Ctrl 取消，Esc 打开系统设置。 | [壹代操作资料](https://steamcommunity.com/sharedfiles/filedetails/?id=2813832144) |
+| 轩辕剑贰（DOS） | 方向键移动，空格确认，Ctrl 取消，Enter 打开主菜单。 | [贰代操作资料](https://steamcommunity.com/sharedfiles/filedetails/?id=2813807035) |
+| 轩辕剑叁 | 方向键移动，空格确认、对话，右 Ctrl 取消，Esc 返回，Enter 进菜单或战斗指令，R 切换跑走，End 切换物品子菜单，右 Shift 切换人物，P 截图。 | [叁代默认键位](https://wiki.biligame.com/sword/轩辕剑叁：云和山的彼端/攻略) |
+| 仙剑奇侠传（SDLPAL） | 方向键移动，空格、Enter、左 Ctrl 确认，Esc、Insert、Alt 打开菜单或取消。Page Up/Down 翻页，Home/End 跳至首尾。R 重复，A 围攻，D 防御，E 使用道具，W 投掷，Q 逃跑，F 最强仙术，S 状态。部分动作也支持小键盘。 | [SDLPAL 键盘处理](https://github.com/sdlpal/sdlpal/blob/0ab1a41745318b486c7256c4a1af40655dd42aa2/input.c) |
+| 仙剑奇侠传二 | 方向键移动，空格或 Enter 确认，Esc、Insert 或 Ctrl 打开菜单或取消。B 炼蛊，S 存档列表，L 读档列表，R 切换跑走，P 截图，Q 快速存档，Page Up/Down 翻页，Home/End 跳至首尾。战斗中 W 投掷，A 围攻，E 道具，D 防御，S 状态，T 仙术，F 最强仙术，Q 逃跑，R 重复。 | [原版说明书第 12–15 页](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/1538460/manuals/%E4%BB%99%E5%89%91%E5%A5%87%E4%BE%A0%E4%BC%A0%E4%BA%8C_%E6%B8%B8%E6%88%8F%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf#page=8) |
+| 仙剑奇侠传三 | Pal3.Unity v0.78 使用方向键移动，空格互动、跳跃或继续对话，Enter 提交菜单选择，Esc 关闭菜单或打开剧情选择，U 剧情选择，A/D 旋转视角，M 大地图，Tab 换人。2003 年原版也用方向键、空格交互、Enter 确定、A/D 转视角、Tab 换人，战斗另有 F、R、F5、P。 | [Unity v0.78 输入表](https://github.com/0x7c13/Pal3.Unity/blob/v0.78/Assets/Scripts/Pal3.Game/Input/PlayerInputActions.inputactions) · [原版说明书第 20–21 页](https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1536070/manuals/%E4%BB%99%E5%89%91%E5%A5%87%E4%BE%A0%E4%BC%A0%E4%B8%89_%E6%B8%B8%E6%88%8F%E8%AF%B4%E6%98%8E%E4%B9%A6.pdf#page=12) |
+| 新仙剑奇侠传 | 方向键移动，Home/End/Page Up/Page Down 支持斜向移动或菜单导航。空格或 Enter 确认，Esc、Insert、Ctrl 打开菜单或取消。R 切换跑走或战斗重复，W 装备或投掷，S 状态，E 道具，T 仙术，A 围攻，D 防御，F 最强仙术，Q 逃跑。 | [2001 版操作资料](https://blog.sina.com.cn/s/blog_3d327c6801016uze.html) |
+| 新绝代双骄 一代 | 预设方向键移动、空格确认、Esc 取消。完整快捷键表待用当前 DVD 版核对。 | [宇峻初代资料](https://web.uj.com.tw/uj/game/tth/newfish_faq.htm) |
+| 新绝代双骄贰 | 预设方向键移动、空格确认、Esc 取消。完整快捷键及加强版差异待核对。 | 当前 `TTH2Chs.exe` 与可选 `TTH2SPChs.exe` |
+| 新绝代双骄叁 | 方向键移动，空格或 Enter 确认，Esc 取消或菜单，Shift 切换跑走，W 换领队，M 小地图，Tab 切换窗口，Page Up/Down 翻页。战斗中 A 普攻、F 招式、I 道具、S 撤退、D 防御、U 自动、R 重复，数字 1–9 自定义快捷栏，Ctrl+F/Ctrl+I 重用上次招式或道具。 | [宇峻说明书第 9–10 页](https://www.scribd.com/document/924655741/) |
+| 新绝代双骄叁 明月孤星 | 当前版本与本篇共用 `Tth3SP.exe`，沿用叁代原始键位。 | [宇峻说明书第 9–10 页](https://www.scribd.com/document/924655741/) |
+| 新绝代双骄前传 | 方向键移动，空格确认、调查、对话，Esc 取消或菜单，M 小地图，Tab 切换地图技能。战斗中使用主键盘 1–8 快捷栏、A 普攻、F 招式、I 道具、S 撤退、D 防御、U 自动、R 重复。 | [前传操作资料](https://chonghong1023.pixnet.net/blog/posts/7040721204) |
+| 金庸群侠传（DOS） | 方向键移动，空格确认、调查或对话，Esc 取消或调出菜单。 | [DOS 原版操作资料](https://www.youtube.com/watch?v=aMjavuPOdjU) |
+| 手绢2000 | 方向键移动，空格确认，Esc 取消或退出提示，A 跳跃，X 射击，Z 切换队员或上下载具，C 投掷策反弹，F1 帮助，F2 存档，F4 结束本局。 | [PC 键码表](https://github.com/IvandersonBordin/handkerchief-vita/blob/3ea8296528ec681d5ee4c6b4b057f20fec516b58/port/pc/main.c) · [原版程序动作核对](https://github.com/IvandersonBordin/handkerchief-vita/blob/3ea8296528ec681d5ee4c6b4b057f20fec516b58/port/vita/main.c) |
+
+设置页支持单个键盘键、手柄按钮和方向键。未映射输入沿用运行器原有行为，组合快捷键可用物理键盘直接输入。游戏内改过键位时，以该游戏自身的设置为准。

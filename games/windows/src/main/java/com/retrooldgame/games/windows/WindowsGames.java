@@ -9,6 +9,7 @@ import android.text.InputType;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import com.retrooldgame.engines.androidruntimes.GameInput;
 import java.io.File;
 import java.util.Locale;
 
@@ -23,16 +24,16 @@ public final class WindowsGames {
                 ? R.string.windows_ready : R.string.windows_shortcut_needed;
     }
 
-    public static void open(Activity activity, int title, String game) {
+    public static void open(Activity activity, int title, String game, int[] bindings) {
         File executable = getExecutable(activity, game);
         if (isExecutable(executable)) {
-            launch(activity, executable);
+            launch(activity, executable, bindings);
         } else {
-            configure(activity, title, game);
+            configure(activity, title, game, bindings);
         }
     }
 
-    public static void configure(Activity activity, int title, String game) {
+    public static void configure(Activity activity, int title, String game, int[] bindings) {
         SharedPreferences settings = activity.getSharedPreferences(PREFERENCES, Activity.MODE_PRIVATE);
         EditText path = new EditText(activity);
         path.setSingleLine(true);
@@ -62,7 +63,7 @@ public final class WindowsGames {
                     }
                     settings.edit().putString(game, executable.getAbsolutePath()).apply();
                     picker.dismiss();
-                    launch(activity, executable);
+                    launch(activity, executable, bindings);
                 }));
         picker.show();
     }
@@ -92,9 +93,10 @@ public final class WindowsGames {
                 && path.getName().toLowerCase(Locale.ROOT).endsWith(".exe");
     }
 
-    private static void launch(Activity activity, File executable) {
+    private static void launch(Activity activity, File executable, int[] bindings) {
         Intent intent = new Intent().setClassName(activity, "com.winlator.RetroWineActivity");
         intent.putExtra("retro.windows.executable", executable.getAbsolutePath());
+        intent.putExtra(GameInput.EXTRA_PENDING_BINDINGS, bindings);
         activity.startActivity(intent);
     }
 }

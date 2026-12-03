@@ -19,6 +19,10 @@ android {
     }
 }
 
+dependencies {
+    implementation project(':engines:android-runtimes')
+}
+
 def engine = layout.buildDirectory.dir('generated/pal3Arm64')
 def vendor = rootProject.file('.local/community/PAL3.apk')
 def stageRuntime = tasks.register('stagePal3Runtime') {

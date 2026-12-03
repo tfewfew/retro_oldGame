@@ -2,6 +2,10 @@ plugins {
     id 'com.android.library'
 }
 
+dependencies {
+    api 'androidx.appcompat:appcompat:1.4.0'
+}
+
 android {
     namespace = 'com.retrooldgame.engines.androidruntimes'
     compileSdk = 36

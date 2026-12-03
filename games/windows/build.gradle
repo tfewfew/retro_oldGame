@@ -15,5 +15,6 @@ android {
 }
 
 dependencies {
+    implementation project(':engines:android-runtimes')
     implementation project(':engines:wine')
 }
