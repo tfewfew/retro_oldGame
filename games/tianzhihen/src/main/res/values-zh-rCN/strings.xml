@@ -12,7 +12,7 @@
     <string name="text_off">关闭</string>
     <string name="text_Quit">確定要離開遊戲嗎？</string>
     <string name="text_Quit2">放弃目前的进度，確定要離開遊戲嗎？</string>
-    <string name="obb_missing">找不到游戏资料。请将完整的 main.56.com.softstar.swd3e.obb 放到 Android/obb/com.softstar.swd3e/。</string>
+    <string name="obb_missing">找不到游戏文件。请在游戏库的设置中导入包含本游戏的 ZIP。</string>
     <string name="obb_verifying">正在校验游戏资料…</string>
     <string name="obb_invalid">无法读取游戏资料，请检查本地 OBB 文件。</string>
 </resources>

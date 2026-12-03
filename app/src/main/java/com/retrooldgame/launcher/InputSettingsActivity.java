@@ -5,6 +5,7 @@ import static android.view.KeyEvent.*;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -85,6 +86,8 @@ public final class InputSettingsActivity extends Activity {
                 }));
             }
         } else {
+            addRow(rows, button(getString(R.string.library_import_button),
+                    () -> startActivity(new Intent(this, LibraryImportActivity.class))));
             addRow(rows, button("操作设置", () -> {
                 showGameList = true;
                 showPage();

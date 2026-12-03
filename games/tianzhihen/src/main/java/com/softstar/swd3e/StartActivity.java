@@ -7,13 +7,13 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.AsyncTask;
 import android.os.Bundle;
-import android.os.Environment;
 import android.util.Log;
 import com.retrooldgame.engines.androidruntimes.GameInput;
 import java.io.File;
 import java.io.IOException;
 
 public class StartActivity extends Activity {
+    public static final String EXTRA_OBB = "retro.tianzhihen.obb";
     private static final int OBB_VERSION = 56;
     private static final long OBB_SIZE = 1600816324L;
     private static final String VERIFIED_MODIFIED = "VerifiedOBBModifiedTime";
@@ -25,8 +25,9 @@ public class StartActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         jnihelp.getSettings(getApplicationContext());
-        File archive = findObb();
-        if (archive == null) {
+        String path = getIntent().getStringExtra(EXTRA_OBB);
+        File archive = path == null ? null : new File(path);
+        if (archive == null || !isGameObb(archive)) {
             showError(R.string.obb_missing);
             return;
         }
@@ -41,47 +42,7 @@ public class StartActivity extends Activity {
         verifyObb(archive, modified, settings);
     }
 
-    private File findObb() {
-        String name = "main." + OBB_VERSION + "." + getPackageName() + ".obb";
-        File obbDir = getObbDir();
-        if (obbDir != null) {
-            File official = new File(obbDir, name);
-            if (isGameObb(official)) {
-                return official;
-            }
-        }
-        File previous = new File(jnihelp.APKX);
-        if (isGameObb(previous)) {
-            return previous;
-        }
-        File downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-        File found = findInDirectory(downloads, name);
-        if (found != null) {
-            return found;
-        }
-        for (String path : jnihelp.getTrueSDCardPath(0.0f, false, false)) {
-            File root = new File(path);
-            found = findInDirectory(root, name);
-            if (found == null) {
-                found = findInDirectory(new File(root, Environment.DIRECTORY_DOWNLOADS), name);
-            }
-            if (found != null) {
-                return found;
-            }
-        }
-        return null;
-    }
-
-    private static File findInDirectory(File root, String name) {
-        File inGameFolder = new File(new File(root, jnihelp.GameID), name);
-        if (isGameObb(inGameFolder)) {
-            return inGameFolder;
-        }
-        File direct = new File(root, name);
-        return isGameObb(direct) ? direct : null;
-    }
-
-    private static boolean isGameObb(File file) {
+    public static boolean isGameObb(File file) {
         return file.isFile() && file.canRead() && file.length() == OBB_SIZE;
     }
 

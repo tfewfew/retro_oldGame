@@ -21,8 +21,8 @@ android {
         applicationId = 'com.softstar.swd3e'
         minSdk = 28
         targetSdk = 28
-        versionCode = 123
-        versionName = '3.6.0'
+        versionCode = 124
+        versionName = '3.7.0'
         ndk {
             abiFilters 'arm64-v8a'
         }
@@ -64,6 +64,7 @@ android {
 }
 
 dependencies {
+    implementation 'org.apache.commons:commons-compress:1.20'
     implementation project(':engines:android-runtimes')
     implementation project(':games:pal1')
     implementation project(':games:tianzhihen')

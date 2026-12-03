@@ -1,0 +1,36 @@
+{
+  "formatVersion": 1,
+  "libraryVersion": 1,
+  "games": {
+    "swd1": ["PLAY.BAT", "RPG.EXE"],
+    "swd2": ["PLAY.BAT", "SWD2/RPG.EXE"],
+    "swd3": ["swd3DVD.exe", "huge.lmf"],
+    "tianzhihen": ["main.56.com.softstar.swd3e.obb"],
+    "pal1": [
+      "abc.mkf", "ball.mkf", "data.mkf", "f.mkf", "fbp.mkf", "fire.mkf", "gop.mkf",
+      "m.msg", "map.mkf", "mgo.mkf", "rgm.mkf", "sss.mkf", "word.dat"
+    ],
+    "pal2": ["Pal2_x64.exe", "map_index.ssmod"],
+    "pal3": [
+      "basedata/basedata.cpk", "music/music.cpk",
+      "scene/m01.cpk", "scene/m02.cpk", "scene/m03.cpk", "scene/m04.cpk",
+      "scene/m05.cpk", "scene/m06.cpk", "scene/m08.cpk", "scene/m09.cpk",
+      "scene/m10.cpk", "scene/m11.cpk", "scene/m15.cpk", "scene/m16.cpk",
+      "scene/m17.cpk", "scene/m18.cpk", "scene/m19.cpk", "scene/m20.cpk",
+      "scene/m21.cpk", "scene/m22.cpk", "scene/m23.cpk", "scene/m24.cpk",
+      "scene/m25.cpk", "scene/m26.cpk", "scene/q01.cpk", "scene/q02.cpk",
+      "scene/q03.cpk", "scene/q04.cpk", "scene/q05.cpk", "scene/q06.cpk",
+      "scene/q07.cpk", "scene/q08.cpk", "scene/q09.cpk", "scene/q10.cpk",
+      "scene/q11.cpk", "scene/q12.cpk", "scene/q13.cpk", "scene/q14.cpk",
+      "scene/q15.cpk", "scene/q16.cpk", "scene/q17.cpk", "scene/t01.cpk",
+      "scene/t02.cpk"
+    ],
+    "new_pal": ["Palgame.exe"],
+    "twin_heroes": ["TTHDVD.exe"],
+    "twin_heroes_2": ["TTH2Chs.exe"],
+    "twin_heroes_3": ["Tth3SP.exe"],
+    "twin_heroes_prequel": ["TTHZ.exe"],
+    "jinyong": ["PLAY.BAT", "Z.EXE"],
+    "handkerchief": ["HDKWIN.EXE"]
+  }
+}

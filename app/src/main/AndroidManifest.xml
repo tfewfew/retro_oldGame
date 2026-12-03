@@ -16,6 +16,9 @@
         tools:replace="android:appComponentFactory"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
         <provider android:name="androidx.startup.InitializationProvider" tools:node="remove" />
+        <activity android:name=".LibraryImportActivity" android:exported="false"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize"
+            android:screenOrientation="landscape" />
         <activity android:name=".InputSettingsActivity" android:exported="false"
             android:screenOrientation="landscape" />
         <activity

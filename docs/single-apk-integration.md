@@ -22,7 +22,11 @@
 
 APK 的原生库目录统一使用 `arm64-v8a`。桌面菜单和五种运行方式由同一个 APK 交付。
 
-## 游戏数据
+## 统一游戏库
+
+从 APK 3.7.0 起，启动器用统一 ZIP 导入目录为各引擎注入路径。首次导入和设置中的增量导入共用入口。已安装文件按 ZIP 索引跳过，游戏缺少必需文件时在启动器提示。包格式和目录见 [README](../README.md)。
+
+## 3.6.0 游戏数据与验证记录
 
 - APK 携带运行器与桥接代码。原版游戏文件由用户放到设备上，DOS 数据按游戏导入，Windows 游戏使用共享存储中的 EXE 和相邻资源。具体位置见 [README](../README.md)。
 - 《轩辕剑贰》从 [社区黄金纪念版整合包](https://www.3h3.com/danji/23500.html) 提取 DOS 游戏文件，使用内置 DOSBox。整理后的 `SwdDos2Gold.zip` 包含根目录 `PLAY.BAT` 和 `SWD2/` 游戏目录。选择卡片时自动从 `Download/SwdDos2Gold.zip` 导入到 `files/dos/swd2-gold/`。旧 `files/dos/swd2/` 目录单独保留，两版使用各自的存档目录。

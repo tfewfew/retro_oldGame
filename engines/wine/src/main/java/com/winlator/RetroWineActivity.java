@@ -3,7 +3,6 @@ package com.winlator;
 import android.content.Intent;
 import android.os.AsyncTask;
 import android.os.Bundle;
-import android.os.Environment;
 import android.system.ErrnoException;
 import android.system.Os;
 import android.util.Log;
@@ -22,18 +21,23 @@ import com.winlator.xenvironment.RootFS;
 import com.winlator.xenvironment.RootFSInstaller;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 public final class RetroWineActivity extends AppCompatActivity {
     public static final String EXECUTABLE = "retro.windows.executable";
+    public static final String LIBRARY = "retro.windows.library";
     private String executable;
+    private String library;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         executable = getIntent().getStringExtra(EXECUTABLE);
-        if (executable == null || !new File(executable).canRead()) {
+        library = getIntent().getStringExtra(LIBRARY);
+        if (executable == null || library == null || !new File(executable).isFile()) {
             showError("找不到可读取的 Windows 游戏程序。");
             return;
         }
@@ -110,33 +114,40 @@ public final class RetroWineActivity extends AppCompatActivity {
     }
 
     private void launch(Container container) {
-        Intent start = new Intent(this, XServerDisplayActivity.class)
-                .putExtra("container_id", container.id)
-                .putExtra("exec_path", useOriginalDrive(container, executable))
-                .putExtra(GameInput.EXTRA_BINDINGS, getIntent().getIntArrayExtra(GameInput.EXTRA_PENDING_BINDINGS));
-        startActivity(start);
-        finish();
+        try {
+            String path = mapExecutable(container);
+            Intent start = new Intent(this, XServerDisplayActivity.class)
+                    .putExtra("container_id", container.id)
+                    .putExtra("exec_path", path)
+                    .putExtra(GameInput.EXTRA_BINDINGS,
+                            getIntent().getIntArrayExtra(GameInput.EXTRA_PENDING_BINDINGS));
+            startActivity(start);
+            finish();
+        } catch (ErrnoException | IOException error) {
+            Log.e("RetroWine", "Could not map the game library into Wine", error);
+            showError("无法在 Windows 运行环境中打开游戏库。");
+        }
     }
 
-    private String useOriginalDrive(Container container, String path) {
-        File games = new File(Environment.getExternalStoragePublicDirectory(
-                Environment.DIRECTORY_DOWNLOADS), "RetroOldGame");
-        String parent = games.getAbsolutePath() + "/";
-        if (!path.startsWith(parent)) {
-            return path;
+    private String mapExecutable(Container container) throws IOException, ErrnoException {
+        File games = new File(library).getCanonicalFile();
+        File program = new File(executable).getCanonicalFile();
+        String prefix = games.getAbsolutePath() + "/";
+        if (!program.getPath().startsWith(prefix)) {
+            throw new IOException("The game executable is outside the library");
         }
-        File drive = new File(container.getRootDir(), ".wine/drive_c/RetroOldGame");
-        try {
-            if (!drive.exists()) {
-                Os.symlink(games.getAbsolutePath(), drive.getAbsolutePath());
-            }
-            if (drive.getCanonicalFile().equals(games.getCanonicalFile())) {
-                return new File(drive, path.substring(parent.length())).getPath();
-            }
-        } catch (ErrnoException | IOException error) {
-            Log.w("RetroWine", "Could not map the shared game directory to the C drive", error);
+        File drive = new File(container.getRootDir(), ".wine/drive_c/RetroGameLibrary");
+        if (!Files.exists(drive.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            Os.symlink(games.getAbsolutePath(), drive.getAbsolutePath());
         }
-        return path;
+        if (!drive.getCanonicalFile().equals(games)) {
+            if (!Files.isSymbolicLink(drive.toPath())) {
+                throw new IOException("The Wine library path is occupied");
+            }
+            Files.delete(drive.toPath());
+            Os.symlink(games.getAbsolutePath(), drive.getAbsolutePath());
+        }
+        return new File(drive, program.getPath().substring(prefix.length())).getPath();
     }
 
     private void showError(String message) {

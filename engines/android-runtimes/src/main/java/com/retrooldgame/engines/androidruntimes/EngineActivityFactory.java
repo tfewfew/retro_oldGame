@@ -2,6 +2,7 @@ package com.retrooldgame.engines.androidruntimes;
 
 import android.app.Activity;
 import android.app.AppComponentFactory;
+import android.content.Context;
 import android.content.Intent;
 import dalvik.system.DelegateLastClassLoader;
 import java.io.File;
@@ -12,6 +13,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class EngineActivityFactory extends AppComponentFactory {
+    public static final String EXTRA_PAL3_DIRECTORY = "retro.pal3.directory";
     private final Map<String, ClassLoader> loaders = new HashMap<>();
 
     @Override
@@ -23,6 +25,7 @@ public final class EngineActivityFactory extends AppComponentFactory {
                 engine = "dosbox";
                 break;
             case "com.unity3d.player.UnityPlayerActivity":
+                setPal3Directory(intent);
                 engine = "pal3";
                 break;
             default:
@@ -38,6 +41,17 @@ public final class EngineActivityFactory extends AppComponentFactory {
             }
         }
         return super.instantiateActivity(engineLoader, activity, intent);
+    }
+
+    private void setPal3Directory(Intent intent) {
+        String directory = intent.getStringExtra(EXTRA_PAL3_DIRECTORY);
+        EngineApplication application = EngineApplication.instance;
+        // Pal3.Unity checks GameDataFolderPath in Android PlayerPrefs before searching elsewhere.
+        if (directory == null || !application.getSharedPreferences(
+                application.getPackageName() + ".v2.playerprefs", Context.MODE_PRIVATE)
+                .edit().putString("GameDataFolderPath", directory).commit()) {
+            throw new IllegalStateException("Could not pass the game library directory to Pal3.Unity");
+        }
     }
 
     private ClassLoader createLoader(String engine, ClassLoader parent) throws IOException {

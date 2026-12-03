@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="obb_missing">找不到遊戲資料。請將完整的 main.56.com.softstar.swd3e.obb 放到 Android/obb/com.softstar.swd3e/。</string>
+    <string name="obb_missing">找不到遊戲檔案。請在遊戲庫的設定中匯入包含本遊戲的 ZIP。</string>
     <string name="obb_verifying">正在驗證遊戲資料…</string>
     <string name="obb_invalid">無法讀取遊戲資料，請檢查本機 OBB 檔案。</string>
 </resources>

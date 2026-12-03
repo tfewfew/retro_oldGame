@@ -7,7 +7,6 @@
     <string name="sword_two">轩辕剑贰</string>
     <string name="sword_three">轩辕剑叁 云和山的彼端</string>
     <string name="tianzhihen">轩辕剑叁外传 天之痕</string>
-    <string name="tianzhihen_data">使用原版 Android 游戏数据</string>
     <string name="pal_one">仙剑奇侠传</string>
     <string name="pal_two">仙剑奇侠传二</string>
     <string name="pal_three">仙剑奇侠传三</string>
@@ -21,4 +20,21 @@
     <string name="twin_heroes_moon">新绝代双骄叁 明月孤星</string>
     <string name="twin_heroes_prequel">新绝代双骄前传</string>
     <string name="handkerchief">手绢2000</string>
+    <string name="tianzhihen_ready">ARM64 运行器</string>
+    <string name="library_import_button">导入游戏库</string>
+    <string name="library_first_import">首次使用，请选择游戏库 ZIP。导入后可直接从游戏库启动游戏。</string>
+    <string name="library_choose_zip">选择 ZIP</string>
+    <string name="library_importing">正在导入游戏库…</string>
+    <string name="library_cancel_import">取消本次导入？</string>
+    <string name="library_picker_unavailable">设备上没有可用的文件选择器。</string>
+    <string name="library_storage_unavailable">游戏库的存储目录不可用。</string>
+    <string name="library_no_space">存储空间不足，无法解压本次新增文件。</string>
+    <string name="library_manifest_missing">这个 ZIP 缺少有效的游戏库清单。</string>
+    <string name="library_incompatible">这个 ZIP 的游戏库版本与当前 APK 不兼容。</string>
+    <string name="library_unknown_game">当前 APK 不支持清单里的游戏 %1$s。</string>
+    <string name="library_archive_missing_files">ZIP 中的 %1$s 缺少可用的游戏文件。</string>
+    <string name="library_import_failed">无法导入。请检查 ZIP 是否完整，以及剩余存储空间。</string>
+    <string name="library_import_complete">已导入 %1$d 项，跳过 %2$d 项已安装的游戏。</string>
+    <string name="library_game_missing">无游戏文件</string>
+    <string name="library_game_missing_help">当前游戏库中没有此游戏的可用文件。可在设置中导入包含此游戏的 ZIP。</string>
 </resources>

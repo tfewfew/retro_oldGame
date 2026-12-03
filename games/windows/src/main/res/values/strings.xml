@@ -1,9 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="windows_ready">内置 Wine · 长按或按 X 键更换路径</string>
-    <string name="windows_shortcut_needed">需指定本地游戏程序</string>
-    <string name="windows_config_help">输入共享存储中游戏 EXE 的完整路径，游戏数据保留在原目录。</string>
-    <string name="windows_shortcut_hint">游戏 EXE 路径</string>
-    <string name="windows_launch_shortcut">启动游戏</string>
-    <string name="windows_invalid_shortcut">请输入可读取的本地游戏 EXE 文件。</string>
+    <string name="windows_ready">内置 Wine</string>
 </resources>
