@@ -16,26 +16,20 @@ import com.retrooldgame.games.pal1.PalOne;
 import com.retrooldgame.games.pal3.PalThree;
 import com.retrooldgame.games.windows.WindowsGames;
 import com.softstar.swd3e.StartActivity;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class LibraryActivity extends Activity {
     private static final int BACKGROUND = Color.rgb(26, 34, 29);
     private static final int TITLE = Color.rgb(245, 237, 217);
     private static final int SECTION = Color.rgb(222, 197, 142);
     private static final int DETAILS = Color.rgb(182, 199, 185);
-    private static final String NEW_PAL_SHORTCUT = "new_pal";
-    private static final String TWIN_HEROES_SHORTCUT = "twin_heroes";
-    private static final String HANDKERCHIEF_SHORTCUT = "handkerchief";
-
+    private final Map<String, TextView> windowsStatuses = new LinkedHashMap<>();
     private TextView swordOneStatus;
     private TextView swordTwoStatus;
-    private TextView swordThreeStatus;
     private TextView palOneStatus;
-    private TextView palTwoStatus;
     private TextView palThreeStatus;
-    private TextView newPalStatus;
     private TextView jinYongStatus;
-    private TextView twinHeroesStatus;
-    private TextView handkerchiefStatus;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -65,28 +59,30 @@ public class LibraryActivity extends Activity {
         swordTwoStatus = addGame(sword, R.string.sword_two, dosStatus,
                 () -> DosGames.open(this, R.string.sword_two));
 
-        swordThreeStatus = addWindowsGame(sword, R.string.sword_three, "swd3");
+        addWindowsGame(sword, R.string.sword_three, "swd3");
 
         palOneStatus = addGame(paladin, R.string.pal_one, PalOne.status(this),
                 () -> PalOne.open(this));
-        palTwoStatus = addWindowsGame(paladin, R.string.pal_two, "pal2");
+        addWindowsGame(paladin, R.string.pal_two, "pal2");
         palThreeStatus = addGame(paladin, R.string.pal_three, PalThree.status(this),
                 () -> PalThree.open(this));
-        newPalStatus = addWindowsGame(paladin, R.string.new_pal, NEW_PAL_SHORTCUT);
+        addWindowsGame(paladin, R.string.new_pal, "new_pal");
 
-        LinearLayout otherGames = verticalLayout();
-        LinearLayout.LayoutParams otherParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        otherParams.topMargin = dp(4);
-        content.addView(otherGames, otherParams);
-        addSectionHeading(otherGames, R.string.other_games);
+        LinearLayout twinHeroes = addSection(content, R.string.twin_heroes_series);
+        LinearLayout twinHeroesRow = addRow(twinHeroes, 0);
+        LinearLayout twinHeroesLeft = addColumn(twinHeroesRow, 12);
+        LinearLayout twinHeroesRight = addColumn(twinHeroesRow, 0);
+        addWindowsGame(twinHeroesLeft, R.string.twin_heroes, "twin_heroes");
+        addWindowsGame(twinHeroesRight, R.string.twin_heroes_two, "twin_heroes_2");
+        addWindowsGame(twinHeroesLeft, R.string.twin_heroes_three, "twin_heroes_3");
+        addWindowsGame(twinHeroesRight, R.string.twin_heroes_moon, "twin_heroes_3_moon");
+        addWindowsGame(twinHeroesLeft, R.string.twin_heroes_prequel, "twin_heroes_prequel");
+
+        LinearLayout otherGames = addSection(content, R.string.other_games);
         LinearLayout otherRow = addRow(otherGames, 0);
         jinYongStatus = addGame(addColumn(otherRow, 12), R.string.jin_yong, dosStatus,
                 () -> DosGames.open(this, R.string.jin_yong));
-        twinHeroesStatus = addWindowsGame(addColumn(otherRow, 12), R.string.twin_heroes,
-                TWIN_HEROES_SHORTCUT);
-        handkerchiefStatus = addWindowsGame(addColumn(otherRow, 0), R.string.handkerchief,
-                HANDKERCHIEF_SHORTCUT);
+        addWindowsGame(addColumn(otherRow, 0), R.string.handkerchief, "handkerchief");
 
         setContentView(screen);
         if (state == null && !screen.isInTouchMode()) {
@@ -101,11 +97,9 @@ public class LibraryActivity extends Activity {
         swordOneStatus.setText(dosStatus);
         swordTwoStatus.setText(dosStatus);
         jinYongStatus.setText(dosStatus);
-        swordThreeStatus.setText(WindowsGames.status(this, "swd3"));
-        palTwoStatus.setText(WindowsGames.status(this, "pal2"));
-        newPalStatus.setText(WindowsGames.status(this, NEW_PAL_SHORTCUT));
-        twinHeroesStatus.setText(WindowsGames.status(this, TWIN_HEROES_SHORTCUT));
-        handkerchiefStatus.setText(WindowsGames.status(this, HANDKERCHIEF_SHORTCUT));
+        for (Map.Entry<String, TextView> entry : windowsStatuses.entrySet()) {
+            entry.getValue().setText(WindowsGames.status(this, entry.getKey()));
+        }
         palOneStatus.setText(PalOne.status(this));
         palThreeStatus.setText(PalThree.status(this));
     }
@@ -141,6 +135,16 @@ public class LibraryActivity extends Activity {
 
     private LinearLayout addSeries(LinearLayout shelves, int label, int rightMargin) {
         LinearLayout group = addColumn(shelves, rightMargin);
+        addSectionHeading(group, label);
+        return group;
+    }
+
+    private LinearLayout addSection(LinearLayout content, int label) {
+        LinearLayout group = verticalLayout();
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.topMargin = dp(4);
+        content.addView(group, params);
         addSectionHeading(group, label);
         return group;
     }
@@ -191,14 +195,14 @@ public class LibraryActivity extends Activity {
         return status;
     }
 
-    private TextView addWindowsGame(LinearLayout group, int title, String game) {
+    private void addWindowsGame(LinearLayout group, int title, String game) {
         TextView status = addGame(group, title, WindowsGames.status(this, game),
                 () -> WindowsGames.open(this, title, game));
         ((View) status.getParent()).setOnLongClickListener(view -> {
             WindowsGames.configure(this, title, game);
             return true;
         });
-        return status;
+        windowsStatuses.put(game, status);
     }
 
     private LinearLayout verticalLayout() {

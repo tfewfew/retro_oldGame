@@ -13,7 +13,12 @@
     <string name="new_pal">新仙剑奇侠传</string>
     <string name="other_games">其他游戏</string>
     <string name="jin_yong">金庸群侠传</string>
-    <string name="twin_heroes">新绝代双骄</string>
+    <string name="twin_heroes_series">新绝代双骄系列</string>
+    <string name="twin_heroes">新绝代双骄 一代</string>
+    <string name="twin_heroes_two">新绝代双骄贰</string>
+    <string name="twin_heroes_three">新绝代双骄叁</string>
+    <string name="twin_heroes_moon">新绝代双骄叁 明月孤星</string>
+    <string name="twin_heroes_prequel">新绝代双骄前传</string>
     <string name="handkerchief">手绢2000</string>
     <string name="local_game">本地 OBB</string>
 </resources>

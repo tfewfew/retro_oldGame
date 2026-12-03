@@ -8,7 +8,7 @@ Android 怀旧游戏菜单，应用包名为 `com.softstar.swd3e`。在菜单选
 | --- | --- | --- |
 | 轩辕剑叁外传 天之痕 | `:games:tianzhihen` | 现有 Android 版在独立进程中打开本地 OBB。 |
 | 轩辕剑壹、贰，金庸群侠传（1996 DOS 版） | `:games:dos` | 共用 [WhereQ-DOSBox 1.0.0.23](https://github.com/whereq/whereq-dosbox/releases/tag/v1.0.0.23)，包名 `com.whereq.dosbox`，从菜单导入各自的 DOS ZIP。 |
-| 轩辕剑叁 云和山的彼端、仙剑奇侠传二、新仙剑奇侠传（2001 重制版）、新绝代双骄（第一代） | `:games:windows` | 共用 [Bannerlator 3.3.1 Standard](https://github.com/The412Banner/Bannerlator/releases/tag/3.3.1)，包名 `com.winlator.banner`，各自保存导出的快捷方式路径。 |
+| 轩辕剑叁 云和山的彼端、仙剑奇侠传二、新仙剑奇侠传（2001 重制版）、新绝代双骄一代、贰、叁、明月孤星、前传 | `:games:windows` | 共用 [Bannerlator 3.3.1 Standard](https://github.com/The412Banner/Bannerlator/releases/tag/3.3.1)，包名 `com.winlator.banner`，各自保存导出的快捷方式路径。 |
 | 手绢2000（Handkerchief） | `:games:windows` | 使用同一个 Bannerlator 安装，启动原版 Windows 游戏的 `HDKWIN.EXE`。 |
 | 仙剑奇侠传 | `:games:pal1` | [SDLPAL 2.0](https://cloudsmith.io/~sdlpal/repos/sdlpal/packages/detail/raw/Android/v2026-11-14-g0ab1a41/)，包名 `com.sdlpal.sdlpal`，使用原版游戏数据。菜单也能启动已安装的 [Google Play DOS 版](https://play.google.com/store/apps/details?id=com.softstar.sdlpal) 或 [98 柔情篇](https://play.google.com/store/apps/details?id=com.softstar.sdlpal98)。 |
 | 仙剑奇侠传三 | `:games:pal3` | [Pal3.Unity 0.78](https://github.com/0x7c13/Pal3.Unity/releases/tag/v0.78)，Android ZIP 中的 `PAL3.apk` 包名为 `com.Jackil.PAL3`，使用原版 PC 数据。 |
@@ -16,27 +16,43 @@ Android 怀旧游戏菜单，应用包名为 `com.softstar.swd3e`。在菜单选
 ### 数据放置
 
 - **轩辕剑壹、贰，金庸群侠传**。按 WhereQ 的格式准备各自的 ZIP，把游戏文件和入口 `PLAY.BAT` 放入 ZIP 根目录。在菜单选游戏并点“导入 ZIP”，然后在 WhereQ 里点 Play。此后可用“打开 DOSBox”进入已导入的游戏列表。金庸群侠传的 `PLAY.BAT` 可直接调用本地游戏程序 `Z.EXE`，旧社区包里的 BBS 宣传启动器和宣传画面可从测试 ZIP 去掉。 [WhereQ 游戏包示例](https://github.com/whereq/whereq-dosbox/tree/v1.0.0.23/examples/game-bundle)
-- **Windows 游戏**。在 Bannerlator Standard 安装一个适合设备的 Wine 组件，再配置本地 Windows 游戏，分别创建并导出快捷方式。把导出的 `.desktop` 放在共享存储，首次从对应游戏菜单启动时填入完整路径。以后直接启动，可长按游戏卡片或用手柄 X 键更换路径。新仙剑奇侠传使用 `Palgame.exe`，新绝代双骄 DVD 加强版使用 `TTHDVD.exe`。各自保留游戏数据、音视频、运行库、设置和存档，整理本地数据时可去掉注册和下载站链接、宣传图片、攻略、修改器及额外原声合集。 [Bannerlator 前端接入](https://github.com/The412Banner/Bannerlator/blob/3.3.1/marcescence-frontends.md) · [新仙剑奇侠传](https://store.steampowered.com/app/695630/) · [新绝代双骄](https://www.uj.com.tw/uj/Games/GamesContent.aspx?p=22)
+- **Windows 游戏**。在 Bannerlator Standard 安装一个适合设备的 Wine 组件，再配置本地 Windows 游戏，分别创建并导出快捷方式。把导出的 `.desktop` 放在共享存储，首次从对应游戏菜单启动时填入完整路径。以后直接启动，可长按游戏卡片或用手柄 X 键更换路径。新仙剑奇侠传使用 `Palgame.exe`。各自保留游戏数据、音视频、运行库、设置和存档，整理本地数据时可去掉注册和下载站链接、宣传图片、攻略、修改器及额外原声合集。 [Bannerlator 前端接入](https://github.com/The412Banner/Bannerlator/blob/3.3.1/marcescence-frontends.md) · [新仙剑奇侠传](https://store.steampowered.com/app/695630/)
 - **手绢2000**。保留原版 `HDKWIN.EXE` 和 `BITMAP`、`SYSTEM`、`USER`、`WAV` 目录。将游戏放到 Bannerlator 容器 `C:` 盘的 `HDKWIN` 目录，快捷方式指向其中的 `HDKWIN.EXE`。已查到的开源移植面向 Switch 和 PS Vita，均需自备原版游戏文件。 [Windows 版归档](https://archive.org/details/handkerchief_untouched) · [Switch 移植](https://github.com/lsyymmilo/Handkerchief2000-NX) · [PS Vita 移植](https://github.com/IvandersonBordin/handkerchief-vita)
 - **仙剑一**。从菜单打开 SDLPAL 后，在运行器中选择原版游戏数据目录。 [SDLPAL 入门说明](https://github.com/sdlpal/sdlpal/wiki/Getting-Started_CHS)
 - **仙剑三**。安装 Android ZIP 中的 `PAL3.apk` 后，把原版目录命名为 `PAL3`，放进运行器的 `Android/data/com.Jackil.PAL3/files/`。 [Pal3.Unity 游戏数据说明](https://github.com/0x7c13/Pal3.Unity/tree/v0.78#%E5%A6%82%E4%BD%95%E5%9C%A8%E7%BB%88%E7%AB%AF%E8%AE%BE%E5%A4%87%E4%B8%8A%E8%BF%90%E8%A1%8C%E6%B8%B8%E6%88%8F)
+
+### 新绝代双骄系列
+
+在游戏库的“新绝代双骄系列”分区配置各自的 Bannerlator 快捷方式。一代可以直接沿用此前配置的路径。根据手头的 Windows 版本确认游戏目录和入口文件。整理叁代时保留 `UpDataChs1.dat`、`UpData1.dat` 或 `UpdataSP.dat` 等当前版本用到的剧情数据，其中包含对话、事件和地图修正。
+
+| 游戏 | Windows 入口示例 |
+| --- | --- |
+| [新绝代双骄 一代](https://www.uj.com.tw/uj/Games/GamesContent.aspx?p=22) | DVD 加强版的 `TTHDVD.exe`。 |
+| [新绝代双骄贰](https://www.uj.com.tw/uj/Games/GamesContent.aspx?p=21) | 简体版的 `TTH2Chs.exe`。同卡片可配置贰代加强版的 `TTH2SPChs.exe`。 |
+| [新绝代双骄叁](https://www.uj.com.tw/uj/Games/GamesContent.aspx?p=15) | 原版的 `Tth3.exe`，简体版使用 `Tth3Chs.exe`。 |
+| [新绝代双骄叁 明月孤星](https://web.uj.com.tw/uj/game/tth3/tth3sp.htm) | 选择支持离线运行的资料片版本，指向 `Tth3SP.exe`。本体与资料片可使用同一个完整安装的游戏目录。 |
+| [新绝代双骄前传](https://www.uj.com.tw/uj/Games/GamesContent.aspx?p=40) | `TTHZ.exe`。安装《云海仙境》后仍使用前传入口。 |
 
 ### 旧版 Windows 游戏在掌机上的配置
 
 GT78-VN 上用同一个 Bannerlator 容器测试《新仙剑奇侠传》《新绝代双骄》和《手绢2000》，容器配置为 Wine 9.20 x86_64 和 X11。游戏目录放在容器的 `C:` 盘，导出的 `.desktop` 放在 Android 共享存储供菜单读取。《新仙剑奇侠传》通过共享存储映射的 `D:` 盘启动时，Wine 在进入游戏画面时有文件映射错误。 [Wine 9.20 组件](https://github.com/The412Banner/winlator-contents/releases/tag/wine-v1)
 
-三款 Windows 游戏使用同一版 32 位 cnc-ddraw 7.1.0.0。将 `ddraw.dll` 放在游戏程序旁，`ddraw.ini` 的 `[ddraw]` 节设 `renderer=gdi`，快捷方式设 `WINEDLLOVERRIDES=ddraw=n,b`。《手绢2000》的实测配置为 640×480，且 cnc-ddraw 设 `windowed=true`、`border=false`。《新绝代双骄》保留 `Redist` 下的 Miles 音频组件。如果《新仙剑奇侠传》的备份带有 `Music/DECMP3.BAT`，先按其中的文件清单将对应曲目转为 WAV，再复制游戏目录。 [cnc-ddraw 发布页](https://github.com/FunkyFr3sh/cnc-ddraw/releases/tag/v7.1.0.0)
+这组测试复用 32 位 cnc-ddraw 7.1.0.0。将 `ddraw.dll` 放在游戏程序旁，`ddraw.ini` 的 `[ddraw]` 节设 `renderer=gdi`，快捷方式设 `WINEDLLOVERRIDES=ddraw=n,b`。《手绢2000》的实测配置为 640×480，且 cnc-ddraw 设 `windowed=true`、`border=false`。《新绝代双骄》系列保留 `Redist` 下的 Miles 音频组件。如果《新仙剑奇侠传》的备份带有 `Music/DECMP3.BAT`，先按其中的文件清单将对应曲目转为 WAV，再复制游戏目录。 [cnc-ddraw 发布页](https://github.com/FunkyFr3sh/cnc-ddraw/releases/tag/v7.1.0.0)
 
 | 掌机测试 | 结果 |
 | --- | --- |
 | 金庸群侠传 | 从菜单导入精简 ZIP，启动后直接进入游戏标题，可打开角色创建。 |
 | 新仙剑奇侠传 | 从菜单启动，800×600 下可开始新游戏并进入李逍遥的开场剧情。 |
-| 新绝代双骄 DVD 加强版 v1.3 | 从菜单启动，cnc-ddraw 下可播放片头，随后退出到游戏库。GT78-VN 上主菜单和正式游戏流程仍待验证。 |
+| 新绝代双骄 DVD 加强版 v1.3 | 从菜单启动并进入主菜单，选择“快速进入”时回到游戏库。 |
+| 新绝代双骄贰 v1.4 | 从菜单启动，能选角色、选造型并进入开场剧情。GT78-VN 的 800×600、cnc-ddraw GDI 配置在开场出现局部黑块。 |
+| 新绝代双骄叁 简体版 v1.1.0 | 从菜单启动到 `CDKeyString` 对话框，当前测试数据未完成原版安装登记。 |
+| 新绝代双骄叁 明月孤星 v1.3.2 DVD SP | 去掉外置聊天室和更新组件后可进入标题菜单，选择新游戏会打开存档承接提示。 |
+| 新绝代双骄前传 云海仙境 v2.0.0.0.5 | 游戏放在容器 `C:` 盘，800×600 和 cnc-ddraw GDI 下可进入标题菜单，开始新游戏后进入开场剧情。 |
 | 手绢2000 | 英文原版从菜单启动，可开新游戏进入金鱼领地，方向键移动有效，确认退出后回到游戏库。 |
 
 ### 原生库与复用
 
-`:engines:legacy-sdl` 提供《天之痕》使用的 32 位 ARM SDL2 运行库。SDLPAL 使用 SDL3，WhereQ 使用 `libdosbox.so`，Pal3.Unity 使用 Unity IL2CPP，Bannerlator 使用 ARM64 Wine 运行环境。三个 DOS 游戏共用 WhereQ 安装，五个 Windows 游戏共用 Bannerlator 安装。外置运行器保留各自的进程、ABI、存档和权限。菜单 APK 保持原有 ARM ABI，构建只允许本地游戏文件需要的两项存储权限。
+`:engines:legacy-sdl` 提供《天之痕》使用的 32 位 ARM SDL2 运行库。SDLPAL 使用 SDL3，WhereQ 使用 `libdosbox.so`，Pal3.Unity 使用 Unity IL2CPP，Bannerlator 使用 ARM64 Wine 运行环境。三个 DOS 游戏共用 WhereQ 安装，Windows 游戏共用同一个 Bannerlator 安装。外置运行器保留各自的进程、ABI、存档和权限。菜单 APK 保持原有 ARM ABI，构建只允许本地游戏文件需要的两项存储权限。
 
 可按 ABI、文件名和 SHA-256 比较 APK 原生库。
 
