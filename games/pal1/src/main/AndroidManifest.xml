@@ -7,7 +7,9 @@
             android:exported="false"
             android:process=":pal1"
             android:screenOrientation="landscape"
-            android:theme="@android:style/Theme.NoTitleBar.Fullscreen" />
+            android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+            <meta-data android:name="com.retrooldgame.EXIT_WITH_GAME" android:value="true" />
+        </activity>
     </application>
 
 </manifest>

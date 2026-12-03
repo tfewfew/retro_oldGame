@@ -115,14 +115,8 @@ public class SDLActivity extends Activity {
 
     public static native void onNativeTouch(int i, int i2, int i3, float f, float f2, float f3);
 
-    protected String[] getLibraries() {
-        return new String[]{"SDL2", "SDL2_image", "smpeg2", "SDL2_mixer", "SDL2_ttf", GameID};
-    }
-
     public void loadLibraries() {
-        for (String lib : getLibraries()) {
-            System.loadLibrary(lib);
-        }
+        GameRuntime.load(this);
     }
 
     protected String[] getArguments() {
@@ -313,21 +307,18 @@ public class SDLActivity extends Activity {
     protected void onDestroy() {
         Log.v(TAG, "onDestroy()");
         ActivityStackControlUtil.remove(this);
-        if (mBrokenLibraries) {
-            jnihelp.APKX_Close();
-            super.onDestroy();
-            initialize();
-            return;
-        }
-        mExitCalledFromJava = true;
-        nativeQuit();
-        if (mSDLThread != null) {
-            try {
-                mSDLThread.join();
-            } catch (Exception e) {
-                Log.v(TAG, "Problem stopping thread: " + e);
+        if (!mBrokenLibraries) {
+            mExitCalledFromJava = true;
+            nativeQuit();
+            if (mSDLThread != null) {
+                try {
+                    mSDLThread.join();
+                } catch (InterruptedException error) {
+                    Thread.currentThread().interrupt();
+                    Log.w(TAG, "Interrupted while stopping the game thread", error);
+                }
+                mSDLThread = null;
             }
-            mSDLThread = null;
         }
         jnihelp.APKX_Close();
         super.onDestroy();

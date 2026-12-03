@@ -1,11 +1,11 @@
 # 单 APK 集成记录
 
-本记录对应首次完整整合的提交 `a11a021` 及随后对《轩辕剑贰》数据入口的调整。发行包面向 Android 9 及以上的 ARM64 设备，包名为 `com.softstar.swd3e`。
+本记录涵盖首次完整整合、随后对《轩辕剑贰》数据入口的调整，以及《天之痕》的 ARM64 源码集成。发行包面向 Android 9 及以上的 ARM64 设备，包名为 `com.softstar.swd3e`。
 
 ## 启动与模块
 
 - 主应用将唯一的桌面入口设为 `LibraryActivity`，按游戏系列展示卡片。点选时才由对应 Gradle 模块打开引擎 Activity。引擎 Activity 设为非导出。
-- DOSBox、SDLPAL、Unity 和 Wine 分别运行在同一 APK 的 `:dosbox`、`:pal1`、`:pal3` 和 `:wine` 私有进程。进程隔离把各引擎的 SDL、JNI 和运行状态留在各自的进程中。
+- DOSBox、SDLPAL、Unity、Wine 和《天之痕》分别运行在同一 APK 的 `:dosbox`、`:pal1`、`:pal3`、`:wine` 和 `:tianzhihen` 私有进程中。游戏窗口由对应进程里的 Activity 创建。确认退出后，运行器结束自己的进程，Android 返回主进程的游戏库。
 - DOSBox 的 SDL2 Java 桥和《仙剑奇侠传三》的 Unity Java 桥分别编成 APK 内的 JAR。启动相应 Activity 时，`EngineActivityFactory` 将桥接代码放入应用的代码缓存并创建独立类加载器，以兼容各引擎所需的同名 Java 类。
 
 ## 引擎复用与裁剪
@@ -15,11 +15,12 @@
 | 《轩辕剑壹》《轩辕剑贰》《金庸群侠传》 | 共用一份 WhereQ-DOSBox 原生库、SDL2 桥和 DOS 启动配置。每款游戏各自导入数据，由 `PLAY.BAT` 启动。 |
 | 《仙剑奇侠传》 | 将 ARM64 SDLPAL 接入应用进程体系，复用其 SDL3 和读取原版数据的能力。其 JNI 入口库改名为 `libpal1.so`，避免通用库名冲突。 |
 | 《仙剑奇侠传三》 | 从固定版本 Pal3.Unity 的发布包提取 ARM64 库、Unity 桥和必要资源。将 Unity 用的 C++ 运行库改名为 `libc++_pal3__.so`，同步调整原生引用，以和其他版本的 C++ 运行库共存。 |
+| 《天之痕》 | 从本地游戏 APK 生成 C，编译为 ARM64 引擎，借助兼容层处理 ARM32 Bionic 和回退指令。 [构建说明](../games/tianzhihen/README.md) |
 | Windows 游戏 | 共用一套内置 Winlator 11.2、Wine、Box64 及图形和音频组件。菜单向运行器传入本地 EXE 路径，运行器使用对应的游戏目录作为工作目录。 |
 
 构建从固定上游版本取用 Unity 和 Winlator 组件并校验 SHA-256。Winlator 的在线组件下载、在线手柄配置、推广入口和前台保活服务已裁剪。合并后的 Android 清单只允许存储与网络权限。网络权限供 Wine 控制和 MIDI 使用本机回环连接。
 
-首次整合版统一打包 `arm64-v8a` 原生库。《天之痕》的旧 32 位模块在该版中未接入主 APK。桌面菜单、DOS、SDLPAL、Unity 和 Wine 由同一个 APK 交付。
+APK 的原生库目录统一使用 `arm64-v8a`。桌面菜单和五种运行方式由同一个 APK 交付。
 
 ## 游戏数据
 

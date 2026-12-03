@@ -16,6 +16,6 @@ dependencyResolutionManagement {
 
 rootProject.name = 'retro_oldGame'
 include ':app'
-include ':games:tianzhihen', ':games:pal1', ':engines:legacy-sdl'
+include ':games:tianzhihen', ':games:pal1'
 include ':games:dos', ':games:pal3', ':games:windows', ':engines:android-runtimes'
 include ':engines:wine'

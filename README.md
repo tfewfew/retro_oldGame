@@ -1,6 +1,8 @@
 # retro_oldGame
 
-Android ARM64 怀旧游戏库。只安装一个 `com.softstar.swd3e` APK，从游戏库选择游戏时才加载对应引擎。当前构建面向 Android 9 及以上设备。《天之痕》的 32 位模块暂不参加这版构建。
+Android ARM64 怀旧游戏库。只安装一个 `com.softstar.swd3e` APK，从游戏库选择游戏时才加载对应引擎。当前构建面向 Android 9 及以上设备。
+
+游戏退出后结束运行器进程并返回游戏库。再次选择游戏时会启动新进程。
 
 单 APK 的模块、引擎复用、裁剪和数据目录见 [单 APK 集成记录](docs/single-apk-integration.md)。
 
@@ -8,6 +10,7 @@ Android ARM64 怀旧游戏库。只安装一个 `com.softstar.swd3e` APK，从�
 
 | 游戏 | APK 内的运行器 | 数据放置 |
 | --- | --- | --- |
+| 轩辕剑叁外传 天之痕 | ARM64 静态转译引擎与 Android 兼容层 | 将原版 `main.56.com.softstar.swd3e.obb` 放到 `Android/obb/com.softstar.swd3e/`。 |
 | 轩辕剑壹、贰，金庸群侠传（DOS 版） | WhereQ-DOSBox 1.0.0.23 | 在 `Download` 放入 `SwdDos1.zip`、`SwdDos2Gold.zip` 或 `JinYongDOS.zip`，也可以从卡片选择 ZIP。启动入口 `PLAY.BAT` 放在 ZIP 根目录。《轩辕剑贰》使用免密码的黄金纪念版，游戏数据位于包内的 `SWD2/`。首次启动会将数据解包到主应用的外部文件目录。 |
 | 仙剑奇侠传 | SDLPAL 2.0 | 原版文件放在 `Download/PalDos1Data/`。长按卡片或按手柄 X 键可填写自定义目录。 |
 | 仙剑奇侠传三 | Pal3.Unity 0.78 | 将原版游戏目录放在 `Android/data/com.softstar.swd3e/files/PAL3/`，或在 Unity 的启动界面选取原版目录。 |
@@ -21,7 +24,7 @@ Android ARM64 怀旧游戏库。只安装一个 `com.softstar.swd3e` APK，从�
 
 ## 构建
 
-使用 JDK 21、Android API 36 和 Build Tools 36.1.0。初始化钉定的 Winlator 源码子模块后构建。
+使用 JDK 21、Android API 36 和 Build Tools 36.1.0。初始化钉定的 Winlator 源码子模块，并按 [《天之痕》源码构建](games/tianzhihen/README.md) 准备本地 APK 和 NDK 后构建。
 
 ```powershell
 git submodule update --init
@@ -40,7 +43,7 @@ GT78-VN 已从主 APK 启动《仙剑一》和三个 DOS 游戏。内置 Wine �
 
 ## 运行器来源
 
-- DOSBox 和 SDL2 桥来自 WhereQ-DOSBox `7aeec6d`。三个 DOS 游戏在同一私有进程中复用 `libdosbox.so`。 [WhereQ-DOSBox v1.0.0.23](https://github.com/whereq/whereq-dosbox/releases/tag/v1.0.0.23)
+- DOSBox 和 SDL2 桥来自 WhereQ-DOSBox `7aeec6d`。三个 DOS 游戏都使用 `:dosbox` 私有进程和同一份 `libdosbox.so`。 [WhereQ-DOSBox v1.0.0.23](https://github.com/whereq/whereq-dosbox/releases/tag/v1.0.0.23)
 - SDLPAL 位于独立进程，使用 SDL3。其 JNI 入口对应的上游 `libmain.so` 在本工程中命名为 `libpal1.so`。 [SDLPAL 0ab1a41](https://github.com/sdlpal/sdlpal/tree/0ab1a41745318b486c7256c4a1af40655dd42aa2)
 - Unity 在独立进程中使用原版 ARM64 库与运行资源。Unity 的 C++ 运行库和 Winlator 的版本用不同文件名隔离。 [Pal3.Unity 0.78](https://github.com/0x7c13/Pal3.Unity/releases/tag/v0.78)
-- Windows 游戏在同一个 Winlator 私有进程中复用 Wine 容器。已导出的 Bannerlator 快捷方式和原容器的私有目录可继续在原应用使用。 [Winlator 11.2](https://github.com/brunodev85/winlator/releases/tag/v11.2.0)
+- Windows 游戏都使用 `:wine` 私有进程和同一份 Wine 容器配置。已导出的 Bannerlator 快捷方式和原容器的私有目录可继续在原应用使用。 [Winlator 11.2](https://github.com/brunodev85/winlator/releases/tag/v11.2.0)

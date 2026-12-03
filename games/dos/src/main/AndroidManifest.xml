@@ -8,6 +8,8 @@
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|uiMode"
             android:exported="false"
             android:process=":dosbox"
-            android:screenOrientation="landscape" />
+            android:screenOrientation="landscape">
+            <meta-data android:name="com.retrooldgame.EXIT_WITH_GAME" android:value="true" />
+        </activity>
     </application>
 </manifest>

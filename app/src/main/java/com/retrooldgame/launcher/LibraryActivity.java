@@ -65,6 +65,8 @@ public class LibraryActivity extends Activity {
         addDosGame(sword, "swd2", dosStatus, "SwdDos2Gold.zip");
 
         addWindowsGame(sword, "swd3");
+        addGame(sword, R.string.tianzhihen, R.string.tianzhihen_data,
+                () -> startActivity(new Intent(this, com.softstar.swd3e.StartActivity.class)));
 
         GameControls palOne = GameControls.get("pal1");
         palOneStatus = addGame(paladin, palOne.title, PalOne.status(this),

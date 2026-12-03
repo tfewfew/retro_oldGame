@@ -665,14 +665,72 @@ index 28849bf..9ac7601 100644
                          winHandler.killProcess(null, processInfo.pid);
                      });
 diff --git a/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java b/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java
-index 84c4702..ab3e633 100644
 --- a/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java
 +++ b/app/src/main/java/com/winlator/xenvironment/components/GuestProgramLauncherComponent.java
-@@ -105,7 +105,15 @@ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+@@ -22,11 +22,13 @@
+ 
+ import java.io.File;
+ import java.util.List;
++import java.util.concurrent.TimeUnit;
+ 
+ public class GuestProgramLauncherComponent extends EnvironmentComponent {
+     private String guestExecutable;
+     private static int pid = -1;
+     private EnvVars envVars;
++    private EnvVars runningEnvironment;
+     private String box64Preset = Box64Preset.CONSERVATIVE;
+     private Callback<Integer> terminationCallback;
+     private static final Object lock = new Object();
+@@ -44,10 +46,42 @@
+     @Override
+     public void stop() {
+         synchronized (lock) {
++            if (runningEnvironment != null) {
++                stopWineServer(runningEnvironment);
++                runningEnvironment = null;
++            }
+             if (pid != -1) {
+                 Process.killProcess(pid);
+                 pid = -1;
+             }
++        }
++    }
++
++    private void stopWineServer(EnvVars launchEnvironment) {
++        if (launchEnvironment.get("WINEPREFIX").isEmpty()) return;
++        RootFS root = environment.getRootFS();
++        File rootDir = root.getRootDir();
++        File server = new File(rootDir.getPath() + root.getWinePath(), "bin/wineserver");
++        if (!server.isFile()) return;
++
++        ProcessBuilder builder = new ProcessBuilder(
++                new File(rootDir, "usr/local/bin/box64").getPath(), server.getPath(), "-k")
++                .directory(rootDir)
++                .redirectOutput(new File("/dev/null"))
++                .redirectErrorStream(true);
++        for (String variable : launchEnvironment) {
++            builder.environment().put(variable, launchEnvironment.get(variable));
++        }
++        java.lang.Process shutdown = null;
++        try {
++            shutdown = builder.start();
++            shutdown.waitFor(2, TimeUnit.SECONDS);
++        } catch (java.io.IOException error) {
++            android.util.Log.w("RetroWine", "Could not stop the game Wine server", error);
++        } catch (InterruptedException error) {
++            Thread.currentThread().interrupt();
++        } finally {
++            if (shutdown != null && shutdown.isAlive()) shutdown.destroyForcibly();
+         }
+     }
+ 
+@@ -105,14 +139,24 @@
          File shmDir = new File(rootDir, "/tmp/shm");
          if (!shmDir.isDirectory()) shmDir.mkdirs();
  
 -        String command = rootDir+"/usr/local/bin/box64 "+guestExecutable;
+-
+-        return ProcessHelper.exec(command, envVars, rootDir, (status) -> {
 +        File box64 = new File(rootDir, "usr/local/bin/box64");
 +        File loader = new File(rootFS.getLibDir(), "ld-linux-aarch64.so.1");
 +        try {
@@ -682,9 +740,18 @@ index 84c4702..ab3e633 100644
 +            return -1;
 +        }
 +        String command = box64.getPath() + " " + guestExecutable;
- 
-         return ProcessHelper.exec(command, envVars, rootDir, (status) -> {
++
++        int guestPid = ProcessHelper.exec(command, envVars, rootDir, (status) -> {
              synchronized (lock) {
+                 pid = -1;
+             }
+             if (terminationCallback != null) terminationCallback.call(status);
+         });
++        if (guestPid > 0) runningEnvironment = envVars;
++        return guestPid;
+     }
+ 
+     private void extractBox64File() {
 diff --git a/app/src/main/res/menu/main_menu.xml b/app/src/main/res/menu/main_menu.xml
 index 40a7b19..c68ab6f 100644
 --- a/app/src/main/res/menu/main_menu.xml

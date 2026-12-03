@@ -12,6 +12,7 @@ public final class EngineApplication extends Application {
     public void onCreate() {
         super.onCreate();
         instance = this;
+        GameProcessExit.register(this);
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override
             public void onActivityCreated(Activity activity, Bundle state) {

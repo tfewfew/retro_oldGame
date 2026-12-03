@@ -66,6 +66,7 @@ android {
 dependencies {
     implementation project(':engines:android-runtimes')
     implementation project(':games:pal1')
+    implementation project(':games:tianzhihen')
     implementation project(':games:dos')
     implementation project(':games:pal3')
     implementation project(':games:windows')

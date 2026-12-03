@@ -13,7 +13,9 @@
             android:exported="false"
             android:process=":wine"
             android:screenOrientation="sensorLandscape"
-            android:theme="@style/AppThemeFullscreenDark" />
+            android:theme="@style/AppThemeFullscreenDark">
+            <meta-data android:name="com.retrooldgame.EXIT_WITH_GAME" android:value="true" />
+        </activity>
         <activity android:name="com.winlator.MainActivity"
             android:exported="false"
             android:process=":wine"

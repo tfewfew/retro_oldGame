@@ -1,7 +1,6 @@
 package com.softstar.swd3e;
 
 import android.app.Activity;
-import android.os.Process;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,9 +17,8 @@ public class ActivityStackControlUtil {
     }
 
     public static void finishProgram() {
-        for (Activity activity : activityList) {
+        for (Activity activity : new ArrayList<>(activityList)) {
             activity.finish();
         }
-        Process.killProcess(Process.myPid());
     }
 }

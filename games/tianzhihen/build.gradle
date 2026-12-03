@@ -2,18 +2,80 @@ plugins {
     id 'com.android.library'
 }
 
+def localSettings = new Properties()
+def localProperties = rootProject.file('local.properties')
+if (localProperties.isFile()) {
+    localProperties.withInputStream { localSettings.load(it) }
+}
+def setting = { String key, String fallback ->
+    providers.gradleProperty(key).orElse(localSettings.getProperty(key, fallback))
+}
+def windows = System.getProperty('os.name').startsWith('Windows')
+def executable = windows ? '.exe' : ''
+def sdk = androidComponents.sdkComponents.sdkDirectory
+def tools = [
+    python: setting('retro.swdPython', windows ? 'python' : 'python3'),
+    apk: setting('retro.swdApk', '.local/tianzhihen/source.apk'),
+    ndk: setting('retro.swdNdk', ''),
+    cmake: setting('retro.swdCmake', ''),
+    ninja: setting('retro.swdNinja', ''),
+    zig: setting('retro.swdZig', '')
+]
+def nativeAssets = layout.buildDirectory.dir('generated/swd3e/assets')
+def nativeLibraries = layout.buildDirectory.dir('generated/swd3e/jniLibs')
+def nativeWork = layout.buildDirectory.dir('intermediates/swd3eAot')
+
 android {
     namespace = 'com.softstar.swd3e'
     compileSdk = 36
     defaultConfig {
-        minSdk = 13
+        minSdk = 28
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
     }
+    sourceSets.main {
+        assets.srcDir(nativeAssets)
+        jniLibs.srcDir(nativeLibraries)
+    }
 }
 
-dependencies {
-    implementation project(':engines:legacy-sdl')
+def buildGame = tasks.register('buildSwd3eAot') {
+    inputs.files(fileTree('native') { exclude '**/__pycache__/**' })
+    tools.each { name, value -> inputs.property("tool.${name}", value) }
+    inputs.files(tools.apk.map { rootProject.file(it) })
+    outputs.dir(nativeAssets)
+    outputs.dir(nativeLibraries)
+    doLast {
+        File apk = rootProject.file(tools.apk.get())
+        if (!apk.isFile()) {
+            throw new GradleException("The supported Tianzhihen APK is required at ${apk}. See games/tianzhihen/README.md.")
+        }
+        File sdkDir = sdk.get().asFile
+        def tool = { String key, File fallback ->
+            tools[key].get() ? rootProject.file(tools[key].get()) : fallback
+        }
+        File cmakeBin = new File(sdkDir, 'cmake/3.31.6/bin')
+        def command = [tools.python.get(), '-B', file('native/build.py'),
+            '--apk', apk, '--upstream', rootProject.file('.local/tianzhihen/upstream'),
+            '--work', nativeWork.get().asFile, '--assets', nativeAssets.get().asFile,
+            '--jni', nativeLibraries.get().asFile,
+            '--ndk', tool('ndk', new File(sdkDir, 'ndk/29.0.14206865')),
+            '--cmake', tool('cmake', new File(cmakeBin, "cmake${executable}")),
+            '--ninja', tool('ninja', new File(cmakeBin, "ninja${executable}"))]
+        if (tools.zig.get()) {
+            command.addAll(['--zig', rootProject.file(tools.zig.get())])
+        }
+        def execution = providers.exec {
+            commandLine command
+            ignoreExitValue = true
+        }
+        logger.lifecycle(execution.standardOutput.asText.get())
+        if (execution.result.get().exitValue != 0) {
+            throw new GradleException(execution.standardError.asText.get())
+        }
+    }
 }
+
+tasks.named('preBuild') { dependsOn buildGame }

@@ -11,6 +11,7 @@
             android:process=":pal3"
             android:screenOrientation="userLandscape">
             <meta-data android:name="unityplayer.UnityActivity" android:value="true" />
+            <meta-data android:name="com.retrooldgame.EXIT_WITH_GAME" android:value="true" />
         </activity>
     </application>
 </manifest>
