@@ -29,9 +29,11 @@ Android 怀旧游戏菜单，应用包名为 `com.softstar.swd3e`。在菜单选
 | --- | --- |
 | [新绝代双骄 一代](https://www.uj.com.tw/uj/Games/GamesContent.aspx?p=22) | DVD 加强版的 `TTHDVD.exe`。 |
 | [新绝代双骄贰](https://www.uj.com.tw/uj/Games/GamesContent.aspx?p=21) | 简体版的 `TTH2Chs.exe`。同卡片可配置贰代加强版的 `TTH2SPChs.exe`。 |
-| [新绝代双骄叁](https://www.uj.com.tw/uj/Games/GamesContent.aspx?p=15) | 原版的 `Tth3.exe`，简体版使用 `Tth3Chs.exe`。 |
+| [新绝代双骄叁](https://www.uj.com.tw/uj/Games/GamesContent.aspx?p=15) | 繁体 v1.3.2 DVD SP 可直接使用 `Tth3SP.exe`，在游戏里选“重新游戏”进入本篇。早期本体的 `Tth3.exe` 或 `Tth3Chs.exe` 需按相应发行版完成原版安装登记。 |
 | [新绝代双骄叁 明月孤星](https://web.uj.com.tw/uj/game/tth3/tth3sp.htm) | 选择支持离线运行的资料片版本，指向 `Tth3SP.exe`。本体与资料片可使用同一个完整安装的游戏目录。 |
 | [新绝代双骄前传](https://www.uj.com.tw/uj/Games/GamesContent.aspx?p=40) | `TTHZ.exe`。安装《云海仙境》后仍使用前传入口。 |
+
+GT78-VN 上的“新绝代双骄叁”和“明月孤星”两个快捷方式共用一个繁体 DVD SP 游戏目录和存档。首次游玩本篇时选“重新游戏”，如无二代结局存档，在继承提示选“否”。本篇通关后可用同一套安装读取结局存档进入资料片。 [实测版本来源](https://www.32r.com/soft/35915.html) · [资料片说明](https://web.uj.com.tw/uj/game/tth3/tth3sp.htm)
 
 ### 旧版 Windows 游戏在掌机上的配置
 
@@ -45,8 +47,8 @@ GT78-VN 上用同一个 Bannerlator 容器测试《新仙剑奇侠传》《新�
 | 新仙剑奇侠传 | 从菜单启动，800×600 下可开始新游戏并进入李逍遥的开场剧情。 |
 | 新绝代双骄 DVD 加强版 v1.3 | 从菜单启动并进入主菜单，选择“快速进入”时回到游戏库。 |
 | 新绝代双骄贰 v1.4 | 从菜单启动，能选角色、选造型并进入开场剧情。GT78-VN 的 800×600、cnc-ddraw GDI 配置在开场出现局部黑块。 |
-| 新绝代双骄叁 简体版 v1.1.0 | 从菜单启动到 `CDKeyString` 对话框，当前测试数据未完成原版安装登记。 |
-| 新绝代双骄叁 明月孤星 v1.3.2 DVD SP | 去掉外置聊天室和更新组件后可进入标题菜单，选择新游戏会打开存档承接提示。 |
+| 新绝代双骄叁 繁体 v1.3.2 DVD SP | 断网启动，跳过二代存档承接，完成开场问答并进入本篇客栈剧情。无需输入序号。较早的简体 v1.1.0 测试包会在启动时弹出 `CDKeyString`。 |
+| 新绝代双骄叁 明月孤星 v1.3.2 DVD SP | 去掉外置聊天室和更新组件后可进入标题菜单。资料片流程需本篇结局存档，尚未验证。 |
 | 新绝代双骄前传 云海仙境 v2.0.0.0.5 | 游戏放在容器 `C:` 盘，800×600 和 cnc-ddraw GDI 下可进入标题菜单，开始新游戏后进入开场剧情。 |
 | 手绢2000 | 英文原版从菜单启动，可开新游戏进入金鱼领地，方向键移动有效，确认退出后回到游戏库。 |
 
