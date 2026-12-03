@@ -63,6 +63,10 @@ public class LibraryActivity extends Activity {
 
         palOneStatus = addGame(paladin, R.string.pal_one, PalOne.status(this),
                 () -> PalOne.open(this));
+        ((View) palOneStatus.getParent()).setOnLongClickListener(view -> {
+            PalOne.configure(this);
+            return true;
+        });
         addWindowsGame(paladin, R.string.pal_two, "pal2");
         palThreeStatus = addGame(paladin, R.string.pal_three, PalThree.status(this),
                 () -> PalThree.open(this));

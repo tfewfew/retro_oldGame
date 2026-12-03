@@ -6,7 +6,9 @@
         android:allowBackup="true"
         android:icon="@drawable/ic_launcher"
         android:label="@string/library_name"
-        android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
+        android:multiArch="true"
+        android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
+        android:use32bitAbi="true">
         <activity
             android:name="com.retrooldgame.launcher.LibraryActivity"
             android:exported="true"

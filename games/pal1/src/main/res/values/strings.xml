@@ -8,4 +8,11 @@
     <string name="pal1_runtime_needed">需安装仙剑一运行器</string>
     <string name="pal1_select_installed">选择已安装的版本</string>
     <string name="pal1_runtime_install">请先安装 SDLPAL、DOS 版或 98 柔情篇。</string>
+    <string name="pal1_local_ready">本地数据 · 长按或按 X 键更换</string>
+    <string name="pal1_local_data_needed">需指定仙剑原版数据</string>
+    <string name="pal1_local_pick_directory">输入含有 DATA.MKF、SSS.MKF 和 WORD.DAT 的本地目录。</string>
+    <string name="pal1_local_invalid_directory">找不到可读取的仙剑原版数据。</string>
+    <string name="pal1_local_launch">启动游戏</string>
+    <string name="pal1_exit_confirm">返回游戏库？未保存的进度会丢失。</string>
+    <string name="pal1_exit">返回游戏库</string>
 </resources>

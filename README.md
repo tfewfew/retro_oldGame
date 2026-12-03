@@ -10,7 +10,7 @@ Android 怀旧游戏菜单，应用包名为 `com.softstar.swd3e`。在菜单选
 | 轩辕剑壹、贰，金庸群侠传（1996 DOS 版） | `:games:dos` | 共用 [WhereQ-DOSBox 1.0.0.23](https://github.com/whereq/whereq-dosbox/releases/tag/v1.0.0.23)，包名 `com.whereq.dosbox`，从菜单导入各自的 DOS ZIP。 |
 | 轩辕剑叁 云和山的彼端、仙剑奇侠传二、新仙剑奇侠传（2001 重制版）、新绝代双骄一代、贰、叁、明月孤星、前传 | `:games:windows` | 共用 [Bannerlator 3.3.1 Standard](https://github.com/The412Banner/Bannerlator/releases/tag/3.3.1)，包名 `com.winlator.banner`，各自保存导出的快捷方式路径。 |
 | 手绢2000（Handkerchief） | `:games:windows` | 使用同一个 Bannerlator 安装，启动原版 Windows 游戏的 `HDKWIN.EXE`。 |
-| 仙剑奇侠传 | `:games:pal1` | [SDLPAL 2.0](https://cloudsmith.io/~sdlpal/repos/sdlpal/packages/detail/raw/Android/v2026-11-14-g0ab1a41/)，包名 `com.sdlpal.sdlpal`，使用原版游戏数据。菜单也能启动已安装的 [Google Play DOS 版](https://play.google.com/store/apps/details?id=com.softstar.sdlpal) 或 [98 柔情篇](https://play.google.com/store/apps/details?id=com.softstar.sdlpal98)。 |
+| 仙剑奇侠传 | `:games:pal1` | 主 APK 内置 32 位 [SDLPAL 2.0](https://cloudsmith.io/~sdlpal/repos/sdlpal/packages/detail/raw/Android/v2026-11-14-g0ab1a41/)，点击后在 `:pal1` 进程加载。Android 5.0 以前的设备仍可调用已安装的 Android 版本。 |
 | 仙剑奇侠传三 | `:games:pal3` | [Pal3.Unity 0.78](https://github.com/0x7c13/Pal3.Unity/releases/tag/v0.78)，Android ZIP 中的 `PAL3.apk` 包名为 `com.Jackil.PAL3`，使用原版 PC 数据。 |
 
 ### 数据放置
@@ -18,7 +18,7 @@ Android 怀旧游戏菜单，应用包名为 `com.softstar.swd3e`。在菜单选
 - **轩辕剑壹、贰，金庸群侠传**。按 WhereQ 的格式准备各自的 ZIP，把游戏文件和入口 `PLAY.BAT` 放入 ZIP 根目录。在菜单选游戏并点“导入 ZIP”，然后在 WhereQ 里点 Play。此后可用“打开 DOSBox”进入已导入的游戏列表。金庸群侠传的 `PLAY.BAT` 可直接调用本地游戏程序 `Z.EXE`，旧社区包里的 BBS 宣传启动器和宣传画面可从测试 ZIP 去掉。 [WhereQ 游戏包示例](https://github.com/whereq/whereq-dosbox/tree/v1.0.0.23/examples/game-bundle)
 - **Windows 游戏**。在 Bannerlator Standard 安装一个适合设备的 Wine 组件，再配置本地 Windows 游戏，分别创建并导出快捷方式。把导出的 `.desktop` 放在共享存储，首次从对应游戏菜单启动时填入完整路径。以后直接启动，可长按游戏卡片或用手柄 X 键更换路径。新仙剑奇侠传使用 `Palgame.exe`。各自保留游戏数据、音视频、运行库、设置和存档，整理本地数据时可去掉注册和下载站链接、宣传图片、攻略、修改器及额外原声合集。 [Bannerlator 前端接入](https://github.com/The412Banner/Bannerlator/blob/3.3.1/marcescence-frontends.md) · [新仙剑奇侠传](https://store.steampowered.com/app/695630/)
 - **手绢2000**。保留原版 `HDKWIN.EXE` 和 `BITMAP`、`SYSTEM`、`USER`、`WAV` 目录。将游戏放到 Bannerlator 容器 `C:` 盘的 `HDKWIN` 目录，快捷方式指向其中的 `HDKWIN.EXE`。已查到的开源移植面向 Switch 和 PS Vita，均需自备原版游戏文件。 [Windows 版归档](https://archive.org/details/handkerchief_untouched) · [Switch 移植](https://github.com/lsyymmilo/Handkerchief2000-NX) · [PS Vita 移植](https://github.com/IvandersonBordin/handkerchief-vita)
-- **仙剑一**。从菜单打开 SDLPAL 后，在运行器中选择原版游戏数据目录。 [SDLPAL 入门说明](https://github.com/sdlpal/sdlpal/wiki/Getting-Started_CHS)
+- **仙剑一**。将原版数据放在 `Download/PalDos1Data/` 可直接从菜单进入。自定义目录可长按卡片或按 X 键填写路径。游戏配置和存档沿用该目录。 [SDLPAL 入门说明](https://github.com/sdlpal/sdlpal/wiki/Getting-Started_CHS)
 - **仙剑三**。安装 Android ZIP 中的 `PAL3.apk` 后，把原版目录命名为 `PAL3`，放进运行器的 `Android/data/com.Jackil.PAL3/files/`。 [Pal3.Unity 游戏数据说明](https://github.com/0x7c13/Pal3.Unity/tree/v0.78#%E5%A6%82%E4%BD%95%E5%9C%A8%E7%BB%88%E7%AB%AF%E8%AE%BE%E5%A4%87%E4%B8%8A%E8%BF%90%E8%A1%8C%E6%B8%B8%E6%88%8F)
 
 ### 新绝代双骄系列
@@ -54,7 +54,11 @@ GT78-VN 上用同一个 Bannerlator 容器测试《新仙剑奇侠传》《新�
 
 ### 原生库与复用
 
-`:engines:legacy-sdl` 提供《天之痕》使用的 32 位 ARM SDL2 运行库。SDLPAL 使用 SDL3，WhereQ 使用 `libdosbox.so`，Pal3.Unity 使用 Unity IL2CPP，Bannerlator 使用 ARM64 Wine 运行环境。三个 DOS 游戏共用 WhereQ 安装，Windows 游戏共用同一个 Bannerlator 安装。外置运行器保留各自的进程、ABI、存档和权限。菜单 APK 保持原有 ARM ABI，构建只允许本地游戏文件需要的两项存储权限。
+`:engines:legacy-sdl` 提供《天之痕》使用的 32 位 ARM SDL2 运行库。仙剑一在同一 APK 的独立进程中加载 SDL3 和 `libpal1.so`，后者来自 SDLPAL Android 发布包的 `armeabi-v7a/libmain.so`，文件名用于与其他引擎隔离。JNI 桥接代码对应 [SDLPAL 0ab1a41](https://github.com/sdlpal/sdlpal/tree/0ab1a41745318b486c7256c4a1af40655dd42aa2) 和 [SDL cfd3fe1](https://github.com/sdlpal/SDL/tree/cfd3fe1e3552e6aa0a497db0a1c3f3a09ad82d71)，许可证随 APK 打包。
+
+WhereQ 使用 `libdosbox.so`，Pal3.Unity 使用 Unity IL2CPP，Bannerlator 使用 ARM64 Wine 运行环境。三个 DOS 游戏共用 WhereQ 安装，Windows 游戏共用同一个 Bannerlator 安装。这三个运行器当前仍各自安装。主 APK 的清单允许安装双 ABI 库，并保持普通 Activity 进程优先使用 32 位 ARM。当前成品仅包含 32 位 ARM 库，构建只允许本地游戏文件需要的两项存储权限。
+
+GT78-VN 的 Android 12 上，独立双 ABI 原型用应用自身 UID 从 64 位重启到 32 位进程，并加载了同一 APK 中的 32 位库。重启移除了原 Activity，Android 拦截了新进程自动打开界面的请求。另一项测试使用 32 位界面进程启动同 UID 的 64 位子进程。界面保持前台，子进程成功从同一 APK 加载 ARM64 库。该测试验证了原生库加载，Windows 运行器仍需接入图形、音频和输入。 [Android 12 进程启动实现](https://android.googlesource.com/platform/frameworks/base/+/android-12.0.0_r34/services/core/java/com/android/server/am/ActivityManagerService.java)
 
 可按 ABI、文件名和 SHA-256 比较 APK 原生库。
 
