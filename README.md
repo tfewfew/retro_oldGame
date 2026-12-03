@@ -2,11 +2,13 @@
 
 Android ARM64 怀旧游戏库。只安装一个 `com.softstar.swd3e` APK，从游戏库选择游戏时才加载对应引擎。当前构建面向 Android 9 及以上设备。《天之痕》的 32 位模块暂不参加这版构建。
 
+单 APK 的模块、引擎复用、裁剪和数据目录见 [单 APK 集成记录](docs/single-apk-integration.md)。
+
 ## 运行器与游戏数据
 
 | 游戏 | APK 内的运行器 | 数据放置 |
 | --- | --- | --- |
-| 轩辕剑壹、贰，金庸群侠传（DOS 版） | WhereQ-DOSBox 1.0.0.23 | 在 `Download` 放入 `SwdDos1.zip`、`SwdDos2Ready.zip` 或 `JinYongDOS.zip`，也可以从卡片选择 ZIP。游戏文件和 `PLAY.BAT` 放在 ZIP 根目录。首次启动会将数据解包到主应用的外部文件目录。 |
+| 轩辕剑壹、贰，金庸群侠传（DOS 版） | WhereQ-DOSBox 1.0.0.23 | 在 `Download` 放入 `SwdDos1.zip`、`SwdDos2Gold.zip` 或 `JinYongDOS.zip`，也可以从卡片选择 ZIP。启动入口 `PLAY.BAT` 放在 ZIP 根目录。《轩辕剑贰》使用免密码的黄金纪念版，游戏数据位于包内的 `SWD2/`。首次启动会将数据解包到主应用的外部文件目录。 |
 | 仙剑奇侠传 | SDLPAL 2.0 | 原版文件放在 `Download/PalDos1Data/`。长按卡片或按手柄 X 键可填写自定义目录。 |
 | 仙剑奇侠传三 | Pal3.Unity 0.78 | 将原版游戏目录放在 `Android/data/com.softstar.swd3e/files/PAL3/`，或在 Unity 的启动界面选取原版目录。 |
 | 轩辕剑叁、仙剑二、新仙剑、新绝代双骄系列、手绢2000 | Winlator 11.2 的 Wine、Box64 和图形、输入、音频组件 | 游戏留在共享存储。首次选择时填写可读取的 Windows EXE 路径。原有的 `Download/RetroOldGame/` 中，对应的已知目录可直接识别。 |

@@ -62,7 +62,7 @@ public class LibraryActivity extends Activity {
 
         int dosStatus = com.retrooldgame.games.dos.R.string.dos_ready;
         TextView swordOneStatus = addDosGame(sword, "swd1", dosStatus, "SwdDos1.zip");
-        addDosGame(sword, "swd2", dosStatus, "SwdDos2Ready.zip", "SwdDos2.zip");
+        addDosGame(sword, "swd2", dosStatus, "SwdDos2Gold.zip");
 
         addWindowsGame(sword, "swd3");
 

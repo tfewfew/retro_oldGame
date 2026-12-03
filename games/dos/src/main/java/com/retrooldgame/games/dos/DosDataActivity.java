@@ -40,7 +40,7 @@ public final class DosDataActivity extends Activity {
             showError();
             return;
         }
-        gameDirectory = new File(root, game);
+        gameDirectory = new File(root, "swd2".equals(game) ? "swd2-gold" : game);
         if (hasLauncher(gameDirectory)) {
             launch();
             return;

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="dos_ready">内置 DOSBox</string>
-    <string name="dos_import_help">选择 ZIP。游戏文件和 PLAY.BAT 需要位于压缩包根目录。</string>
+    <string name="dos_import_help">选择 ZIP。PLAY.BAT 需要位于压缩包根目录。</string>
     <string name="dos_import_zip">选择 ZIP</string>
     <string name="dos_importing">正在解压游戏数据</string>
     <string name="dos_import_failed">无法导入游戏。请确认压缩包可读取，且根目录包含 PLAY.BAT。</string>
