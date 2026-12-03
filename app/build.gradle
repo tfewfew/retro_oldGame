@@ -1,0 +1,57 @@
+import com.android.build.api.artifact.SingleArtifact
+
+plugins {
+    id 'com.android.application'
+}
+
+apply from: rootProject.file('gradle/legacy.gradle')
+
+android {
+    namespace = 'com.softstar.swd3e'
+    compileSdk = 36
+    buildToolsVersion = '36.1.0'
+
+    defaultConfig {
+        applicationId = 'com.softstar.swd3e'
+        minSdk = 13
+        targetSdk = 21
+        versionCode = 116
+        versionName = '3.1.0'
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+
+    sourceSets {
+        main {
+            manifest.srcFile '../apktool/AndroidManifest.xml'
+            res.srcDirs = ['../apktool/res']
+            assets.srcDirs = ['../apktool/assets']
+            jniLibs.srcDirs = ['../apktool/lib']
+        }
+    }
+
+    androidResources {
+        additionalParameters += ['--stable-ids', legacyResourceIds.get().asFile.absolutePath]
+    }
+}
+
+dependencies {
+    compileOnly files(legacyApiJar).builtBy(tasks.named('makeLegacyApi'))
+}
+
+androidComponents {
+    beforeVariants(selector().withBuildType('release')) { variant ->
+        variant.enable = false
+    }
+
+    onVariants(selector().withBuildType('debug')) { variant ->
+        def restore = tasks.named('restoreDebugApk')
+        def request = variant.artifacts.use(restore)
+                .wiredWithDirectories({ it.inputApks }, { it.outputApks })
+                .toTransformMany(SingleArtifact.APK.INSTANCE)
+        restore.configure { transformation = request }
+    }
+}

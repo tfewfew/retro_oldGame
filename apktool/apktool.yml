@@ -1,0 +1,17 @@
+version: 3.0.3
+apkFileName: SWD3E-3.1.0.apk
+usesFramework:
+  ids:
+  - 1
+sdkInfo:
+  minSdkVersion: 13
+  targetSdkVersion: 21
+versionInfo:
+  versionCode: 116
+  versionName: 3.1.0
+resourcesInfo:
+  packageId: 127
+  keepRawValues: true
+doNotCompress:
+- arsc
+- png

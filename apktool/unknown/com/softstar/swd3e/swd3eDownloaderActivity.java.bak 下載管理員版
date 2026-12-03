@@ -1,0 +1,1723 @@
+/*
+ * Copyright (C) 2012 The Android Open Source Project
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package com.softstar.swd3e;
+
+import com.android.vending.expansion.zipfile.ZipResourceFile;
+import com.android.vending.expansion.zipfile.ZipResourceFile.ZipEntryRO;
+import com.google.android.vending.expansion.downloader.Constants;
+import com.google.android.vending.expansion.downloader.DownloadProgressInfo;
+import com.google.android.vending.expansion.downloader.DownloaderClientMarshaller;
+import com.google.android.vending.expansion.downloader.DownloaderServiceMarshaller;
+import com.google.android.vending.expansion.downloader.Helpers;
+import com.google.android.vending.expansion.downloader.IDownloaderClient;
+import com.google.android.vending.expansion.downloader.IDownloaderService;
+import com.google.android.vending.expansion.downloader.IStub;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.Dialog;
+import android.app.DownloadManager;
+import android.app.DownloadManager.Request;
+import android.app.PendingIntent;
+import android.app.ProgressDialog;
+import android.app.AlertDialog;
+import android.app.AlertDialog.Builder;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.content.pm.PackageManager.NameNotFoundException;
+import android.content.pm.ResolveInfo;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.AsyncTask;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.Messenger;
+import android.os.StatFs;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.util.Log;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.DataInputStream;
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.OutputStreamWriter;
+import java.net.HttpURLConnection;
+import java.net.SocketException;
+import java.net.URL;
+import java.net.URLConnection;
+import java.net.UnknownHostException;
+import java.util.ArrayList;
+import java.util.Enumeration;
+import java.util.zip.CRC32;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+/**
+ * This is sample code for a project built against the downloader library. It
+ * implements the IDownloaderClient that the client marshaler will talk to as
+ * messages are delivered from the DownloaderService.
+ */
+public class swd3eDownloaderActivity extends Activity implements IDownloaderClient {
+	private static final float needInstallSize= 1400;
+    private static final String LOG_TAG = "LVLDownloader";
+    private static final String CheckTargetFile="/huge.lmf";
+    private ProgressBar mPB;
+
+    private Context context;
+    private TextView mStatusText;
+    private TextView mProgressFraction;
+    private TextView mProgressPercent;
+    private TextView mAverageSpeed;
+    private TextView mTimeRemaining;
+
+    private View mDashboard;
+    private View mCellMessage;
+
+    private Button mPauseButton;
+    private Button mWiFiSettingsButton;
+
+    private boolean mStatePaused;
+    private int mState;
+
+    private IDownloaderService mRemoteService;
+
+    private IStub mDownloaderClientStub;
+
+    private void setState(int newState) {
+        if (mState != newState) {
+            mState = newState;
+            mStatusText.setText(Helpers.getDownloaderStringResourceIDFromState(newState));
+        }
+    }
+
+    private void setButtonPausedState(boolean paused) {
+        mStatePaused = paused;
+        int stringResourceID = paused ? R.string.text_button_resume :
+                R.string.text_button_pause;
+        mPauseButton.setText(stringResourceID);
+    }
+
+    /**
+     * This is a little helper class that demonstrates simple testing of an
+     * Expansion APK file delivered by Market. You may not wish to hard-code
+     * things such as file lengths into your executable... and you may wish to
+     * turn this code off during application development.
+     */
+    private static class XAPKFile {
+        public final boolean mIsMain;
+        public final int mFileVersion;
+        public final long mFileSize;
+
+        XAPKFile(boolean isMain, int fileVersion, long fileSize) {
+            mIsMain = isMain;
+            mFileVersion = fileVersion;
+            mFileSize = fileSize;
+        }
+    }
+
+    /**
+     * Here is where you place the data that the validator will use to determine
+     * if the file was delivered correctly. This is encoded in the source code
+     * so the application can easily determine whether the file has been
+     * properly delivered without having to talk to the server. If the
+     * application is using LVL for licensing, it may make sense to eliminate
+     * these checks and to just rely on the server.
+     */
+    private static final XAPKFile[] xAPKS = {
+            new XAPKFile(
+                    true, // true signifies a main file
+                    56, // the version of the APK that the file was uploaded
+                       // against
+                    1600816324L // the length of the file in bytes
+            ) /*,
+            new XAPKFile(
+                    false, // false signifies a patch file
+                    4, // the version of the APK that the patch file was uploaded
+                       // against
+                    512860L // the length of the patch file in bytes
+            ) */           
+    };
+    String findInstalledData()
+    {
+    	ArrayList<String> paths = jnihelp.getTrueSDCardPath(0,false,true);
+    	if (paths.size()==0)
+		{
+    		return null;
+		}
+    	for (int i=0;i<paths.size();i++)
+    	{
+    		File cfile = new File(paths.get(i)+CheckTargetFile);
+    		if (cfile.exists())
+    			return paths.get(i);
+    	}
+    	return null;
+    }
+
+    boolean checkInstalled()
+    {
+    	if (jnihelp.dataPlace==0 && jnihelp.dataLocation=="")
+    	{
+			File cfile=new File(jnihelp.context.getFilesDir().getAbsolutePath().toString()+CheckTargetFile);
+			if (cfile.exists())
+			{
+				jnihelp.dataLocation=jnihelp.context.getFilesDir().getAbsolutePath().toString();
+				return true;
+			}
+			else
+			{
+				String find=findInstalledData();
+				if (find!=null)
+				{
+					jnihelp.dataPlace = 1;
+					jnihelp.dataLocation = find;
+					jnihelp.setSettings();
+					return true;
+				}
+			}
+    	}
+    	else
+    	{
+    		File cfile=new File(jnihelp.dataLocation + CheckTargetFile);
+    		if (cfile.exists())
+    		{
+    			return true;
+    		}
+    		String find=findInstalledData();
+			if (find!=null)
+			{
+				jnihelp.dataLocation = find;
+				return true;
+			}
+    	}
+    	return false;
+    }
+    public long apkxSize = 0;
+    /**
+     * Go through each of the APK Expansion files defined in the structure above
+     * and determine if the files are present and match the required size. Free
+     * applications should definitely consider doing this, as this allows the
+     * application to be launched for the first time without having a network
+     * connection present. Paid applications that use LVL should probably do at
+     * least one LVL check that requires the network to be present, so this is
+     * not as necessary.
+     * 
+     * @return true if they are present.
+     */
+    int expansionFilesDelivered() {
+    	String apkx=GetAPKXPath();
+    	File f=new File(apkx);
+    	//檢查是否已經安裝
+    	/*
+    	if (jnihelp.InstalledAPKX == xAPKS[0].mFileVersion)
+    	{
+    		if (checkInstalled()) //如果已經安裝
+    		{
+    			if (f.exists())
+    				f.delete(); //移除下載的檔案
+    			return 2;
+    		}
+    	}
+    	*/
+    	if (f.exists())
+    	{
+    		if (f.length()==xAPKS[0].mFileSize)
+    		{
+    			jnihelp.InstalledAPKX = xAPKS[0].mFileVersion;
+    			jnihelp.setSettings();
+        		return 1;
+    		}
+        	//else
+        		//f.delete();
+    	}
+	
+        for (XAPKFile xf : xAPKS) {
+        	apkxSize = xf.mFileSize;
+            String fileName = Helpers.getExpansionAPKFileName(this, xf.mIsMain, xf.mFileVersion);
+            if (!Helpers.doesFileExist(this, fileName, xf.mFileSize, false))
+            {
+            	return 0;
+            }
+        }
+        return 0;
+    }
+    String GetAPKXPath()
+    {
+    	String fn = Helpers.getExpansionAPKFileName(this, xAPKS[0].mIsMain, xAPKS[0].mFileVersion);
+    	String apkx= Helpers.generateSaveFileName(this, fn);
+    	
+    	File dir = new File(apkx);
+		if (dir.exists())
+			return apkx;
+		
+		dir = null;
+		String downloadpath = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath().toString();
+		apkx = downloadpath + "/" + jnihelp.GameID + "/" + fn;
+		dir = new File(apkx);
+		if (dir.exists())
+			return apkx;
+		
+		dir = null;
+		apkx = downloadpath + "/" + fn;
+		dir = new File(apkx);
+		if (dir.exists())
+			return apkx;
+		dir = null;
+		
+		ArrayList<String> paths = jnihelp.getTrueSDCardPath(0,false,false);
+		if (paths.size()>=0)
+		{
+			for (int i=0; i< paths.size(); i++)
+			{
+				apkx = paths.get(i)+ "/" + fn;
+				dir = new File(apkx);
+				if (dir.exists())
+					return apkx;
+				dir = null;
+				apkx = paths.get(i)+ "/" + jnihelp.GameID + "/" + fn;
+				dir = new File(apkx);
+				if (dir.exists())
+					return apkx;
+				dir = null;
+				apkx = paths.get(i)+ "/" + Environment.DIRECTORY_DOWNLOADS + "/" + fn;
+				dir = new File(apkx);
+				if (dir.exists())
+					return apkx;
+				dir = null;
+				apkx = paths.get(i)+ "/" + Environment.DIRECTORY_DOWNLOADS + "/" + jnihelp.GameID + "/" + fn;
+				dir = new File(apkx);
+				if (dir.exists())
+					return apkx;
+				dir = null;
+			}
+		}	
+    	return Helpers.generateSaveFileName(this, fn);
+    }
+    boolean CheckAPKXisUnpack()
+    {
+    	File fileForNewFile = new File(GetAPKXPath());
+    	if (fileForNewFile.exists()) {
+            if (fileForNewFile.length() == 2) {
+                return true;
+            }
+    	}
+    	return false;
+    }
+    /**
+     * Calculating a moving average for the validation speed so we don't get
+     * jumpy calculations for time etc.
+     */
+    static private final float SMOOTHING_FACTOR = 0.005f;
+
+    /**
+     * Used by the async task
+     */
+    private boolean mCancelValidation;
+
+    /**
+     * Go through each of the Expansion APK files and open each as a zip file.
+     * Calculate the CRC for each file and return false if any fail to match.
+     * 
+     * @return true if XAPKZipFile is successful
+     */
+    void validateXAPKZipFiles() {
+        AsyncTask<Object, DownloadProgressInfo, Boolean> validationTask = new AsyncTask<Object, DownloadProgressInfo, Boolean>() {
+
+            @Override
+            protected void onPreExecute() {
+                mDashboard.setVisibility(View.VISIBLE);
+                mCellMessage.setVisibility(View.GONE);
+                mStatusText.setText(R.string.text_verifying_download);
+                mPauseButton.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        mCancelValidation = true;
+                    }
+                });
+                mPauseButton.setText(R.string.text_button_cancel_verify);
+                mPauseButton.setVisibility(View.GONE);
+                super.onPreExecute();
+            }
+
+            @Override
+            protected Boolean doInBackground(Object... params) {
+            	
+                String fileName = GetAPKXPath();
+                ZipResourceFile zrf;
+                byte[] buf = new byte[1024 * 256];
+                try {
+                    zrf = new ZipResourceFile(fileName);
+                    ZipEntryRO[] entries = zrf.getAllEntries();
+                    /**
+                     * First calculate the total compressed length
+                     */
+                    long totalCompressedLength = 0;
+                    for (ZipEntryRO entry : entries) {
+                        totalCompressedLength += entry.mCompressedLength;
+                    }
+                    float averageVerifySpeed = 0;
+                    long totalBytesRemaining = totalCompressedLength;
+                    long timeRemaining;
+                    /**
+                     * Then calculate a CRC for every file in the Zip file,
+                     * comparing it to what is stored in the Zip directory.
+                     * Note that for compressed Zip files we must extract
+                     * the contents to do this comparison.
+                     */
+                    for (ZipEntryRO entry : entries) {
+                        if (-1 != entry.mCRC32) {
+                            long length = entry.mUncompressedLength;
+                            CRC32 crc = new CRC32();
+                            DataInputStream dis = null;
+                            try {
+                                dis = new DataInputStream(
+                                        zrf.getInputStream(entry.mFileName));
+
+                                long startTime = SystemClock.uptimeMillis();
+                                while (length > 0) {
+                                    int seek = (int) (length > buf.length ? buf.length
+                                            : length);
+                                    dis.readFully(buf, 0, seek);
+                                    crc.update(buf, 0, seek);
+                                    length -= seek;
+                                    long currentTime = SystemClock.uptimeMillis();
+                                    long timePassed = currentTime - startTime;
+                                    if (timePassed > 0) {
+                                        float currentSpeedSample = (float) seek
+                                                / (float) timePassed;
+                                        if (0 != averageVerifySpeed) {
+                                            averageVerifySpeed = SMOOTHING_FACTOR
+                                                    * currentSpeedSample
+                                                    + (1 - SMOOTHING_FACTOR)
+                                                    * averageVerifySpeed;
+                                        } else {
+                                            averageVerifySpeed = currentSpeedSample;
+                                        }
+                                        totalBytesRemaining -= seek;
+                                        timeRemaining = (long) (totalBytesRemaining / averageVerifySpeed);
+                                        this.publishProgress(
+                                                new DownloadProgressInfo(
+                                                        totalCompressedLength,
+                                                        totalCompressedLength
+                                                                - totalBytesRemaining,
+                                                        timeRemaining,
+                                                        averageVerifySpeed)
+                                                );
+                                    }
+                                    startTime = currentTime;
+                                    if (mCancelValidation)
+                                        return true;
+                                }
+                                if (crc.getValue() != entry.mCRC32) {
+                                    Log.e(Constants.TAG,
+                                            "CRC does not match for entry: "
+                                                    + entry.mFileName);
+                                    Log.e(Constants.TAG,
+                                            "In file: " + entry.getZipFileName());
+                                    return false;
+                                }
+                            } finally {
+                            	this.publishProgress(
+                                        new DownloadProgressInfo(
+                                                totalCompressedLength,
+                                                totalCompressedLength,
+                                                0,
+                                                0)
+                                        );
+                                if (null != dis) {
+                                    dis.close();
+                                }
+                            }
+                        }
+                    }
+                } catch (IOException e) {
+                    e.printStackTrace();
+                    return false;
+                }
+
+                return true;
+            }
+
+            @Override
+            protected void onProgressUpdate(DownloadProgressInfo... values) {
+                onDownloadProgress(values[0]);
+                super.onProgressUpdate(values);
+            }
+
+            @Override
+            protected void onPostExecute(Boolean result) {
+                if (result) {
+                    mDashboard.setVisibility(View.VISIBLE);
+                    mCellMessage.setVisibility(View.GONE);
+                    mStatusText.setText(R.string.text_validation_complete);
+                    mPauseButton.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                        	if (!mCancelValidation)
+                        	{
+                        		jnihelp.APKX=GetAPKXPath();
+                        		jnihelp.setSettings();
+                        	}
+                        	swd3eDownloaderActivity.this.finish();
+                            finish();
+                        }
+                    });
+                    mPauseButton.setText(android.R.string.ok);
+                    mPauseButton.setVisibility(View.VISIBLE);
+                } else {
+                    mDashboard.setVisibility(View.VISIBLE);
+                    mCellMessage.setVisibility(View.GONE);
+                    mStatusText.setText(R.string.text_validation_failed);
+                    mPauseButton.setOnClickListener(new View.OnClickListener() {
+                        @Override
+                        public void onClick(View view) {
+                        	//驗證失敗，刪除
+                        	String obb=GetAPKXPath();
+                        	File apkx = new File(obb);
+                        	apkx.delete();
+                        	swd3eDownloaderActivity.this.finish();
+                            finish();
+                        }
+                    });
+                    mPauseButton.setText(android.R.string.cancel);
+                    mPauseButton.setVisibility(View.VISIBLE);
+                }
+                super.onPostExecute(result);
+            }
+
+        };
+        validationTask.execute(new Object());
+    }
+
+    /**
+     * If the download isn't present, we initialize the download UI. This ties
+     * all of the controls into the remote service calls.
+     */
+    private void initializeDownloadUI() {
+        mDownloaderClientStub = DownloaderClientMarshaller.CreateStub
+                (this, swd3eDownloaderService.class);
+        setContentView(R.layout.download);
+
+        mPB = (ProgressBar) findViewById(R.id.progressBar);
+        mStatusText = (TextView) findViewById(R.id.statusText);
+        mProgressFraction = (TextView) findViewById(R.id.progressAsFraction);
+        mProgressPercent = (TextView) findViewById(R.id.progressAsPercentage);
+        mAverageSpeed = (TextView) findViewById(R.id.progressAverageSpeed);
+        mTimeRemaining = (TextView) findViewById(R.id.progressTimeRemaining);
+        mDashboard = findViewById(R.id.downloaderDashboard);
+        mCellMessage = findViewById(R.id.approveCellular);
+        mPauseButton = (Button) findViewById(R.id.pauseButton);
+        mWiFiSettingsButton = (Button) findViewById(R.id.wifiSettingsButton);
+        if (isUnzipMode)
+        {
+        	mPauseButton.setText(R.string.text_button_install);
+        	mProgressFraction.setVisibility(View.GONE);
+        	mPB.setVisibility(View.GONE);
+        	mProgressPercent.setVisibility(View.GONE);
+        	mPauseButton.setVisibility(View.GONE);
+        }
+        if (StartActivity.forAD360)
+        	mPauseButton.setVisibility(View.GONE);
+        mPauseButton.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) 
+            {
+                if (mStatePaused) {
+                    mRemoteService.requestContinueDownload();
+                } else {
+                    mRemoteService.requestPauseDownload();
+                }
+                setButtonPausedState(!mStatePaused);
+            }
+        });
+
+        mWiFiSettingsButton.setOnClickListener(new View.OnClickListener() {
+
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(Settings.ACTION_WIFI_SETTINGS));
+            }
+        });
+
+        Button resumeOnCell = (Button) findViewById(R.id.resumeOverCellular);
+        resumeOnCell.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                mRemoteService.setDownloadFlags(IDownloaderService.FLAGS_DOWNLOAD_OVER_CELLULAR);
+                mRemoteService.requestContinueDownload();
+                mCellMessage.setVisibility(View.GONE);
+            }
+        });
+
+    }
+    public void showAleartDialog(String msg)
+    {
+    	new AlertDialog.Builder(this)
+        .setTitle(R.string.text_error)
+        .setCancelable(false)
+        .setMessage(msg)
+        .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+            public void onClick(DialogInterface dialog, int which) { 
+                // continue with delete
+            	swd3eDownloaderActivity.this.finish();
+            }
+         })
+        .setIcon(android.R.drawable.ic_dialog_alert)
+         .show();
+    	
+    }
+    public AlertDialog getMutiItemDialog(String title,final String[] items) {
+        Builder builder = new Builder(this);
+        //设定对话框内的项目
+        builder.setTitle(title).setItems(items, new DialogInterface.OnClickListener(){
+           @Override
+           public void onClick(DialogInterface dialog,int which){
+               //当使用者点选对话框时，显示使用者所点选的项目
+               //Toast.makeText(swd3eDownloader.this, "您选择的是"+items[which], Toast.LENGTH_SHORT).show();
+        	   dialog.dismiss();
+        	   if (which==0)
+        	   {
+        		   
+        		   float avaM=jnihelp.megabytesAvailable(new File(swd3eDownloaderActivity.this.getFilesDir().getAbsolutePath()));
+        		   if (avaM>=needInstallSize)
+        		   {
+        			   unzipLocation=swd3eDownloaderActivity.this.getFilesDir().getAbsolutePath();
+        			   jnihelp.dataPlace=0;
+        			   jnihelp.dataLocation = unzipLocation;
+        			   jnihelp.setSettings();
+        		   }
+        		   else
+        		   {
+        			   showAleartDialog((String)swd3eDownloaderActivity.this.getResources().getText(R.string.text_dialog_install_AvailableInsufficient));
+        			   return;
+        		   }
+        	   }
+        	   else
+        	   {
+        		   ArrayList<String> sdpaths= jnihelp.getTrueSDCardPath(0,false,true);
+        		   unzipLocation=sdpaths.get(which-1);
+        		   float avaM=jnihelp.megabytesAvailable(new File( unzipLocation ));
+        		   if (avaM>=needInstallSize)
+        		   {
+        			   
+            		   
+            		   jnihelp.dataPlace=1;
+            		   File dir=new File(unzipLocation);
+            		   if (!dir.exists())
+            			{
+            				if (!dir.mkdirs())
+            				{
+            					Log.i("tag", "could not create dir "+unzipLocation);
+            					unzipLocation=swd3eDownloaderActivity.this.getFilesDir().getAbsolutePath();
+            					jnihelp.dataPlace=0;
+            				}
+
+            			}
+            		   jnihelp.dataLocation = unzipLocation;
+            		   jnihelp.setSettings();
+        		   }
+        		   else
+        		   {
+        			   showAleartDialog((String)swd3eDownloaderActivity.this.getResources().getText(R.string.text_dialog_install_AvailableInsufficient));
+        			   mutiItemDialog.show();
+        			   return;
+        		   }
+        	   }
+       			new UnZipTask().execute(zipFile, unzipLocation);
+           }
+        });
+        return builder.create();
+    }
+    
+    public AlertDialog mutiItemDialog;
+    //刪除第一次安裝之前的舊檔案
+    public void deleteOldGameData(String destpath) throws IOException
+    {
+    	File dest = new File(destpath);
+    	if (!dest.exists() || !dest.isDirectory()) return;
+    	dest=null;
+    	ZipFile zipfile = new ZipFile(zipFile);
+
+         for (Enumeration<? extends ZipEntry> e = zipfile.entries(); e.hasMoreElements();) {
+             ZipEntry entry = (ZipEntry) e.nextElement();
+
+             if (!entry.isDirectory())
+             {
+            	 dest = new File(destpath + entry.getName());
+            	 if (dest.exists())
+            		 dest.delete();
+            	 dest = null;
+             }
+
+         }
+         zipfile.close();
+    }
+    public void unzip() throws IOException {
+    	
+    	zipFile=GetAPKXPath();
+
+    	if (jnihelp.InstalledAPKX>0) //如果已經安裝
+    	{
+    		unzipLocation = jnihelp.dataLocation;
+    		if (unzipLocation=="")
+    		{
+    			unzipLocation = this.getFilesDir().getAbsolutePath();
+    		}
+    		new UnZipTask().execute(zipFile, unzipLocation);
+			return;
+    	}
+    	else //第一次安裝，需要清除所有舊的遊戲檔案
+    	{
+    		ArrayList<String> sdpaths= jnihelp.getTrueSDCardPath(0,false,true);
+    		for (int i=0;i<sdpaths.size();i++)
+    		{
+    			deleteOldGameData(sdpaths.get(i));
+    		}
+    	}
+    	float avaM=jnihelp.megabytesAvailable(new File(this.getFilesDir().getAbsolutePath()));
+    	ArrayList<String> sdpaths= jnihelp.getTrueSDCardPath(0,true,true);
+    	if (sdpaths.size()>0)
+    	{
+
+    		String[] mStringArray = new String[sdpaths.size()+1];
+    		mStringArray[0]=(String) this.getResources().getText(R.string.text_dialog_install_local) + " (" + avaM +"M)";
+    		for(int i = 0; i < sdpaths.size() ; i++)
+    		{
+   				mStringArray[i+1]=sdpaths.get(i);
+    		}
+    		mutiItemDialog = getMutiItemDialog((String) this.getResources().getText(R.string.text_dialog_installtitle),mStringArray);
+    		mutiItemDialog.show();
+    		return;
+    	}
+    	else
+    	{
+    		if (avaM>=needInstallSize)
+    		{
+    			unzipLocation=this.getFilesDir().getAbsolutePath();
+    			new UnZipTask().execute(zipFile, unzipLocation);
+    		}
+    		else
+    		{
+    			showAleartDialog((String)swd3eDownloaderActivity.this.getResources().getText(R.string.text_dialog_install_AvailableInsufficient));
+    			return;
+    		}
+    	}
+
+	}
+
+    private void zipfinish() throws IOException
+    {
+    	String path=GetAPKXPath();
+		File fileForOldFile = new File(path);
+    	
+    	jnihelp.InstalledAPKX = xAPKS[0].mFileVersion;
+    	jnihelp.setSettings();
+    	if (fileForOldFile.exists())
+    	{
+    		fileForOldFile.delete();
+    	}
+
+    	//進入遊戲
+		Intent intent = new Intent();
+		intent.setClass(swd3eDownloaderActivity.this, SDLActivity.class);
+		startActivity(intent);
+		swd3eDownloaderActivity.this.finish();
+	
+    }
+    private boolean isUnzipMode=false;
+    public String ApkxTarget = "";
+    public float ApkxTargetavaM = 0;
+    public static String url360 = "http://m.shouji.360tpcdn.com/static/partner/";
+    public String ApkxTargetname = "";
+    private static DownloadFileAsync dTask;
+    private boolean is360download = false;
+    /**
+     * Called when the activity is first create; we wouldn't create a layout in
+     * the case where we have the file and are moving to another activity
+     * without downloading.
+     */    
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        context = getApplication();
+        /**
+         * Both downloading and validation make use of the "download" UI
+         */
+        jnihelp.getSettings(getApplicationContext());
+        initializeDownloadUI();
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        /**
+         * Before we do anything, are the files we expect already here and
+         * delivered (presumably by Market) For free titles, this is probably
+         * worth doing. (so no Market request is necessary)
+         */
+        int efd=expansionFilesDelivered();
+        if (efd==0) {
+
+            try {
+            	if (StartActivity.forAD360)
+            	{
+            		String fn = Helpers.getExpansionAPKFileName(this, xAPKS[0].mIsMain, xAPKS[0].mFileVersion);
+            		String url = url360 + fn;
+            		String dir= Helpers.generateSaveFileName(this, "");
+            		
+            		File cache = new File(dir+"cache");
+            		
+            		if (!cache.exists())
+            		{
+                		//目錄不存在就建立
+                		File fld= new File(dir);
+                		if (!fld.exists())
+                		{
+                			fld.mkdirs();
+                		}
+                		float avaM = jnihelp.GetmegabytesAvailable(dir);
+                		ApkxTargetavaM = avaM;
+                		ApkxTarget = dir;
+                		ApkxTargetname = fn;
+                		
+                		if (avaM !=0 && avaM<1600)
+                		{
+                			String str = /*"("+dir+")" +*/ (String) this.getResources().getText(R.string.text_dialog_install_AvailableInsufficient) /*+ "(" + avaM+"M)"*/;
+                			showAleartDialog(str);
+                			return;
+                		}
+            		}
+            		
+            		if (cache.exists())
+            		{
+            			if (cache.length()>=apkxSize)
+            			{
+            				cache.renameTo(new File(dir + fn));
+            				swd3eDownloaderActivity.this.finish();
+            			}
+            			else
+            			{
+            				
+            				if (!is360download)
+            				{
+            					is360download = true;
+            					new DownloadFileAsync().execute(url,fn,dir);
+            				}
+            			}
+            		}
+            		else
+            		{
+            			new AlertDialog.Builder(this)
+            	        .setTitle(R.string.app_name)
+            	        .setCancelable(false)
+            	        .setMessage(R.string.text_dialog_download360)
+            	        .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+            	            public void onClick(DialogInterface dialog, int which) { 
+            	                // continue with delete
+            	            	is360download = true;
+            	            	new DownloadFileAsync().execute(url360 + ApkxTargetname, ApkxTargetname, ApkxTarget);
+
+            	            }
+            	         })
+            	         .setNegativeButton(android.R.string.cancel, new DialogInterface.OnClickListener() {
+            	            public void onClick(DialogInterface dialog, int which) { 
+            	                // continue with delete
+            	            	swd3eDownloaderActivity.this.finish();
+            	            }
+            	         })
+            	        .setIcon(android.R.drawable.ic_dialog_alert)
+            	         .show();
+            		}
+                    
+                    //initializeDownloadUI();
+                    return;
+            	}
+                Intent launchIntent = swd3eDownloaderActivity.this
+                        .getIntent();
+                Intent intentToLaunchThisActivityFromNotification = new Intent(
+                        swd3eDownloaderActivity
+                        .this, swd3eDownloaderActivity.this.getClass());
+                intentToLaunchThisActivityFromNotification.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK |
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                intentToLaunchThisActivityFromNotification.setAction(launchIntent.getAction());
+
+                if (launchIntent.getCategories() != null) {
+                    for (String category : launchIntent.getCategories()) {
+                        intentToLaunchThisActivityFromNotification.addCategory(category);
+                    }
+                }
+
+                // Build PendingIntent used to open this activity from
+                // Notification
+                PendingIntent pendingIntent = PendingIntent.getActivity(
+                        swd3eDownloaderActivity.this,
+                        0, intentToLaunchThisActivityFromNotification,
+                        PendingIntent.FLAG_UPDATE_CURRENT);
+                // Request to start the download
+                int startResult = DownloaderClientMarshaller.startDownloadServiceIfRequired(this,
+                        pendingIntent, swd3eDownloaderService.class);
+
+                if (startResult != DownloaderClientMarshaller.NO_DOWNLOAD_REQUIRED) {
+                    // The DownloaderService has started downloading the files,
+                    // show progress
+                    initializeDownloadUI();
+                    return;
+                } // otherwise, download not needed so we fall through to
+                  // starting the movie
+                else
+                {
+                	//進入遊戲
+                	if (CheckAPKXisUnpack()) //已經解壓縮完成
+                	{
+                		Intent intent = new Intent();
+                		intent.setClass(swd3eDownloaderActivity.this, SDLActivity.class);
+                		startActivity(intent);
+                		swd3eDownloaderActivity.this.finish();
+                	}
+                	else
+                	{
+                	}
+                }
+            } catch (NameNotFoundException e) {
+                Log.e(LOG_TAG, "Cannot find own package! MAYDAY!");
+                e.printStackTrace();
+            }
+
+        }
+        /*
+        else if(efd==2) //已經安裝
+        {
+	    	//進入遊戲
+    		Intent intent = new Intent();
+    		intent.setClass(swd3eDownloaderActivity.this, SDLActivity.class);
+    		startActivity(intent);
+    		swd3eDownloaderActivity.this.finish();
+        }*/
+        else //已經有obb
+        {
+            //mDashboard.setVisibility(View.VISIBLE);
+            
+            //登記apkx位置
+        	String APKXfile = GetAPKXPath();
+            
+            //判斷是否需要驗證
+            if (!jnihelp.APKX.equals(APKXfile))
+            {
+            	validateXAPKZipFiles();
+            	return;
+            }
+            
+            jnihelp.APKX_Open();
+            //jnihelp.APKX_SetFile("Video", "4-2-1.ani");
+	    	//進入遊戲
+    		Intent intent = new Intent();
+    		intent.setClass(swd3eDownloaderActivity.this, SDLActivity.class);
+    		startActivity(intent);
+    		swd3eDownloaderActivity.this.finish();
+    		/*
+            //選擇安裝位置
+        	isUnzipMode=true;
+        	initializeDownloadUI();
+        	try {
+        		//開始解壓縮
+        		unzip();
+        	} catch (IOException e) {
+        		// TODO Auto-generated catch block
+        		e.printStackTrace();
+        	}
+        	*/	
+        }
+
+    }
+
+    /**
+     * Connect the stub to our service on start.
+     */
+    @Override
+    protected void onStart() {
+        if (null != mDownloaderClientStub) {
+            mDownloaderClientStub.connect(this);
+        }
+        super.onStart();
+        
+    }
+
+    /**
+     * Disconnect the stub from our service on stop
+     */
+    @Override
+    protected void onStop() {
+        if (null != mDownloaderClientStub) {
+            mDownloaderClientStub.disconnect(this);
+        }
+        super.onStop();
+    }
+    @Override
+	public void onResume(){
+    	Log.d("swd3edownload", "onResume");
+    	super.onResume();
+    	// プログレスダイアログの表示開始
+    	if (is360download && dTask == null) {
+    		dTask = new DownloadFileAsync();
+    		dTask.execute(url360 + ApkxTargetname,ApkxTargetname,ApkxTarget);
+    	}
+    }
+    @Override
+	protected void onPause() {
+    	super.onPause();
+    	Log.d("swd3edownload", "onPause");
+    	if (is360download && dTask != null && dTask.isInProgress) {
+    		dTask.closeDialog(); // プログレスダイアログを閉じる
+    	}
+	}
+    
+    /**
+     * Critical implementation detail. In onServiceConnected we create the
+     * remote service and marshaler. This is how we pass the client information
+     * back to the service so the client can be properly notified of changes. We
+     * must do this every time we reconnect to the service.
+     */
+    @Override
+    public void onServiceConnected(Messenger m) {
+        mRemoteService = DownloaderServiceMarshaller.CreateProxy(m);
+        mRemoteService.onClientUpdated(mDownloaderClientStub.getMessenger());
+    }
+
+    /**
+     * The download state should trigger changes in the UI --- it may be useful
+     * to show the state as being indeterminate at times. This sample can be
+     * considered a guideline.
+     */
+    @Override
+    public void onDownloadStateChanged(int newState) {
+        setState(newState);
+        boolean showDashboard = true;
+        boolean showCellMessage = false;
+        boolean paused;
+        boolean indeterminate;
+        switch (newState) {
+            case IDownloaderClient.STATE_IDLE:
+                // STATE_IDLE means the service is listening, so it's
+                // safe to start making calls via mRemoteService.
+                paused = false;
+                indeterminate = true;
+                break;
+            case IDownloaderClient.STATE_CONNECTING:
+            case IDownloaderClient.STATE_FETCHING_URL:
+                showDashboard = true;
+                paused = false;
+                indeterminate = true;
+                break;
+            case IDownloaderClient.STATE_DOWNLOADING:
+                paused = false;
+                showDashboard = true;
+                indeterminate = false;
+                break;
+
+            case IDownloaderClient.STATE_FAILED_CANCELED:
+            	Log.e(LOG_TAG, "STATE FAILED CANCELED");
+                paused = true;
+                showDashboard = false;
+                indeterminate = false;
+                break;
+            case IDownloaderClient.STATE_FAILED:
+            	Log.e(LOG_TAG, "STATE FAILED");
+                paused = true;
+                showDashboard = false;
+                indeterminate = false;
+                setState(R.string.text_validation_failed);
+                break;
+            case IDownloaderClient.STATE_FAILED_FETCHING_URL:
+            	Log.e(LOG_TAG, "STATE FAILED FETCHING URL");
+                paused = true;
+                showDashboard = false;
+                indeterminate = false;
+                break;
+            case IDownloaderClient.STATE_FAILED_UNLICENSED:
+            	Log.e(LOG_TAG, "STATE FAILED UNLICENSED");
+                paused = true;
+                showDashboard = false;
+                indeterminate = false;
+                break;
+            case IDownloaderClient.STATE_PAUSED_NEED_CELLULAR_PERMISSION:
+            	Log.e(LOG_TAG, "STATE PAUSED NEED CELLULAR PERMISSION");
+                showDashboard = false;
+                paused = true;
+                indeterminate = false;
+                showCellMessage = true;
+                break;
+            case IDownloaderClient.STATE_PAUSED_WIFI_DISABLED_NEED_CELLULAR_PERMISSION:
+            	Log.e(LOG_TAG, "STATE PAUSED WIFI DISABLED NEED CELLULAR PERMISSION");
+                showDashboard = false;
+                paused = true;
+                indeterminate = false;
+                showCellMessage = true;
+                break;
+
+            case IDownloaderClient.STATE_PAUSED_BY_REQUEST:
+                paused = true;
+                indeterminate = false;
+                break;
+            case IDownloaderClient.STATE_PAUSED_ROAMING:
+            case IDownloaderClient.STATE_PAUSED_SDCARD_UNAVAILABLE:
+            	Log.e(LOG_TAG, "STATE PAUSED SDCARD UNAVAILABLE");
+                paused = true;
+                indeterminate = false;
+                break;
+            case IDownloaderClient.STATE_COMPLETED:
+                showDashboard = false;
+                paused = false;
+                indeterminate = false;
+                validateXAPKZipFiles();
+                return;
+            default:
+                paused = true;
+                indeterminate = true;
+                showDashboard = true;
+        }
+        int newDashboardVisibility = showDashboard ? View.VISIBLE : View.GONE;
+        if (mDashboard.getVisibility() != newDashboardVisibility) {
+            mDashboard.setVisibility(newDashboardVisibility);
+        }
+        int cellMessageVisibility = showCellMessage ? View.VISIBLE : View.GONE;
+        if (mCellMessage.getVisibility() != cellMessageVisibility) {
+            mCellMessage.setVisibility(cellMessageVisibility);
+        }
+
+        mPB.setIndeterminate(indeterminate);
+        setButtonPausedState(paused);
+    }
+
+    /**
+     * Sets the state of the various controls based on the progressinfo object
+     * sent from the downloader service.
+     */
+    @Override
+    public void onDownloadProgress(DownloadProgressInfo progress) {
+        mAverageSpeed.setText(getString(R.string.kilobytes_per_second,
+                Helpers.getSpeedString(progress.mCurrentSpeed)));
+        mTimeRemaining.setText(getString(R.string.time_remaining,
+                Helpers.getTimeRemaining(progress.mTimeRemaining)));
+
+        progress.mOverallTotal = progress.mOverallTotal;
+        mPB.setMax((int) (progress.mOverallTotal >> 8));
+        mPB.setProgress((int) (progress.mOverallProgress >> 8));
+        mProgressPercent.setText(Long.toString(progress.mOverallProgress
+                * 100 /
+                progress.mOverallTotal) + "%");
+        mProgressFraction.setText(Helpers.getDownloadProgressString
+                (progress.mOverallProgress,
+                        progress.mOverallTotal));
+    }
+
+
+    String unzipLocation = Environment.getExternalStorageDirectory() + "/here your unzip file name/";
+    String zipFile =Environment.getExternalStorageDirectory() + "/here your zip file.zip";
+    private class UnZipTask extends AsyncTask<String, Integer, Boolean> {
+    	ProgressDialog dailog; 
+    	public boolean hasError=false;
+    	@SuppressWarnings("rawtypes")
+    	  @Override
+    	  protected Boolean doInBackground(String... params) {
+    	      String filePath = params[0];
+    	      String destinationPath = params[1];
+
+    	      File archive = new File(filePath);
+    	      try {
+    	      	
+    	      	 
+    	         ZipFile zipfile = new ZipFile(archive);
+    	         int total=zipfile.size();
+    	         int count=0;
+    	         dailog.setMax(total);
+    	          for (Enumeration<? extends ZipEntry> e = zipfile.entries(); e.hasMoreElements();) {
+    	              ZipEntry entry = (ZipEntry) e.nextElement();
+    	              unzipEntry(zipfile, entry, destinationPath);
+    	              count++;
+    	              //publishProgress((int) ((count / (float) total) * 100)); 
+    	              publishProgress(count); 
+    	          }
+    	          
+    	          
+    	     	    //UnzipUtil d = new UnzipUtil(zipFile, unzipLocation);
+    	            //d.unzip();
+    	          
+    	      } catch (Exception e) {
+    	    	  Log.e(LOG_TAG, "Cannot unzip file! " + e.getMessage());
+    	    	  showAleartDialog((String)swd3eDownloaderActivity.this.getResources().getText(R.string.text_error_Unablewritedevice));
+    	    	  hasError=true;
+    	    	  return false;
+    	      }
+
+    	      return true;
+    	  }
+    	  @Override
+    	  protected void onPreExecute() {
+    		  dailog=new ProgressDialog(swd3eDownloaderActivity.this);
+    	        dailog.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+    	        dailog.setTitle(getResources().getString(R.string.app_name));
+    	        dailog.setMessage(getResources().getString(R.string.text_ststus_install) + " " +getResources().getString(R.string.text_dialog_sdwarring));
+    	        dailog.setMax(100);
+    	        //dailog.setIndeterminate(true); //size不明確
+    	        dailog.setCancelable(false); 
+    	        dailog.show();
+    		  super.onPreExecute();
+    	  }
+    	  @Override
+    	  protected void onPostExecute(Boolean result) {
+    		//此method是在doInBackground完成以後，才會呼叫的
+    		  dailog.dismiss();
+    		  
+    		  if (hasError)
+    		  {
+    			  swd3eDownloaderActivity.this.finish();
+    			  return;
+    		  }
+    		  try {
+    			
+				zipfinish();
+			} catch (IOException e) {
+				// TODO Auto-generated catch block
+				e.printStackTrace();
+			}
+    	  }
+    	  @Override
+          protected void onProgressUpdate(Integer... progresses) {
+
+    		  dailog.setProgress(progresses[0]);
+
+              super.onProgressUpdate(progresses);
+          }
+    	  private long copy(final InputStream input, final OutputStream output)
+    				throws IOException {
+    			    	final byte[] buffer=new byte[8192];
+    			    	long count = 0;
+    			    	int n = 0;
+    			    	while (-1 != (n = input.read(buffer))) {
+    			    		output.write(buffer, 0, n);
+    			    		count += n;
+    			    	}
+    			    	return count;
+    				}
+    	  private void unzipEntry(ZipFile zipfile, ZipEntry entry,
+    	          String outputDir) throws IOException {
+
+    	      if (entry.isDirectory()) {
+    	          createDir(new File(outputDir, entry.getName()));
+    	          return;
+    	      }
+
+    	      File outputFile = new File(outputDir, entry.getName());
+    	      if (!outputFile.getParentFile().exists()) {
+    	          createDir(outputFile.getParentFile());
+    	      }
+
+    	      Log.v("", "Extracting: " + entry);
+    	      BufferedInputStream inputStream = new BufferedInputStream(zipfile.getInputStream(entry));
+    	      BufferedOutputStream outputStream = new BufferedOutputStream(new FileOutputStream(outputFile));
+
+    	      try {
+    	    	  copy(inputStream, outputStream);
+
+    	      } 
+    	      catch (IOException e)
+    	      {
+    	    	  throw new RuntimeException("write error ! : " + e.getMessage());
+    	      }
+    	      finally 
+    	      {
+    	      
+    	      	outputStream.flush();
+    	      	outputStream.close();
+    	      	inputStream.close();
+    	         
+    	          
+    	      }
+    	  }
+
+    	  private void createDir(File dir) {
+    	      if (dir.exists()) {
+    	          return;
+    	      }
+    	      if (!dir.mkdirs()) {
+    	          throw new RuntimeException("Can not create dir " + dir);
+    	      }
+    	  }
+    }
+    
+    @Override
+    protected void onDestroy() {
+        this.mCancelValidation = true;
+        super.onDestroy();
+    }
+    
+    private boolean isDoing = false;
+    private InputStream input = null;
+	private OutputStream output = null;
+	private HttpURLConnection conexion = null;
+	
+    private class DownloadFileAsync extends AsyncTask<String, String, String> {
+    	public ProgressDialog dailog=null; 
+    	public String TargetPath ;
+    	public String TargetDir ;
+    	public String TargetName ;
+    	private String ErrString = "";
+    	protected boolean isInProgress = false; // プログレスダイアログ表示中フラグ
+    	private boolean isError = false;
+    	
+    	private long myDownloadReference = -1;
+    	private DownloadManager downloadManager;
+    	private long downloadid = -1;
+    	private SharedPreferences settings;
+    	private SharedPreferences.Editor PE;
+    	private int download_bytes=0;
+    	
+    	private void queryDownloadStatus() {   
+            DownloadManager.Query query = new DownloadManager.Query();   
+            query.setFilterById(downloadid);
+            Cursor c = downloadManager.query(query);   
+            if(c.moveToFirst()) {   
+                int status = c.getInt(c.getColumnIndex(DownloadManager.COLUMN_STATUS));
+                download_bytes = c.getInt(c.getColumnIndex(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                Log.v("swd3edownload", "bytes = "+download_bytes);
+                switch(status) {   
+                case DownloadManager.STATUS_PAUSED:   
+                    Log.v("swd3edownload", "STATUS_PAUSED");  
+                case DownloadManager.STATUS_PENDING:   
+                    Log.v("swd3edownload", "STATUS_PENDING");  
+                case DownloadManager.STATUS_RUNNING:   
+                    //正在下载，不做任何事情  
+                    Log.v("swd3edownload", "STATUS_RUNNING");  
+                    break;   
+                case DownloadManager.STATUS_SUCCESSFUL:   
+                    //完成  
+                    Log.v("swd3edownload", "下载完成");
+                    downloadid = -1;
+                    settings = context.getSharedPreferences(jnihelp.GameID, 0);
+                    PE = settings.edit();
+        			PE.putLong("downloadid", downloadid).commit(); 
+                    break;   
+                case DownloadManager.STATUS_FAILED:   
+                    //清除已下载的内容，重新下载  
+                    Log.v("swd3edownload", "STATUS_FAILED");
+                    
+                    
+                    downloadManager.remove(downloadid);  
+                    downloadid = -1;
+                    settings = context.getSharedPreferences(jnihelp.GameID, 0);
+                    PE = settings.edit();
+        			PE.putLong("downloadid", downloadid).commit();
+        			isError = true;
+            		ErrString = getString(R.string.text_error_Network_disconnected);
+            		File targetfile = new File(TargetPath);
+            		if (targetfile.exists())
+            			targetfile.deleteOnExit();
+                    break;   
+                }   
+            } 
+            c.close();
+        }  
+		protected void startdownload()
+		{
+			Log.d("swd3edownload", "startdownload");
+			
+			File targetfile = new File(ApkxTarget + "cache");
+			
+			settings = context.getSharedPreferences(jnihelp.GameID, 0);
+			PE = settings.edit();
+			String serviceString = Context.DOWNLOAD_SERVICE;  
+			downloadManager = (DownloadManager) getSystemService(serviceString);
+			downloadid = settings.getLong("downloadid", 0);
+			if (downloadid>0)
+			{
+				Log.d("swd3edownload", "downloadid " + downloadid);
+				DownloadManager.Query query = new DownloadManager.Query();   
+	            query.setFilterById(downloadid);
+	            Cursor c = downloadManager.query(query);
+	            if(c.moveToFirst())
+	            {
+	            	int status = c.getInt(c.getColumnIndex(DownloadManager.COLUMN_STATUS));
+	            	if (status!=16 )
+	            	{
+	            		BroadcastReceiver receiver = new BroadcastReceiver() {  
+	              	      @Override  
+	              	      public void onReceive(Context context, Intent intent) {  
+	              	    	  queryDownloadStatus();  
+	              	      }  
+	              	    }; 
+	              	    IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
+	              	    registerReceiver(receiver, filter); 
+	              	    c.close();
+	              	    Intent intent = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
+	              	    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+	              	    startActivity(intent);
+	            		return;
+	            	}
+	            }
+	            c.close();
+			}
+			if (targetfile.exists())
+				targetfile.delete();
+			Log.d("swd3edownload", "start new download");
+    		Uri uri = Uri.parse(url360 + ApkxTargetname);  
+    		DownloadManager.Request request = new Request(uri);  
+    		
+    		CharSequence title = (String) context.getResources().getText(R.string.app_name);
+    		request.setTitle(title);  
+    		request.setDescription(title + " obb file.");
+    		//在通知栏中显示     
+            request.setVisibleInDownloadsUi(true); 
+            
+    		
+    		if (targetfile.exists())
+    			targetfile.deleteOnExit();
+    		request.setDestinationUri(Uri.fromFile(targetfile));  
+    	    IntentFilter filter = new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);  
+    	    downloadid = downloadManager.enqueue(request);
+    		PE.putLong("downloadid", downloadid).commit();
+    		Log.d("swd3edownload", "new downloadid "+downloadid);
+    	    BroadcastReceiver receiver = new BroadcastReceiver() {  
+    	      @Override  
+    	      public void onReceive(Context context, Intent intent) {  
+    	    	  queryDownloadStatus();  
+    	      }  
+    	    };  
+    	    registerReceiver(receiver, filter); 
+    	    
+    	    Intent intent = new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS);
+    	    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    	    startActivity(intent);
+		}
+    	protected void showDialog()
+    	{
+    		if (dailog==null)
+    		{
+    		dailog=new ProgressDialog(swd3eDownloaderActivity.this);
+	        dailog.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+	        dailog.setTitle(getResources().getString(R.string.app_name));
+	        
+	        String msg = getResources().getString(R.string.text_ststus_install) + " " +getResources().getString(R.string.text_dialog_sdwarring);
+	        //dailog.setMessage( ApkxTarget + "("+ApkxTargetavaM + ")" + msg);
+	        dailog.setMessage(msg);
+	        dailog.setMax(100);
+	        //dailog.setIndeterminate(true); //size不明確
+	        dailog.setCancelable(false); 
+	        dailog.show();
+    		}
+    	}
+    	protected void closeDialog()
+    	{
+    		if (dailog!=null)
+    			dailog.dismiss();
+    		dailog=null;
+    	}
+    	@Override
+    	protected void onPreExecute() {
+    		super.onPreExecute();
+
+    		isInProgress = true;
+    		showDialog();
+    		startdownload();
+    	}
+
+    	@Override
+    	protected String doInBackground(String... aurl) {
+    		TargetDir = aurl[2];
+    		TargetName = aurl[1];
+    		TargetPath = TargetDir + "cache";
+    		
+    		if (isDoing) 
+        		return null;
+        	isDoing = true;
+    		int count;
+    		Log.d("swd3eDownload", "doInBackground");
+    		dailog.setMax((int)apkxSize);
+    		
+        	while (download_bytes<apkxSize)
+        	{ 
+        		if (isError)
+        			break;
+        		try {
+        			downloadid = settings.getLong("downloadid", 0);
+        			if (downloadid<1)
+        				return null;
+        			DownloadManager.Query query = new DownloadManager.Query();
+            		query.setFilterById(downloadid);
+        			Cursor c = downloadManager.query(query);
+                	if(c.moveToFirst()) {   
+                		int status = c.getInt(c.getColumnIndex(DownloadManager.COLUMN_STATUS));
+                		download_bytes = c.getInt(c.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                		publishProgress(""+download_bytes);
+                	}
+                	else
+                		return null;
+                	c.close();
+        			//publishProgress(""+download_bytes);
+                
+                	
+				} catch (Exception e) {
+					// TODO Auto-generated catch block
+					e.printStackTrace();
+				}	
+        		try {
+        			Thread.sleep(1000);
+        		} catch (InterruptedException e) {
+        			// TODO Auto-generated catch block
+        			e.printStackTrace();
+        		}
+    		}
+            
+    		
+    		
+    		if (!isError)
+    		{
+    			try {
+        			Thread.sleep(1000);
+        		} catch (InterruptedException e) {
+        			// TODO Auto-generated catch block
+        			e.printStackTrace();
+        		}
+        		
+    		}
+    		is360download = false;
+    		/*
+    		//
+    		
+    		try {
+    			if (conexion !=null)
+    			{
+    				conexion.disconnect();
+    				conexion = null;
+    			}
+    			if (output != null)
+    			{
+    				output.flush();
+					output.close();
+    			}
+    			if (input != null) 
+    				input.close();
+    		} catch (IOException e1) {
+				e1.printStackTrace();
+			}
+    		
+        	try {
+        		TargetDir = aurl[2];
+        		TargetName = aurl[1];
+        		TargetPath = TargetDir + "cache";
+
+        		//目錄不存在就建立
+        		File dir= new File(TargetDir);
+        		if (!dir.exists())
+        		{
+        			dir.mkdirs();
+        		}
+        		
+        		URL url = new URL(aurl[0]);
+        		conexion = (HttpURLConnection) url.openConnection();
+        		
+        		long filelen = conexion.getContentLength();
+        		conexion.disconnect();
+        		conexion = (HttpURLConnection) url.openConnection();
+        		
+        		long total = 0;
+        		
+        		//讀取cache
+        		File targetfile = new File(TargetPath);
+        		long downloadedSize = 0;
+        		try
+    			{
+    				//int res=-1;
+    				//String rmsg="";
+            		if (targetfile.exists())
+            		{
+            			downloadedSize = targetfile.length();
+            			
+            			conexion.setAllowUserInteraction(true);
+            			conexion.setRequestMethod("GET");
+            			conexion.setUseCaches(false);
+            			conexion.setRequestProperty("Range", "bytes=" + downloadedSize + "-" + (filelen-1));
+            			//res = conexion.getResponseCode();
+            			//rmsg = conexion.getResponseMessage();
+            			conexion.setConnectTimeout(14000);
+            			
+            			conexion.connect();
+                        input = new BufferedInputStream(conexion.getInputStream());
+                        output = new FileOutputStream(targetfile, true);
+                        //input.skip(downloadedSize); //Skip downloaded size
+                        total += downloadedSize;
+                        
+                        
+            		}
+            		else
+            		{
+            			conexion.setConnectTimeout(14000);
+            			conexion.connect();
+            			input = new BufferedInputStream(url.openStream());
+                		output = new FileOutputStream(TargetPath);
+            		}
+            		//rmsg = conexion.getResponseMessage();
+            		long lenghtOfFile = conexion.getContentLength();
+            		dailog.setMax((int)filelen);
+            		
+            		if (downloadedSize+lenghtOfFile > filelen)
+            		{
+                		conexion.disconnect();
+            		}
+            		Log.d("ANDRO_ASYNC", "Lenght of file: " + lenghtOfFile);
+
+            		byte data[] = new byte[1024];
+
+            		
+
+            		while ((count = input.read(data,0,1024)) != -1) {
+            			total += count;
+            			publishProgress(""+total);
+            			//publishProgress(""+(long)((total*100)/lenghtOfFile));
+            			output.write(data, 0, count);
+            		}
+            		//rmsg = conexion.getResponseMessage();
+            		//rmsg = conexion.getResponseMessage();
+    			}
+    			catch (UnknownHostException e) 
+            	{
+    				isError = true;
+    				if (e.getMessage().trim().indexOf("Unable to resolve host")!=-1)
+            			ErrString = getString(R.string.text_error_Network_disconnected);
+    				else
+    					ErrString = e.getMessage() + " (UnknownHostException)";
+    				
+            	} 
+            	catch (SocketException e) 
+            	{
+            		isError = true;
+            		if (e.getMessage().trim().indexOf("unexpected end of stream")!=-1)
+            			ErrString = getString(R.string.text_error_Network_disconnected);
+            		else if (e.getMessage().trim().indexOf("ETIMEDOUT")!=-1)
+            			ErrString = getString(R.string.text_error_Network_disconnected);
+            		else if (e.getMessage().trim().indexOf("timed out")!=-1)
+            			ErrString = getString(R.string.text_error_Network_disconnected);
+            		else
+            			ErrString = e.getMessage() + " (SocketException)";
+            	}
+            	catch (IOException e)        	
+            	{
+            		if (e.getMessage().trim().indexOf("unexpected end of stream")!=-1)
+            			ErrString = getString(R.string.text_error_Network_disconnected);
+            		else
+            			ErrString = e.getMessage() + " (IOException)";
+            		isError = true;
+            	}
+        			
+        		output.flush();
+        		output.close();
+        		output = null;
+        		input.close();
+        		input = null;
+        		conexion.disconnect();
+        		conexion = null;
+        		if (targetfile.length()>=apkxSize)
+        		{
+        			targetfile.renameTo(new File(TargetDir + TargetName));
+        			is360download = false;
+        		}
+        	}
+        	catch (Exception e) 
+        	{
+        		if (ErrString.length()==0)
+        			ErrString = e.getMessage();
+        		isError = true;
+        	} 
+        	finally {
+        		isDoing = false;
+        		try {
+        			if (conexion !=null)
+        			{
+        				conexion.disconnect();
+        				conexion = null;
+        			}
+        			if (output != null)
+        			{
+        				output.flush();
+						output.close();
+        			}
+        			if (input != null) 
+        				input.close();
+        		} catch (IOException e1) {
+					e1.printStackTrace();
+				}
+        	}
+        	*/
+    		
+    		isDoing = false;
+        	return null;
+
+    	}
+    	protected void onProgressUpdate(String... progress) {
+    		 //Log.d("ANDRO_ASYNC",progress[0]);
+    		 dailog.setProgress(Integer.parseInt(progress[0]));
+    	}
+
+    	@Override
+    	protected void onPostExecute(String unused) {
+    		closeDialog();
+    		isInProgress = false;
+    		if (isError)
+    		{
+    			showAleartDialog(ErrString);
+    			return;
+    		}
+    		File targetfile = new File(TargetPath);
+    		if (targetfile.exists() && targetfile.length()>=apkxSize)
+    		{
+    			int count = 0;
+    			while (true)
+    			{
+    				if (targetfile.renameTo(new File(TargetDir + TargetName)))
+    						break;
+    				count++;
+    				if (count>5)
+    				{
+    					showAleartDialog("Other error 1.");
+    					return;
+    				}
+    				try {
+            			Thread.sleep(1000);
+            		} catch (InterruptedException e) {
+            			// TODO Auto-generated catch block
+            			e.printStackTrace();
+            		}
+    			}
+    			validateXAPKZipFiles();
+    		}
+    		
+		}
+    }
+}
