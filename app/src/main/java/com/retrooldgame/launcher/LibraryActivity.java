@@ -24,6 +24,7 @@ public class LibraryActivity extends Activity {
     private static final int DETAILS = Color.rgb(182, 199, 185);
     private static final String NEW_PAL_SHORTCUT = "new_pal";
     private static final String TWIN_HEROES_SHORTCUT = "twin_heroes";
+    private static final String HANDKERCHIEF_SHORTCUT = "handkerchief";
 
     private TextView swordOneStatus;
     private TextView swordTwoStatus;
@@ -34,6 +35,7 @@ public class LibraryActivity extends Activity {
     private TextView newPalStatus;
     private TextView jinYongStatus;
     private TextView twinHeroesStatus;
+    private TextView handkerchiefStatus;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -81,8 +83,10 @@ public class LibraryActivity extends Activity {
         LinearLayout otherRow = addRow(otherGames, 0);
         jinYongStatus = addGame(addColumn(otherRow, 12), R.string.jin_yong, dosStatus,
                 () -> DosGames.open(this, R.string.jin_yong));
-        twinHeroesStatus = addWindowsGame(addColumn(otherRow, 0), R.string.twin_heroes,
+        twinHeroesStatus = addWindowsGame(addColumn(otherRow, 12), R.string.twin_heroes,
                 TWIN_HEROES_SHORTCUT);
+        handkerchiefStatus = addWindowsGame(addColumn(otherRow, 0), R.string.handkerchief,
+                HANDKERCHIEF_SHORTCUT);
 
         setContentView(screen);
         if (state == null && !screen.isInTouchMode()) {
@@ -101,6 +105,7 @@ public class LibraryActivity extends Activity {
         palTwoStatus.setText(WindowsGames.status(this, "pal2"));
         newPalStatus.setText(WindowsGames.status(this, NEW_PAL_SHORTCUT));
         twinHeroesStatus.setText(WindowsGames.status(this, TWIN_HEROES_SHORTCUT));
+        handkerchiefStatus.setText(WindowsGames.status(this, HANDKERCHIEF_SHORTCUT));
         palOneStatus.setText(PalOne.status(this));
         palThreeStatus.setText(PalThree.status(this));
     }

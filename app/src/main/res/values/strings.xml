@@ -11,8 +11,9 @@
     <string name="pal_two">仙剑奇侠传二</string>
     <string name="pal_three">仙剑奇侠传三</string>
     <string name="new_pal">新仙剑奇侠传</string>
-    <string name="other_games">其他武侠</string>
+    <string name="other_games">其他游戏</string>
     <string name="jin_yong">金庸群侠传</string>
     <string name="twin_heroes">新绝代双骄</string>
+    <string name="handkerchief">手绢2000</string>
     <string name="local_game">本地 OBB</string>
 </resources>
