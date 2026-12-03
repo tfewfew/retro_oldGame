@@ -28,3 +28,5 @@
 - 本次核验的 `SwdDos2Gold.zip` SHA-256 为 `668f2df690998d4c7f2e2e5a0c1269628ff76c3a4250f3917ce37db47383da07`。使用 DOSBox-X 在无光盘的环境启动该包，直接加载 RPG 主程序并进入游戏菜单。
 
 运行 `:app:assembleDebug` 生成 `app/build/outputs/apk/debug/app-debug.apk`。构建检查清单权限和唯一桌面入口。真机验证从菜单选游戏、读取数据，并确认退出后返回菜单。
+
+GT78-VN 上使用 3.6.0 覆盖安装验收。菜单自动导入黄金纪念版，启动内置 DOSBox，退出后回到游戏库。新旧版本的数据目录同时保留。
