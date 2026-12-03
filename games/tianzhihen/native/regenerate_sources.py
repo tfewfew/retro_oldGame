@@ -1,0 +1,80 @@
+"""Refresh the checked-in C sources from the supported ARMv7 game release."""
+import argparse
+import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from build import HERE, LIBRARIES, inputs, run, upstream, write_changed
+from elf_imports import audit_table
+
+DROIDLIFT = ("https://github.com/thedankest/droidlift.git", "71df8d4157b5ebb17cffc14230bff2dea5eb4a64")
+
+
+def build_recompiler(droidlift, scratch, zig):
+    tool = scratch / ("droidlift-recomp.exe" if os.name == "nt" else "droidlift-recomp")
+    core = droidlift / "core/src"
+    sources = droidlift / "recomp/src"
+    cc = (zig, "cc") if zig else (os.environ.get("CC", "cc"),)
+    cxx = (zig, "c++") if zig else (os.environ.get("CXX", "c++"),)
+    objects = []
+    for stem in ("game_patches", "patches_none"):
+        obj = scratch / (stem + ".o")
+        run(*cc, "-std=c11", "-O2", "-c", core / (stem + ".c"), "-o", obj)
+        objects.append(obj)
+
+    # Match upstream LP64 scores on Windows, where long is 32 bits.
+    program = (sources / "program.cpp").read_text(encoding="utf-8")
+    program = program.replace("long score[2]", "int64_t score[2]")
+    program = program.replace("1L <<", "1LL <<").replace("long(r.n_", "int64_t(r.n_")
+    fixed = scratch / "program.cpp"
+    fixed.write_text(program, encoding="utf-8")
+    other = sorted(file for file in sources.glob("*.cpp") if file.name != fixed.name)
+    run(*cxx, "-std=c++20", "-O2", "-I", core, "-I", sources,
+        *other, fixed, *objects, "-o", tool)
+    return tool
+
+
+def copy_sources(staged, droidlift, output, libraries):
+    output.mkdir(parents=True, exist_ok=True)
+    for file in staged.iterdir():
+        if file.suffix in (".c", ".h", ".txt"):
+            source = file.read_bytes().replace(b"\r\n", b"\n")
+            source = source.replace(b"Derived from the game binary: never commit.",
+                                    b"Derived from the pinned ARMv7 ELF.", 1)
+            write_changed(output / file.name, source.rstrip(b"\n") + b"\n")
+    write_changed(output / "swd-imports.inc", audit_table(libraries).encode("ascii"))
+
+    runtime = output / "runtime"
+    runtime.mkdir(exist_ok=True)
+    for name in ("rc_gen.h", "rc_runtime.h"):
+        source = (droidlift / "recomp/runtime" / name).read_bytes()
+        write_changed(runtime / name, source.replace(b"\r\n", b"\n"))
+    write_changed(runtime / "LICENSE", (droidlift / "LICENSE").read_bytes().replace(b"\r\n", b"\n"))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apk", type=Path, required=True)
+    parser.add_argument("--upstream", type=Path, default=Path(".local/tianzhihen/upstream"))
+    parser.add_argument("--output", type=Path, default=HERE / "lifted")
+    parser.add_argument("--zig", type=Path)
+    args = parser.parse_args()
+    if os.name == "nt" and not args.zig:
+        parser.error("--zig is required on Windows")
+    libraries = inputs(args.apk)
+    droidlift = upstream(args.upstream.resolve(), "droidlift", *DROIDLIFT)
+    with TemporaryDirectory() as directory:
+        scratch = Path(directory)
+        tool = build_recompiler(droidlift, scratch, args.zig.resolve() if args.zig else None)
+        staged = scratch / "lifted"
+        staged.mkdir()
+        for name, (prefix, shards, _) in LIBRARIES.items():
+            elf = scratch / name
+            elf.write_bytes(libraries[name])
+            run(tool, "--elf", elf, "--out", staged, "--prefix", prefix,
+                "--soname", name, "--all", "--shards", shards)
+        copy_sources(staged, droidlift, args.output, libraries)
+
+
+if __name__ == "__main__":
+    main()

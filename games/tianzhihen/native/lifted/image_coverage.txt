@@ -1,0 +1,111 @@
+coverage of libSDL2_image.so
+functions found: 667 (Thumb 588, ARM 79; mode guessed for 0)
+  from: symbols 501, exidx 462, plt 72, relocated pointers 60, call targets 417, tail targets 70, computed pointers 21
+functions recompiled: 663 (99.4%): 660 completely, 3 with instructions left to the interpreter; 4 not at all (first instruction undecodable)
+entries in the dispatch table: 3498
+instructions reachable: 56996; recompiled 56972 (100.0%), left to the interpreter 4 (0.0%) + 20 after calls (likely data after noreturn calls)
+  VFP instructions recompiled: 556, NEON: 0; jump tables: 40; computed jumps through the dispatcher: 95
+.text reached as code: 156708 of 160856 bytes (97.4%; the rest is literal pools, tables, padding and code nothing reaches)
+generated C: 3226792 bytes
+left to the interpreter, by mnemonic: reason (4 kinds):
+  1	stmia: writeback with the base in the list
+  1	stmia: pc base or empty list
+  1	ldrd: Rt == Rt2
+  1	?t32 fe3/0: no decoder row
+after calls, by mnemonic: reason (11 kinds):
+  6	?t32 ffc/f: no decoder row
+  3	bkpt: bkpt
+  2	?t32 eb9/0: no decoder row
+  2	?t16 b7: no decoder row
+  1	?t32 ff7/0: no decoder row
+  1	?t32 f75/0: no decoder row
+  1	?t32 f0f/0: no decoder row
+  1	?t32 ef8/0: no decoder row
+  1	?t32 ef5/0: no decoder row
+  1	?t32 ee9/0: no decoder row
+  1	?t32 edf/0: no decoder row
+recompiled, by mnemonic (84 kinds):
+  9367	mov
+  7336	ldr
+  6417	add
+  6392	b
+  4563	cmp
+  3705	str
+  2374	ldrb
+  2008	bl
+  1720	strb
+  1368	it
+  1012	sub
+  1001	lsl
+  865	blx
+  636	ldrh
+  630	cbz
+  580	orr
+  540	and
+  524	rsb
+  438	strh
+  427	ldm
+  391	lsr
+  381	movw
+  297	mul
+  291	movt
+  290	bx
+  262	pop
+  231	push
+  214	stmdb
+  202	ubfx
+  183	asr
+  172	uxtb
+  172	cbnz
+  171	mvn
+  150	mla
+  143	vmov
+  132	eor
+  124	bic
+  112	vldr
+  101	tst
+  95	uxth
+  89	pld
+  72	vcvt
+  67	umull
+  52	ldrsb
+  49	addw
+  44	vmrs
+  44	vcmp
+  40	ldrd
+  39	nop
+  36	stmia
+  35	vstr
+  34	vmul
+  31	tbb
+  31	ldmia
+  30	smlaxy
+  26	stm
+  20	rev16
+  19	adc
+  18	vdiv
+  18	strd
+  15	vmla
+  15	vldm
+  15	subw
+  15	smulxy
+  13	vadd
+  10	vstm
+  10	cmn
+  9	smull
+  9	adr
+  7	tbh
+  6	sxth
+  6	sbc
+  6	ldrsh
+  6	clz
+  5	orn
+  3	sxtb
+  2	rev
+  2	mls
+  2	bfc
+  1	vneg
+  1	teq
+  1	sbfx
+  1	revsh
+  1	bfi

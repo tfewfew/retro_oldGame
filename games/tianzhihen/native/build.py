@@ -1,4 +1,4 @@
-"""Generate ARMv7-to-C sources and build the Android ARM64 game library."""
+"""Compile the checked-in Tianzhihen C sources for Android ARM64."""
 import argparse
 import hashlib
 import io
@@ -10,11 +10,8 @@ import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
-from elf_imports import audit_table
-
 HERE = Path(__file__).resolve().parent
 ARMBAT = ("https://github.com/dima-xd/armbat.git", "cd8aa37bfc243ec54274f57b70b1607cfedc0193")
-DROIDLIFT = ("https://github.com/thedankest/droidlift.git", "71df8d4157b5ebb17cffc14230bff2dea5eb4a64")
 NDK_VERSION = "29.0.14206865"
 
 LIBRARIES = {
@@ -67,34 +64,6 @@ def overlay(armbat, work):
     return source
 
 
-def build_recompiler(droidlift, work, zig):
-    tool = work / ("droidlift-recomp.exe" if os.name == "nt" else "droidlift-recomp")
-    if tool.exists():
-        return tool
-    core = droidlift / "core/src"
-    source = droidlift / "recomp/src"
-    with TemporaryDirectory(dir=work) as scratch:
-        scratch = Path(scratch)
-        cc = (zig, "cc") if zig else (os.environ.get("CC", "cc"),)
-        cxx = (zig, "c++") if zig else (os.environ.get("CXX", "c++"),)
-        objects = []
-        for stem in ("game_patches", "patches_none"):
-            obj = scratch / (stem + ".o")
-            run(*cc, "-std=c11", "-O2", "-c", core / (stem + ".c"), "-o", obj)
-            objects.append(obj)
-        # Match the upstream LP64 scores on Windows, where long is 32 bits.
-        program = (source / "program.cpp").read_text(encoding="utf-8")
-        program = program.replace("long score[2]", "int64_t score[2]")
-        program = program.replace("1L <<", "1LL <<").replace("long(r.n_", "int64_t(r.n_")
-        fixed = scratch / "program.cpp"
-        fixed.write_text(program, encoding="utf-8")
-        other = sorted(file for file in source.glob("*.cpp") if file.name != fixed.name)
-        run(*cxx, "-std=c++20", "-O2", "-I", core, "-I", source,
-            *other, fixed, *objects, "-o", scratch / tool.name)
-        (scratch / tool.name).replace(tool)
-    return tool
-
-
 def inputs(apk):
     with ZipFile(apk) as archive:
         libraries = {name: archive.read("lib/armeabi-v7a/" + name) for name in LIBRARIES}
@@ -109,20 +78,7 @@ def write_changed(path, data):
         path.write_bytes(data)
 
 
-def generate(libraries, tool, work, assets):
-    generated = work / "generated"
-    generated.mkdir(exist_ok=True)
-    with TemporaryDirectory(dir=work) as staging:
-        staging = Path(staging)
-        for name, (prefix, shards, _) in LIBRARIES.items():
-            path = staging / name
-            path.write_bytes(libraries[name])
-            run(tool, "--elf", path, "--out", staging, "--prefix", prefix,
-                "--soname", name, "--all", "--shards", shards)
-        for file in staging.iterdir():
-            if file.suffix in (".c", ".h", ".txt"):
-                write_changed(generated / file.name, file.read_bytes())
-    write_changed(generated / "swd-imports.inc", audit_table(libraries).encode("ascii"))
+def prepare_guest_assets(libraries, assets):
     # The guest linker needs the ARM32 data, relocations and fallback code.
     # Android's loader never loads these entries as application libraries.
     buffer = io.BytesIO()
@@ -132,29 +88,22 @@ def generate(libraries, tool, work, assets):
             payload.writestr(entry, data, compress_type=ZIP_DEFLATED)
     assets.mkdir(parents=True, exist_ok=True)
     write_changed(assets / "swd3e-guest.zip", buffer.getvalue())
-    return generated
 
 
 def main():
     parser = argparse.ArgumentParser()
     for option in ("apk", "upstream", "work", "assets", "jni", "ndk", "cmake", "ninja"):
         parser.add_argument("--" + option, required=True, type=Path)
-    parser.add_argument("--zig", type=Path)
     args = parser.parse_args()
     for key, path in vars(args).items():
-        if path is not None:
-            setattr(args, key, path.resolve())
+        setattr(args, key, path.resolve())
     version = args.ndk / "source.properties"
     if not version.is_file() or NDK_VERSION not in version.read_text(encoding="utf-8"):
         raise ValueError(f"Android NDK {NDK_VERSION} is required: {args.ndk}")
-    if os.name == "nt" and args.zig is None:
-        raise ValueError("Specify Zig 0.15.2 using retro.swdZig on Windows")
     libraries = inputs(args.apk)
     args.work.mkdir(parents=True, exist_ok=True)
-    droidlift = upstream(args.upstream, "droidlift", *DROIDLIFT)
     armbat = overlay(upstream(args.upstream, "armbat", *ARMBAT, submodules=True), args.work)
-    tool = build_recompiler(droidlift, args.work, args.zig)
-    generated = generate(libraries, tool, args.work, args.assets)
+    prepare_guest_assets(libraries, args.assets)
     notices = args.assets / "tianzhihen-licenses"
     notices.mkdir(exist_ok=True)
     for name, source in {
@@ -162,7 +111,7 @@ def main():
         "Armbat-NOTICE.txt": armbat / "NOTICE",
         "Bionic-NOTICE.txt": armbat / "runtime/sysroot/NOTICE",
         "Boost-LICENSE.txt": armbat / "third_party/boost/LICENSE_1_0.txt",
-        "droidlift-LICENSE.txt": droidlift / "LICENSE",
+        "droidlift-LICENSE.txt": HERE / "lifted/runtime/LICENSE",
     }.items():
         write_changed(notices / name, source.read_bytes())
     toolchain_key = hashlib.sha256(str(args.ndk).encode("utf-8")).hexdigest()[:10]
@@ -172,8 +121,7 @@ def main():
         f"-DCMAKE_TOOLCHAIN_FILE={(args.ndk / 'build/cmake/android.toolchain.cmake').as_posix()}",
         "-DANDROID_ABI=arm64-v8a", "-DANDROID_PLATFORM=android-28", "-DANDROID_STL=c++_static",
         "-DCMAKE_BUILD_TYPE=Release", f"-DPython3_EXECUTABLE={Path(sys.executable).as_posix()}",
-        f"-DSWD_ARMBAT={armbat.as_posix()}", f"-DSWD_DROIDLIFT={droidlift.as_posix()}",
-        f"-DSWD_GENERATED={generated.as_posix()}")
+        f"-DSWD_ARMBAT={armbat.as_posix()}")
     run(args.cmake, "--build", build, "--target", "swd3e_aot", "--parallel",
         min(10, os.cpu_count() or 1))
     destination = args.jni / "arm64-v8a" / "libswd3e_aot.so"

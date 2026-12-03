@@ -18,8 +18,7 @@ def tools = [
     apk: setting('retro.swdApk', '.local/tianzhihen/source.apk'),
     ndk: setting('retro.swdNdk', ''),
     cmake: setting('retro.swdCmake', ''),
-    ninja: setting('retro.swdNinja', ''),
-    zig: setting('retro.swdZig', '')
+    ninja: setting('retro.swdNinja', '')
 ]
 def nativeAssets = layout.buildDirectory.dir('generated/swd3e/assets')
 def nativeLibraries = layout.buildDirectory.dir('generated/swd3e/jniLibs')
@@ -68,9 +67,6 @@ def buildGame = tasks.register('buildSwd3eAot') {
             '--ndk', tool('ndk', new File(sdkDir, 'ndk/29.0.14206865')),
             '--cmake', tool('cmake', new File(cmakeBin, "cmake${executable}")),
             '--ninja', tool('ninja', new File(cmakeBin, "ninja${executable}"))]
-        if (tools.zig.get()) {
-            command.addAll(['--zig', rootProject.file(tools.zig.get())])
-        }
         def execution = providers.exec {
             commandLine command
             ignoreExitValue = true

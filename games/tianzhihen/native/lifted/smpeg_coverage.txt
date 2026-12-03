@@ -1,0 +1,98 @@
+coverage of libsmpeg2.so
+functions found: 501 (Thumb 424, ARM 77; mode guessed for 16)
+  from: symbols 274, exidx 321, plt 70, relocated pointers 107, call targets 326, tail targets 58, computed pointers 5
+functions recompiled: 497 (99.2%): 496 completely, 1 with instructions left to the interpreter; 4 not at all (first instruction undecodable)
+entries in the dispatch table: 1734
+instructions reachable: 40935; recompiled 40934 (100.0%), left to the interpreter 1 (0.0%) + 0 after calls (likely data after noreturn calls)
+  VFP instructions recompiled: 8133, NEON: 0; jump tables: 12; computed jumps through the dispatcher: 89
+.text reached as code: 125858 of 127880 bytes (98.4%; the rest is literal pools, tables, padding and code nothing reaches)
+generated C: 2406407 bytes
+left to the interpreter, by mnemonic: reason (1 kinds):
+  1	ldrd: Rt == Rt2
+after calls, by mnemonic: reason (0 kinds):
+recompiled, by mnemonic (85 kinds):
+  4914	ldr
+  4636	add
+  4096	str
+  4014	mov
+  3674	vldr
+  2738	b
+  2043	cmp
+  1623	vmla
+  1359	ldrb
+  888	bl
+  858	it
+  676	strb
+  617	vmul
+  565	lsl
+  554	vstr
+  523	sub
+  447	vadd
+  380	strh
+  375	blx
+  367	movw
+  359	vmov
+  329	rsb
+  305	cbz
+  288	and
+  281	orr
+  262	vsub
+  244	asr
+  235	pop
+  226	push
+  208	vcvt
+  183	ldrh
+  174	lsr
+  169	movt
+  168	ldm
+  154	bx
+  144	uxtb
+  140	smlaxy
+  127	ldrsh
+  124	uxth
+  114	vneg
+  114	mul
+  112	cbnz
+  99	stmdb
+  81	addw
+  68	vldm
+  66	ubfx
+  66	bic
+  65	mla
+  62	strd
+  60	vstm
+  51	mvn
+  46	ldrd
+  40	smulxy
+  37	vnmls
+  34	eor
+  32	sxth
+  31	vmrs
+  31	vcmp
+  31	tst
+  25	vmls
+  22	vdiv
+  16	ldrsb
+  16	ldmia
+  15	cmn
+  15	adr
+  14	nop
+  12	smull
+  12	dmb
+  10	stm
+  9	stmia
+  8	adc
+  7	teq
+  7	tbh
+  6	strex
+  6	ldrex
+  6	clz
+  5	tbb
+  4	bfi
+  3	sxtb
+  3	sbc
+  2	subw
+  1	vsqrt
+  1	rev16
+  1	rev
+  1	ldmdb

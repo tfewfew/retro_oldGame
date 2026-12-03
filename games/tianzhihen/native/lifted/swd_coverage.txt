@@ -1,0 +1,101 @@
+coverage of libSWD3E.so
+functions found: 2444 (Thumb 2215, ARM 229; mode guessed for 14)
+  from: symbols 1996, exidx 1706, plt 199, relocated pointers 273, call targets 1722, tail targets 246, computed pointers 19
+functions recompiled: 2440 (99.8%): 2440 completely, 0 with instructions left to the interpreter; 4 not at all (first instruction undecodable)
+entries in the dispatch table: 16319
+instructions reachable: 237040; recompiled 237038 (100.0%), left to the interpreter 0 (0.0%) + 2 after calls (likely data after noreturn calls)
+  VFP instructions recompiled: 2267, NEON: 0; jump tables: 110; computed jumps through the dispatcher: 276
+.text reached as code: 646150 of 695760 bytes (92.9%; the rest is literal pools, tables, padding and code nothing reaches)
+generated C: 13450922 bytes
+left to the interpreter, by mnemonic: reason (0 kinds):
+after calls, by mnemonic: reason (2 kinds):
+  1	?t32 ee9/0: no decoder row
+  1	?t32 ebf/0: no decoder row
+recompiled, by mnemonic (87 kinds):
+  59693	ldr
+  33985	mov
+  23165	str
+  20738	b
+  19728	add
+  13451	cmp
+  11978	bl
+  7275	ldrh
+  4510	strh
+  4238	sub
+  3338	it
+  2810	movw
+  2653	strb
+  1995	ldrb
+  1985	blx
+  1915	cbz
+  1772	lsl
+  1656	ldrsh
+  1584	ldm
+  1552	rsb
+  1486	and
+  1129	pop
+  1032	orr
+  956	mla
+  919	push
+  904	uxth
+  885	bx
+  774	cbnz
+  765	stmdb
+  570	movt
+  556	vmov
+  511	bic
+  495	mul
+  478	mvn
+  412	sxth
+  411	vcvt
+  408	vldr
+  406	asr
+  399	ubfx
+  380	tst
+  317	ldrsb
+  306	addw
+  299	smull
+  261	vstr
+  232	lsr
+  208	stm
+  131	vmul
+  110	uxtb
+  105	vdiv
+  105	eor
+  81	vmla
+  75	cmn
+  69	sxtb
+  67	ldmia
+  64	vmrs
+  64	vcmp
+  56	tbb
+  50	vldm
+  48	tbh
+  44	umull
+  43	stmia
+  42	adc
+  41	bfi
+  39	vadd
+  37	vstm
+  34	vsub
+  30	mls
+  30	ldrd
+  27	smulxy
+  21	vsqrt
+  16	nop
+  14	adr
+  12	dmb
+  11	strd
+  9	smlaxy
+  7	teq
+  7	subw
+  6	strex
+  6	ldrex
+  6	clz
+  3	vnmls
+  3	orn
+  1	vneg
+  1	vabs
+  1	usat
+  1	sbc
+  1	ldmdb
