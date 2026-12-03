@@ -51,9 +51,9 @@ public class jnihelp {
         context = c;
     }
 
-    // The native engine looks up this callback even when ads are disabled.
+    // BannerClass::update returns early for 0. Returning 2 activates the offline OBB banners.
     public static int ADCheck() {
-        return 2;
+        return 0;
     }
 
     public static void APKX_Open() throws IOException {
