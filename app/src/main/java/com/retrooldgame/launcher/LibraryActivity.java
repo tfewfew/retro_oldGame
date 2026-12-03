@@ -1,10 +1,13 @@
 package com.retrooldgame.launcher;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Process;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -51,8 +54,10 @@ public class LibraryActivity extends Activity {
         LinearLayout sword = addSeries(shelves, R.string.sword_series, 12);
         LinearLayout paladin = addSeries(shelves, R.string.paladin_series, 0);
 
-        TextView localGame = addGame(sword, R.string.tianzhihen, R.string.local_game,
-                () -> startActivity(new Intent(this, StartActivity.class)));
+        boolean supportsTianzhihen = supportsTianzhihen();
+        TextView localGame = addGame(sword, R.string.tianzhihen,
+                supportsTianzhihen ? R.string.local_game : R.string.tianzhihen_needs_32bit,
+                this::openTianzhihen);
         int dosStatus = DosGames.status(this);
         swordOneStatus = addGame(sword, R.string.sword_one, dosStatus,
                 () -> DosGames.open(this, R.string.sword_one));
@@ -135,6 +140,26 @@ public class LibraryActivity extends Activity {
             return true;
         }
         return super.dispatchKeyEvent(event);
+    }
+
+    private boolean supportsTianzhihen() {
+        if (Build.VERSION.SDK_INT >= 23) {
+            return !Process.is64Bit();
+        }
+        return Build.VERSION.SDK_INT < 21
+                || !getApplicationInfo().nativeLibraryDir.endsWith("/arm64");
+    }
+
+    private void openTianzhihen() {
+        if (supportsTianzhihen()) {
+            startActivity(new Intent(this, StartActivity.class));
+        } else {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.tianzhihen)
+                    .setMessage(R.string.tianzhihen_needs_32bit)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+        }
     }
 
     private LinearLayout addSeries(LinearLayout shelves, int label, int rightMargin) {

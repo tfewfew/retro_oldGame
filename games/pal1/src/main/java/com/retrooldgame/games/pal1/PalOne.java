@@ -104,8 +104,8 @@ public final class PalOne {
 
     private static boolean hasBundledRuntime() {
         if (Build.VERSION.SDK_INT >= 21) {
-            for (String abi : Build.SUPPORTED_32_BIT_ABIS) {
-                if ("armeabi-v7a".equals(abi)) {
+            for (String abi : Build.SUPPORTED_ABIS) {
+                if ("armeabi-v7a".equals(abi) || "arm64-v8a".equals(abi)) {
                     return true;
                 }
             }

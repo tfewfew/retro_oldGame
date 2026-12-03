@@ -10,7 +10,7 @@ Android 怀旧游戏菜单，应用包名为 `com.softstar.swd3e`。在菜单选
 | 轩辕剑壹、贰，金庸群侠传（1996 DOS 版） | `:games:dos` | 共用 [WhereQ-DOSBox 1.0.0.23](https://github.com/whereq/whereq-dosbox/releases/tag/v1.0.0.23)，包名 `com.whereq.dosbox`，从菜单导入各自的 DOS ZIP。 |
 | 轩辕剑叁 云和山的彼端、仙剑奇侠传二、新仙剑奇侠传（2001 重制版）、新绝代双骄一代、贰、叁、明月孤星、前传 | `:games:windows` | 共用 [Bannerlator 3.3.1 Standard](https://github.com/The412Banner/Bannerlator/releases/tag/3.3.1)，包名 `com.winlator.banner`，各自保存导出的快捷方式路径。 |
 | 手绢2000（Handkerchief） | `:games:windows` | 使用同一个 Bannerlator 安装，启动原版 Windows 游戏的 `HDKWIN.EXE`。 |
-| 仙剑奇侠传 | `:games:pal1` | 主 APK 内置 32 位 [SDLPAL 2.0](https://cloudsmith.io/~sdlpal/repos/sdlpal/packages/detail/raw/Android/v2026-11-14-g0ab1a41/)，点击后在 `:pal1` 进程加载。Android 5.0 以前的设备仍可调用已安装的 Android 版本。 |
+| 仙剑奇侠传 | `:games:pal1` | 主 APK 内置 ARMv7 和 ARM64 [SDLPAL 2.0](https://cloudsmith.io/~sdlpal/repos/sdlpal/packages/detail/raw/Android/v2026-11-14-g0ab1a41/)，点击后在 `:pal1` 进程加载当前 ABI 的引擎。Android 5.0 以前的设备仍可调用已安装的 Android 版本。 |
 | 仙剑奇侠传三 | `:games:pal3` | [Pal3.Unity 0.78](https://github.com/0x7c13/Pal3.Unity/releases/tag/v0.78)，Android ZIP 中的 `PAL3.apk` 包名为 `com.Jackil.PAL3`，使用原版 PC 数据。 |
 
 ### 数据放置
@@ -54,9 +54,9 @@ GT78-VN 上用同一个 Bannerlator 容器测试《新仙剑奇侠传》《新�
 
 ### 原生库与复用
 
-`:engines:legacy-sdl` 提供《天之痕》使用的 32 位 ARM SDL2 运行库。仙剑一在同一 APK 的独立进程中加载 SDL3 和 `libpal1.so`，后者来自 SDLPAL Android 发布包的 `armeabi-v7a/libmain.so`，文件名用于与其他引擎隔离。JNI 桥接代码对应 [SDLPAL 0ab1a41](https://github.com/sdlpal/sdlpal/tree/0ab1a41745318b486c7256c4a1af40655dd42aa2) 和 [SDL cfd3fe1](https://github.com/sdlpal/SDL/tree/cfd3fe1e3552e6aa0a497db0a1c3f3a09ad82d71)，许可证随 APK 打包。
+`:engines:legacy-sdl` 提供《天之痕》使用的 32 位 ARM SDL2 运行库。仙剑一在同一 APK 的独立进程中加载 SDL3 和 `libpal1.so`，后者来自 SDLPAL Android 发布包中对应 ABI 的 `libmain.so`，文件名用于与其他引擎隔离。JNI 桥接代码对应 [SDLPAL 0ab1a41](https://github.com/sdlpal/sdlpal/tree/0ab1a41745318b486c7256c4a1af40655dd42aa2) 和 [SDL cfd3fe1](https://github.com/sdlpal/SDL/tree/cfd3fe1e3552e6aa0a497db0a1c3f3a09ad82d71)，许可证随 APK 打包。
 
-WhereQ 使用 `libdosbox.so`，Pal3.Unity 使用 Unity IL2CPP，Bannerlator 使用 ARM64 Wine 运行环境。三个 DOS 游戏共用 WhereQ 安装，Windows 游戏共用同一个 Bannerlator 安装。这三个运行器当前仍各自安装。主 APK 的清单允许安装双 ABI 库，并保持普通 Activity 进程优先使用 32 位 ARM。当前成品仅包含 32 位 ARM 库，构建只允许本地游戏文件需要的两项存储权限。
+WhereQ 使用 `libdosbox.so`，Pal3.Unity 使用 Unity IL2CPP，Bannerlator 使用 ARM64 Wine 运行环境。三个 DOS 游戏共用 WhereQ 安装，Windows 游戏共用同一个 Bannerlator 安装。这三个运行器当前仍各自安装。主 APK 同时打包 32 位和 64 位 ARM 库。默认安装让包内 Activity 进程优先使用 32 位 ARM，以便启动《天之痕》。构建只允许本地游戏文件需要的两项存储权限。
 
 GT78-VN 的 Android 12 上，独立双 ABI 原型用应用自身 UID 从 64 位重启到 32 位进程，并加载了同一 APK 中的 32 位库。重启移除了原 Activity，Android 拦截了新进程自动打开界面的请求。另一项测试使用 32 位界面进程启动同 UID 的 64 位子进程。界面保持前台，子进程成功从同一 APK 加载 ARM64 库。该测试验证了原生库加载，Windows 运行器仍需接入图形、音频和输入。 [Android 12 进程启动实现](https://android.googlesource.com/platform/frameworks/base/+/android-12.0.0_r34/services/core/java/com/android/server/am/ActivityManagerService.java)
 
@@ -88,5 +88,13 @@ retro.signingAlias=swd3e-dev
 ```powershell
 .\gradlew.bat :app:installDebug
 ```
+
+验证 ARM64 时可改变主 APK 的 ABI 优先级。在 ARM64 设备上，此构建从选游界面启动 64 位仙剑一，《天之痕》卡片会提示需要 32 位进程。需要用 Android Studio 或 JDWP 附加时，再传入 `'-Pretro.debuggable=true'`。用默认安装命令覆盖即可恢复 32 位优先。
+
+```powershell
+.\gradlew.bat :app:installDebug '-Pretro.prefer32BitAbi=false'
+```
+
+GT78-VN 实测 ARM64 内置《仙剑一》可开始新故事、推进对话并返回选游界面。外置 ARM64 WhereQ-DOSBox 可启动《轩辕剑壹》《轩辕剑贰》《金庸群侠传》。外置 ARM64 Bannerlator 的七个已配置快捷方式均能启动各自的 Windows 进程。外置 ARM64 Pal3.Unity 能进入原版数据目录选择界面。掌机缺少《仙剑三》原版数据，以及《轩辕剑叁 云和山的彼端》和《仙剑二》的快捷方式和已配置游戏数据。
 
 从菜单进入《天之痕》前，将自己持有的 `main.56.com.softstar.swd3e.obb` 放在设备的 `Android/obb/com.softstar.swd3e/` 下。首次打开这款游戏或更换 OBB 后会在本地校验文件。已有的 `Download/SWD3E` 存档路径和游戏内的存档位置选项继续可用。

@@ -8,7 +8,7 @@
         android:label="@string/library_name"
         android:multiArch="true"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen"
-        android:use32bitAbi="true">
+        android:use32bitAbi="${prefer32BitAbi}">
         <activity
             android:name="com.retrooldgame.launcher.LibraryActivity"
             android:exported="true"
