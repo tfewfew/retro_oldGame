@@ -1,13 +1,19 @@
 import com.android.build.api.artifact.SingleArtifact
+import groovy.xml.XmlSlurper
 
 plugins {
     id 'com.android.application'
 }
 
-apply from: rootProject.file('gradle/legacy.gradle')
+def localSettings = new Properties()
+def localProperties = rootProject.file('local.properties')
+if (localProperties.isFile()) {
+    localProperties.withInputStream { localSettings.load(it) }
+}
+def customSigningStore = localSettings.getProperty('retro.signingStore')
 
 android {
-    namespace = 'com.softstar.swd3e'
+    namespace = 'com.retrooldgame.launcher'
     compileSdk = 36
     buildToolsVersion = '36.1.0'
 
@@ -19,27 +25,66 @@ android {
         versionName = '3.1.0'
     }
 
+    signingConfigs {
+        if (customSigningStore) {
+            debug {
+                storeFile = rootProject.file(customSigningStore)
+                def password = providers.environmentVariable('RETRO_SIGNING_STORE_PASSWORD').orElse('android').get()
+                storePassword = password
+                keyPassword = password
+                keyAlias = localSettings.getProperty('retro.signingAlias', 'androiddebugkey')
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            debuggable = false
+        }
+    }
+
+    lint {
+        // The original storage behavior is required for existing OBBs and saves.
+        disable 'ExpiredTargetSdkVersion'
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8
     }
 
-    sourceSets {
-        main {
-            manifest.srcFile '../apktool/AndroidManifest.xml'
-            res.srcDirs = ['../apktool/res']
-            assets.srcDirs = ['../apktool/assets']
-            jniLibs.srcDirs = ['../apktool/lib']
-        }
-    }
-
     androidResources {
-        additionalParameters += ['--stable-ids', legacyResourceIds.get().asFile.absolutePath]
+        additionalParameters += ['--stable-ids', file('resource-ids.txt').absolutePath]
     }
 }
 
 dependencies {
-    compileOnly files(legacyApiJar).builtBy(tasks.named('makeLegacyApi'))
+    implementation project(':games:tianzhihen')
+    implementation project(':games:pal1')
+    implementation project(':games:dos')
+    implementation project(':games:pal3')
+    implementation project(':games:windows')
+}
+
+abstract class VerifyOfflineManifest extends DefaultTask {
+    @InputFile
+    @PathSensitive(PathSensitivity.NONE)
+    abstract RegularFileProperty getMergedManifest()
+
+    @TaskAction
+    void verifyPermissions() {
+        def manifest = new XmlSlurper().parse(mergedManifest.get().asFile)
+                .declareNamespace(android: 'http://schemas.android.com/apk/res/android')
+        def permissions = manifest.children().findAll {
+            it.name() == 'uses-permission' || it.name().startsWith('uses-permission-sdk-')
+        }.collect { it.'@android:name'.text() }
+        def allowed = ['android.permission.READ_EXTERNAL_STORAGE',
+                       'android.permission.WRITE_EXTERNAL_STORAGE']
+        def unexpected = permissions - allowed
+        if (unexpected) {
+            throw new GradleException("Unexpected game APK permissions: " + unexpected.sort().join(', '))
+        }
+    }
 }
 
 androidComponents {
@@ -48,10 +93,11 @@ androidComponents {
     }
 
     onVariants(selector().withBuildType('debug')) { variant ->
-        def restore = tasks.named('restoreDebugApk')
-        def request = variant.artifacts.use(restore)
-                .wiredWithDirectories({ it.inputApks }, { it.outputApks })
-                .toTransformMany(SingleArtifact.APK.INSTANCE)
-        restore.configure { transformation = request }
+        def verify = tasks.register('verifyOfflineManifest', VerifyOfflineManifest) {
+            mergedManifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST.INSTANCE))
+        }
+        tasks.matching { it.name in ['assembleDebug', 'check'] }.configureEach {
+            dependsOn verify
+        }
     }
 }

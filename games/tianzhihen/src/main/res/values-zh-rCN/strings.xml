@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">轩辕剑参外传 天之痕</string>
+    <string name="text_option_title">选项</string>
+    <string name="text_option_saveInLocal">存档位置放在内部空间 (移除游戏时，此处的存档也会一起删除)</string>
+    <string name="text_option_saveInSDCard">存档位置放在SD卡空间</string>
+    <string name="text_option_saveInDownload">存档位置放在Download目录</string>
+    <string name="text_error">错误</string>
+    <string name="text_error_Unablewritedevice">无法写入这个装置.</string>
+    <string name="text_volume">音量</string>
+    <string name="text_max">最大</string>
+    <string name="text_off">关闭</string>
+    <string name="text_Quit">確定要離開遊戲嗎？</string>
+    <string name="text_Quit2">放弃目前的进度，確定要離開遊戲嗎？</string>
+    <string name="obb_missing">找不到游戏资料。请将完整的 main.56.com.softstar.swd3e.obb 放到 Android/obb/com.softstar.swd3e/。</string>
+    <string name="obb_verifying">正在校验游戏资料…</string>
+    <string name="obb_invalid">无法读取游戏资料，请检查本地 OBB 文件。</string>
+</resources>

@@ -1,0 +1,14 @@
+com.softstar.swd3e:drawable/background = 0x7f020000
+com.softstar.swd3e:drawable/ic_launcher = 0x7f02001b
+com.softstar.swd3e:string/app_name = 0x7f05006b
+com.softstar.swd3e:string/text_option_title = 0x7f05007d
+com.softstar.swd3e:string/text_option_saveInLocal = 0x7f05007e
+com.softstar.swd3e:string/text_option_saveInSDCard = 0x7f05007f
+com.softstar.swd3e:string/text_option_saveInDownload = 0x7f050080
+com.softstar.swd3e:string/text_error = 0x7f050081
+com.softstar.swd3e:string/text_error_Unablewritedevice = 0x7f050082
+com.softstar.swd3e:string/text_volume = 0x7f050083
+com.softstar.swd3e:string/text_max = 0x7f050084
+com.softstar.swd3e:string/text_off = 0x7f050085
+com.softstar.swd3e:string/text_Quit = 0x7f050086
+com.softstar.swd3e:string/text_Quit2 = 0x7f050087

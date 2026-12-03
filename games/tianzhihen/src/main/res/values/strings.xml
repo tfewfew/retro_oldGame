@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SWD3E</string>
+    <string name="text_option_title">Option</string>
+    <string name="text_option_saveInLocal">Save in local</string>
+    <string name="text_option_saveInSDCard">Save in SD card</string>
+    <string name="text_option_saveInDownload">Save in Download</string>
+    <string name="text_error">Error</string>
+    <string name="text_error_Unablewritedevice">Unable to write to the device.</string>
+    <string name="text_volume">Volume</string>
+    <string name="text_max">Max</string>
+    <string name="text_off">Off</string>
+    <string name="text_Quit">You sure you want to leave the game?</string>
+    <string name="text_Quit2">Abandon the current save, leave the game?</string>
+    <string name="obb_missing">Game data could not be found. Place the complete main.56.com.softstar.swd3e.obb file in Android/obb/com.softstar.swd3e/.</string>
+    <string name="obb_verifying">Checking game data…</string>
+    <string name="obb_invalid">The game data could not be read. Check the local OBB file.</string>
+</resources>

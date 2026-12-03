@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="runtime_cannot_open">无法启动这个版本，请检查运行器是否已安装且可启动。</string>
+</resources>

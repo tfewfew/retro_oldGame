@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="windows_ready">已配置 · 长按或按 X 键更换</string>
+    <string name="windows_shortcut_needed">需指定本地快捷方式</string>
+    <string name="windows_runtime_needed">需安装 Bannerlator</string>
+    <string name="windows_runtime_install">轩辕剑叁和仙剑奇侠传二可共用 Bannerlator。安装 Standard 版运行器后，用原版 Windows 游戏创建并导出快捷方式。</string>
+    <string name="windows_config_help">在 Bannerlator 中导出游戏快捷方式，填入共享存储里的 .desktop 文件路径。</string>
+    <string name="windows_shortcut_hint">快捷方式的完整路径</string>
+    <string name="windows_open_runtime">打开运行器</string>
+    <string name="windows_launch_shortcut">启动游戏</string>
+    <string name="windows_invalid_shortcut">请输入已存在、可读取的 .desktop 文件路径。</string>
+</resources>

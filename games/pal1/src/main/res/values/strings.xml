@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pal1_name">仙剑奇侠传</string>
+    <string name="pal1_community">SDLPAL 社区版</string>
+    <string name="pal1_dos">Google Play · DOS 版</string>
+    <string name="pal1_98">Google Play · 98 柔情篇</string>
+    <string name="pal1_ready">已安装 Android 版</string>
+    <string name="pal1_runtime_needed">需安装仙剑一运行器</string>
+    <string name="pal1_select_installed">选择已安装的版本</string>
+    <string name="pal1_runtime_install">请先安装 SDLPAL、DOS 版或 98 柔情篇。</string>
+</resources>

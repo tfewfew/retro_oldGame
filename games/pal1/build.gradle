@@ -1,0 +1,19 @@
+plugins {
+    id 'com.android.library'
+}
+
+android {
+    namespace = 'com.retrooldgame.games.pal1'
+    compileSdk = 36
+    defaultConfig {
+        minSdk = 13
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    implementation project(':engines:android-runtimes')
+}

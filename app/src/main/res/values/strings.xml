@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_name">怀旧游戏库</string>
+    <string name="sword_series">轩辕剑</string>
+    <string name="paladin_series">仙剑奇侠传</string>
+    <string name="sword_one">轩辕剑壹</string>
+    <string name="sword_two">轩辕剑贰</string>
+    <string name="sword_three">轩辕剑叁 云和山的彼端</string>
+    <string name="tianzhihen">轩辕剑叁外传 天之痕</string>
+    <string name="pal_one">仙剑奇侠传</string>
+    <string name="pal_two">仙剑奇侠传二</string>
+    <string name="pal_three">仙剑奇侠传三</string>
+    <string name="local_game">本地 OBB</string>
+</resources>

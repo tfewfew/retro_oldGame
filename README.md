@@ -1,17 +1,39 @@
 # retro_oldGame
 
-《轩辕剑叁外传 天之痕》Android 3.1.0 的维护工程，包名为 `com.softstar.swd3e`，原 APK 的版本号为 116。
+Android 怀旧游戏菜单，应用包名为 `com.softstar.swd3e`。在菜单选择游戏后再启动对应的运行器。菜单只打开本地游戏和已安装的运行器，获取地址见下表。维护和发布约定见 [AGENTS.md](AGENTS.md)。
 
-## 工程内容
+## 游戏与模块
 
-- `app/src/main/java/com/softstar/swd3e` 是参与 Gradle 构建的应用 Java 源码。掌机输入和 SDL 桥接可从 `SDLSurface.java` 和 `SDLJoystickHandler_API12.java` 开始。
-- `decompiled/java` 是 APK 中 DEX 的完整 JADX 导出。旧第三方库的 Java 用于阅读和比对，运行时由 `apktool/smali` 中的发行字节码重建。
-- `apktool` 保存完整的解包副本，包括 Smali、清单、资源、原始包内附带的文件，以及 32 位 ARM 原生库。原生游戏引擎由 `libSWD3E.so` 提供。
-- Gradle 先编译应用 Java，再用编译结果替换重建 DEX 中对应的类。最终 APK 沿用基线的资源编号和原生库，并完成对齐与签名。
+| 游戏 | Gradle 模块 | 已拆检的运行器和数据 |
+| --- | --- | --- |
+| 轩辕剑叁外传 天之痕 | `:games:tianzhihen` | 现有 Android 版在独立进程中打开本地 OBB。 |
+| 轩辕剑壹、贰 | `:games:dos` | [WhereQ-DOSBox 1.0.0.23](https://github.com/whereq/whereq-dosbox/releases/tag/v1.0.0.23)，包名 `com.whereq.dosbox`。两作共用一个运行器，从菜单导入各自的 DOS ZIP。 |
+| 轩辕剑叁 云和山的彼端、仙剑奇侠传二 | `:games:windows` | [Bannerlator 3.3.1 Standard](https://github.com/The412Banner/Bannerlator/releases/tag/3.3.1)，包名 `com.winlator.banner`。两作共用一个 Windows 运行器，各自保存导出的快捷方式路径。 |
+| 仙剑奇侠传 | `:games:pal1` | [SDLPAL 2.0](https://cloudsmith.io/~sdlpal/repos/sdlpal/packages/detail/raw/Android/v2026-11-14-g0ab1a41/)，包名 `com.sdlpal.sdlpal`，使用原版游戏数据。菜单也能启动已安装的 [Google Play DOS 版](https://play.google.com/store/apps/details?id=com.softstar.sdlpal) 或 [98 柔情篇](https://play.google.com/store/apps/details?id=com.softstar.sdlpal98)。 |
+| 仙剑奇侠传三 | `:games:pal3` | [Pal3.Unity 0.78](https://github.com/0x7c13/Pal3.Unity/releases/tag/v0.78)，Android ZIP 中的 `PAL3.apk` 包名为 `com.Jackil.PAL3`，使用原版 PC 数据。 |
+
+### 数据放置
+
+- **轩辕剑壹、贰**。按 WhereQ 的格式准备各自的 ZIP，把游戏文件和入口 `PLAY.BAT` 放入 ZIP 根目录。在菜单选游戏并点“导入 ZIP”，然后在 WhereQ 里点 Play。此后可用“打开 DOSBox”进入已导入的游戏列表。 [WhereQ 游戏包示例](https://github.com/whereq/whereq-dosbox/tree/v1.0.0.23/examples/game-bundle)
+- **轩辕剑叁、仙剑二**。在 Bannerlator Standard 安装或配置已有的 Windows 版，分别创建并导出快捷方式。把导出的 `.desktop` 放在共享存储，首次从对应游戏菜单启动时填入完整路径。以后直接启动，可长按游戏卡片或用手柄 X 键更换路径。 [Bannerlator 前端接入](https://github.com/The412Banner/Bannerlator/blob/3.3.1/marcescence-frontends.md)
+- **仙剑一**。从菜单打开 SDLPAL 后，在运行器中选择原版游戏数据目录。 [SDLPAL 入门说明](https://github.com/sdlpal/sdlpal/wiki/Getting-Started_CHS)
+- **仙剑三**。安装 Android ZIP 中的 `PAL3.apk` 后，把原版目录命名为 `PAL3`，放进运行器的 `Android/data/com.Jackil.PAL3/files/`。 [Pal3.Unity 游戏数据说明](https://github.com/0x7c13/Pal3.Unity/tree/v0.78#%E5%A6%82%E4%BD%95%E5%9C%A8%E7%BB%88%E7%AB%AF%E8%AE%BE%E5%A4%87%E4%B8%8A%E8%BF%90%E8%A1%8C%E6%B8%B8%E6%88%8F)
+
+### 原生库与复用
+
+`:engines:legacy-sdl` 提供《天之痕》使用的 32 位 ARM SDL2 运行库。SDLPAL 使用 SDL3，WhereQ 使用 `libdosbox.so`，Pal3.Unity 使用 Unity IL2CPP，Bannerlator 使用 ARM64 Wine 运行环境。比对的社区 APK 中未发现与《天之痕》相同的引擎；两个 DOS 游戏共用 WhereQ 安装，两个 Windows 游戏共用 Bannerlator 安装。社区运行器保留各自的 Android 进程、ABI、存档目录和数据。菜单 APK 保持原有 ARM ABI。外置运行器使用各自发布的 APK，其权限由各自清单决定。菜单构建会检查自身清单只使用本地游戏文件所需的两项存储权限。
+
+可按 ABI、文件名和 SHA-256 比较 APK 原生库。
+
+```powershell
+py -3 tools/compare_apk_engines.py C:\path\to\game.apk
+```
+
+同名库的字节可能不同。例如 SDLPAL 和 Pal3.Unity 的 `libmain.so`，以及 Winlator 和 Bannerlator 的 `libwinlator.so` 都不能互换。Winlator 11.2 的显示 Activity 未对外公开，因此 Windows 模块使用已验证支持 `shortcut_path` 的 Bannerlator Standard。
 
 ## 构建和安装
 
-用 Android Studio 打开仓库根目录，Gradle JDK 选用 JDK 21。SDK 需要 Android API 36 和 Build Tools 36.1.0。首次构建会获取并校验 Apktool、dex2jar 和 dexlib2。
+用 Android Studio 打开仓库根目录，Gradle JDK 选用 JDK 21。SDK 需要 Android API 36 和 Build Tools 36.1.0。
 
 ```powershell
 .\gradlew.bat :app:assembleDebug
@@ -24,8 +46,10 @@ retro.signingStore=C:/path/to/swd3e-dev-signing.p12
 retro.signingAlias=swd3e-dev
 ```
 
-用 Android Studio 的 Run 或以下命令安装。运行还需要设备存储中的 `Android/obb/com.softstar.swd3e/main.56.com.softstar.swd3e.obb`。使用各自已经持有的 OBB，Git 会排除它和本地签名文件。
+用 Android Studio 的 Run 或以下命令安装。
 
 ```powershell
 .\gradlew.bat :app:installDebug
 ```
+
+从菜单进入《天之痕》前，将自己持有的 `main.56.com.softstar.swd3e.obb` 放在设备的 `Android/obb/com.softstar.swd3e/` 下。首次打开这款游戏或更换 OBB 后会在本地校验文件。已有的 `Download/SWD3E` 存档路径和游戏内的存档位置选项继续可用。
