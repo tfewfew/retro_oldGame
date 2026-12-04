@@ -13,6 +13,11 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import java.io.IOException;
+import java.io.InterruptedIOException;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.concurrent.CountDownLatch;
 import org.json.JSONException;
 
 public final class LibraryImportActivity extends Activity {
@@ -89,7 +94,8 @@ public final class LibraryImportActivity extends Activity {
             @Override
             protected GameLibrary.ImportResult doInBackground(Void... ignored) {
                 try {
-                    return library.importZip(uri, percent -> publishProgress(percent));
+                    return library.importZip(uri, LibraryImportActivity.this::confirmOverwrite,
+                            percent -> publishProgress(percent));
                 } catch (GameLibrary.ImportException error) {
                     errorMessage = getString(error.message, error.arguments);
                 } catch (IOException | JSONException | SecurityException | ArithmeticException error) {
@@ -110,11 +116,55 @@ public final class LibraryImportActivity extends Activity {
                 task = null;
                 if (!isFinishing() && !isDestroyed()) {
                     showResult(result == null ? errorMessage
-                            : getString(R.string.library_import_complete, result.imported, result.skipped), result != null);
+                            : getString(R.string.library_import_complete,
+                                    result.imported, result.overwritten, result.skipped), result != null);
                 }
             }
         };
         task.execute();
+    }
+
+    private Set<String> confirmOverwrite(List<String> games) throws InterruptedIOException {
+        Set<String> approved = new HashSet<>();
+        CountDownLatch answered = new CountDownLatch(1);
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) {
+                answered.countDown();
+                return;
+            }
+            CharSequence[] titles = new CharSequence[games.size()];
+            for (int i = 0; i < games.size(); i++) {
+                titles[i] = getString(GameControls.get(games.get(i)).title);
+            }
+            AlertDialog.Builder dialog = new AlertDialog.Builder(this)
+                    .setTitle(R.string.library_overwrite_title)
+                    .setNegativeButton(R.string.library_overwrite_skip, (ignored, which) -> approved.clear())
+                    .setOnCancelListener(ignored -> approved.clear());
+            if (games.size() == 1) {
+                dialog.setMessage(getString(R.string.library_overwrite_game, titles[0]))
+                        .setPositiveButton(R.string.library_overwrite, (ignored, which) -> approved.add(games.get(0)));
+            } else {
+                dialog.setTitle(R.string.library_overwrite_choose)
+                        .setMultiChoiceItems(titles, null, (ignored, index, checked) -> {
+                            String game = games.get(index);
+                            if (checked) {
+                                approved.add(game);
+                            } else {
+                                approved.remove(game);
+                            }
+                        }).setPositiveButton(R.string.library_overwrite_selected, null);
+            }
+            AlertDialog prompt = dialog.create();
+            prompt.setOnDismissListener(ignored -> answered.countDown());
+            prompt.show();
+        });
+        try {
+            answered.await();
+        } catch (InterruptedException error) {
+            Thread.currentThread().interrupt();
+            throw new InterruptedIOException("Game library import cancelled");
+        }
+        return approved;
     }
 
     private void showResult(String message, boolean success) {

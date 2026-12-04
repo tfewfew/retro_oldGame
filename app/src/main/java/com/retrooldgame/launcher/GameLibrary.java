@@ -24,6 +24,7 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -44,6 +45,7 @@ final class GameLibrary {
     private static final String GAMES = "games";
     private static final String INITIALIZED = ".initialized";
     private static final String STAGING = ".import";
+    private static final String REPLACED = "replaced";
     private static final int MAX_MANIFEST_SIZE = 64 * 1024;
     private static final Object IMPORT_LOCK = new Object();
 
@@ -88,21 +90,29 @@ final class GameLibrary {
 
     private boolean hasData(File directory, File staging, String game) {
         JSONArray files = required(game);
+        if (files == null) {
+            return false;
+        }
         for (int i = 0; i < files.length(); i++) {
             String name = files.optString(i);
             File file = new File(staging, name);
             if (!file.isFile()) {
                 file = new File(directory, name);
             }
-            if (!file.isFile() || !file.canRead() || file.length() == 0
-                    || (game.equals("tianzhihen") && !StartActivity.isGameObb(file))) {
+            if (!usableGameFile(game, file)) {
                 return false;
             }
         }
         return true;
     }
 
-    ImportResult importZip(Uri uri, IntConsumer progress) throws IOException, JSONException {
+    private static boolean usableGameFile(String game, File file) {
+        return file.isFile() && file.canRead() && file.length() > 0
+                && (!game.equals("tianzhihen") || StartActivity.isGameObb(file));
+    }
+
+    ImportResult importZip(Uri uri, OverwriteConfirmation confirmation, IntConsumer progress)
+            throws IOException, JSONException {
         synchronized (IMPORT_LOCK) {
             if (root == null) {
                 throw new ImportException(R.string.library_storage_unavailable);
@@ -110,21 +120,22 @@ final class GameLibrary {
             Path games = Files.createDirectories(new File(root, GAMES).toPath());
             Path initialized = new File(root, INITIALIZED).toPath();
             Path stage = new File(root, STAGING).toPath();
-            deleteStaging(stage);
+            finishStaging(stage, games);
             Files.createDirectory(stage);
             try {
-                ImportResult result = readZip(uri, games, stage, progress);
-                if (!Files.exists(initialized)) {
+                ImportResult result = readZip(uri, games, stage, confirmation, progress);
+                if ((result.imported > 0 || result.overwritten > 0) && !Files.exists(initialized)) {
                     Files.createFile(initialized);
                 }
                 return result;
             } finally {
-                deleteStaging(stage);
+                finishStaging(stage, games);
             }
         }
     }
 
-    private ImportResult readZip(Uri uri, Path games, Path stage, IntConsumer progress)
+    private ImportResult readZip(Uri uri, Path games, Path stage, OverwriteConfirmation confirmation,
+                                 IntConsumer progress)
             throws IOException, JSONException {
         ParcelFileDescriptor descriptor = context.getContentResolver().openFileDescriptor(uri, "r");
         if (descriptor == null) {
@@ -147,21 +158,53 @@ final class GameLibrary {
                     }
                 }
                 try (ZipFile zip = new ZipFile(cached.toFile())) {
-                    return importEntries(zip, games, stage, progress);
+                    return importEntries(zip, games, stage, confirmation, progress);
                 }
             }
             try (ZipFile zip = new ZipFile(input.getChannel(), "UTF-8")) {
-                return importEntries(zip, games, stage, progress);
+                return importEntries(zip, games, stage, confirmation, progress);
             }
         }
     }
 
-    private ImportResult importEntries(ZipFile zip, Path games, Path stage, IntConsumer progress)
+    private ImportResult importEntries(ZipFile zip, Path games, Path stage,
+                                       OverwriteConfirmation confirmation, IntConsumer progress)
             throws IOException, JSONException {
-        Map<String, Pack> packs = index(zip, games);
+        Map<String, Pack> packs = index(zip);
+        List<String> conflicts = new ArrayList<>();
+        for (String game : packs.keySet()) {
+            if (required(game) != null && hasData(games.resolve(game).toFile(), game)) {
+                conflicts.add(game);
+            }
+        }
+        Set<String> approved = conflicts.isEmpty()
+                ? Collections.emptySet() : confirmation.confirm(conflicts);
+        Set<String> installed = new HashSet<>(conflicts);
+        checkInterrupted();
+
         long bytes = 0;
-        for (Pack pack : packs.values()) {
-            bytes = Math.addExact(bytes, pack.missingBytes);
+        for (Map.Entry<String, Pack> item : packs.entrySet()) {
+            String game = item.getKey();
+            JSONArray required = required(game);
+            boolean overwrite = approved.contains(game);
+            if (required == null || (installed.contains(game) && !overwrite)) {
+                continue;
+            }
+            Pack pack = item.getValue();
+            for (ZipArchiveEntry entry : pack.entries) {
+                if (needsExtraction(entry, games, game, required, overwrite)) {
+                    pack.selected.add(entry);
+                    if (!entry.isDirectory()) {
+                        if (!zip.canReadEntryData(entry)) {
+                            throw new IOException("Unsupported ZIP entry: " + entry.getName());
+                        }
+                        bytes = Math.addExact(bytes, entry.getSize());
+                    }
+                }
+            }
+            if (pack.selected.isEmpty() && !installed.contains(game)) {
+                throw new ImportException(R.string.library_archive_missing_files, game);
+            }
         }
         if (bytes > root.getUsableSpace()) {
             throw new ImportException(R.string.library_no_space);
@@ -170,15 +213,14 @@ final class GameLibrary {
         Path stagedGames = Files.createDirectory(stage.resolve(GAMES));
         long completed = 0;
         int lastPercent = -1;
-        int imported = 0;
         byte[] buffer = new byte[128 * 1024];
         for (Map.Entry<String, Pack> item : packs.entrySet()) {
             String game = item.getKey();
             Pack pack = item.getValue();
-            if (pack.missing.isEmpty()) {
+            if (pack.selected.isEmpty()) {
                 continue;
             }
-            for (ZipArchiveEntry entry : pack.missing) {
+            for (ZipArchiveEntry entry : pack.selected) {
                 Path target = stagedGames.resolve(entry.getName().substring(GAMES.length() + 1));
                 if (entry.isDirectory()) {
                     Files.createDirectories(target);
@@ -214,20 +256,49 @@ final class GameLibrary {
             if (!hasData(games.resolve(game).toFile(), source.toFile(), game)) {
                 throw new ImportException(R.string.library_archive_missing_files, game);
             }
-            imported++;
         }
 
         checkInterrupted();
+        int imported = 0;
+        int overwritten = 0;
         for (Map.Entry<String, Pack> item : packs.entrySet()) {
-            if (!item.getValue().missing.isEmpty()) {
+            if (!item.getValue().selected.isEmpty()) {
                 String game = item.getKey();
-                installGame(stagedGames.resolve(game), games.resolve(game));
+                if (installGame(stagedGames.resolve(game), games.resolve(game), stage.resolve(REPLACED).resolve(game))) {
+                    overwritten++;
+                } else {
+                    imported++;
+                }
             }
         }
-        return new ImportResult(imported, packs.size() - imported);
+        return new ImportResult(imported, overwritten, packs.size() - imported - overwritten);
     }
 
-    private Map<String, Pack> index(ZipFile zip, Path games) throws IOException, JSONException {
+    private static boolean needsExtraction(ZipArchiveEntry entry, Path games, String game,
+                                           JSONArray required, boolean overwrite) throws IOException {
+        String relative = entry.getName().substring(GAMES.length() + game.length() + 2);
+        Path target = games.resolve(game).resolve(relative);
+        if (entry.isDirectory() && Files.isDirectory(target, LinkOption.NOFOLLOW_LINKS)) {
+            return false;
+        }
+        if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+            return true;
+        }
+        if (entry.isDirectory() || !Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IOException("The game file path is occupied: " + entry.getName());
+        }
+        if (overwrite) {
+            return true;
+        }
+        for (int i = 0; i < required.length(); i++) {
+            if (relative.equals(required.optString(i))) {
+                return !usableGameFile(game, target.toFile());
+            }
+        }
+        return false;
+    }
+
+    private Map<String, Pack> index(ZipFile zip) throws IOException, JSONException {
         ZipArchiveEntry header = zip.getEntry(MANIFEST);
         if (header == null || header.isUnixSymlink() || header.getSize() > MAX_MANIFEST_SIZE
                 || !zip.canReadEntryData(header)) {
@@ -249,8 +320,8 @@ final class GameLibrary {
         Map<String, Pack> packs = new LinkedHashMap<>();
         for (Iterator<String> iterator = declared.keys(); iterator.hasNext(); ) {
             String game = iterator.next();
-            if (required(game) == null) {
-                throw new ImportException(R.string.library_unknown_game, game);
+            if (!game.matches("[A-Za-z0-9][A-Za-z0-9_-]{0,63}")) {
+                throw new IOException("Invalid game identifier: " + game);
             }
             JSONObject counts = declared.getJSONObject(game);
             Pack pack = new Pack(counts.getInt("files"), counts.getLong("bytes"));
@@ -286,42 +357,20 @@ final class GameLibrary {
                 continue;
             }
             Pack pack = packs.get(parts[1]);
-            Path installed = games.resolve(path.substring(GAMES.length() + 1));
-            if (entry.isDirectory()) {
-                if (!Files.isDirectory(installed, LinkOption.NOFOLLOW_LINKS)) {
-                    pack.missing.add(entry);
+            if (!entry.isDirectory()) {
+                if (parts.length < 3 || entry.getSize() < 0) {
+                    throw new IOException("Unsupported ZIP entry: " + name);
                 }
-                continue;
+                pack.indexedCount++;
+                pack.indexedBytes = Math.addExact(pack.indexedBytes, entry.getSize());
             }
-            if (parts.length < 3 || entry.getSize() < 0 || !zip.canReadEntryData(entry)) {
-                throw new IOException("Unsupported ZIP entry: " + name);
-            }
-            pack.indexedCount++;
-            pack.indexedBytes = Math.addExact(pack.indexedBytes, entry.getSize());
-            if (!Files.isRegularFile(installed, LinkOption.NOFOLLOW_LINKS)) {
-                if (Files.exists(installed, LinkOption.NOFOLLOW_LINKS)) {
-                    throw new IOException("The game file path is occupied: " + name);
-                }
-                pack.missing.add(entry);
-                pack.missingBytes = Math.addExact(pack.missingBytes, entry.getSize());
-            }
+            pack.entries.add(entry);
         }
 
         for (Map.Entry<String, Pack> item : packs.entrySet()) {
-            String game = item.getKey();
             Pack pack = item.getValue();
             if (pack.indexedCount != pack.count || pack.indexedBytes != pack.bytes) {
-                throw new ImportException(R.string.library_archive_missing_files, game);
-            }
-            if (pack.missing.isEmpty() && !hasData(games.resolve(game).toFile(), game)) {
-                throw new ImportException(R.string.library_archive_missing_files, game);
-            }
-            JSONArray required = required(game);
-            for (int i = 0; i < required.length(); i++) {
-                ZipArchiveEntry file = zip.getEntry(GAMES + "/" + game + "/" + required.optString(i));
-                if (file == null || file.getSize() <= 0) {
-                    throw new ImportException(R.string.library_archive_missing_files, game);
-                }
+                throw new ImportException(R.string.library_archive_missing_files, item.getKey());
             }
         }
         return packs;
@@ -339,12 +388,11 @@ final class GameLibrary {
         return new JSONObject(new String(output.toByteArray(), StandardCharsets.UTF_8));
     }
 
-    private static void installGame(Path source, Path destination) throws IOException {
+    private static boolean installGame(Path source, Path destination, Path backup) throws IOException {
         if (!Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) {
             Files.move(source, destination, StandardCopyOption.ATOMIC_MOVE);
-            return;
+            return false;
         }
-        // Repair missing files without replacing existing data or saves.
         Files.walkFileTree(source, new SimpleFileVisitor<Path>() {
             @Override
             public FileVisitResult preVisitDirectory(Path folder, BasicFileAttributes attrs) throws IOException {
@@ -357,13 +405,42 @@ final class GameLibrary {
 
             @Override
             public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
-                Path target = destination.resolve(source.relativize(file));
-                if (!Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
-                    Files.move(file, target);
+                Path relative = source.relativize(file);
+                Path target = destination.resolve(relative);
+                if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)) {
+                    if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS)) {
+                        throw new IOException("The game file path is occupied: " + target);
+                    }
+                    Path saved = backup.resolve(relative);
+                    Files.createDirectories(saved.getParent());
+                    Files.move(target, saved, StandardCopyOption.ATOMIC_MOVE);
                 }
+                Files.move(file, target, StandardCopyOption.ATOMIC_MOVE);
                 return FileVisitResult.CONTINUE;
             }
         });
+        return Files.isDirectory(backup);
+    }
+
+    private void finishStaging(Path stage, Path games) throws IOException {
+        Path replaced = stage.resolve(REPLACED);
+        if (Files.isDirectory(replaced, LinkOption.NOFOLLOW_LINKS)) {
+            // If a replacement was interrupted between the two moves, put its original back.
+            Files.walkFileTree(replaced, new SimpleFileVisitor<Path>() {
+                @Override
+                public FileVisitResult visitFile(Path file, BasicFileAttributes attrs) throws IOException {
+                    Path target = games.resolve(replaced.relativize(file));
+                    if (Files.notExists(target, LinkOption.NOFOLLOW_LINKS)) {
+                        Files.move(file, target, StandardCopyOption.ATOMIC_MOVE);
+                    }
+                    return FileVisitResult.CONTINUE;
+                }
+            });
+            Path history = Files.createDirectories(root.toPath().resolve("backups"));
+            Path backup = Files.createTempDirectory(history, "import-");
+            Files.move(replaced, backup.resolve(GAMES), StandardCopyOption.ATOMIC_MOVE);
+        }
+        deleteStaging(stage);
     }
 
     private static void deleteStaging(Path stage) throws IOException {
@@ -397,10 +474,10 @@ final class GameLibrary {
     private static final class Pack {
         final int count;
         final long bytes;
-        final List<ZipArchiveEntry> missing = new ArrayList<>();
+        final List<ZipArchiveEntry> entries = new ArrayList<>();
+        final List<ZipArchiveEntry> selected = new ArrayList<>();
         int indexedCount;
         long indexedBytes;
-        long missingBytes;
 
         Pack(int count, long bytes) {
             this.count = count;
@@ -408,12 +485,18 @@ final class GameLibrary {
         }
     }
 
+    interface OverwriteConfirmation {
+        Set<String> confirm(List<String> games) throws InterruptedIOException;
+    }
+
     static final class ImportResult {
         final int imported;
+        final int overwritten;
         final int skipped;
 
-        ImportResult(int imported, int skipped) {
+        ImportResult(int imported, int overwritten, int skipped) {
             this.imported = imported;
+            this.overwritten = overwritten;
             this.skipped = skipped;
         }
     }

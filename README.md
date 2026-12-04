@@ -8,9 +8,11 @@ Android ARM64 怀旧游戏库。只安装一个 `com.softstar.swd3e` APK，从�
 
 ## 导入游戏库
 
+本机的游戏库压缩包放在 `libraries/`。
+
 首次打开 APK 时，点「选择 ZIP」，从 Android 文件选择器打开游戏库 ZIP。导入后直接点游戏卡片启动。缺少文件的游戏卡片会显示「无游戏文件」。
 
-可以通过「设置 → 导入游戏库」再选一个 ZIP。完整包和只含部分游戏的增量包都可导入。应用按 ZIP 索引跳过已经存在的文件，只解压缺少的文件。文件解压到应用的 `Android/data/com.softstar.swd3e/files/game-library/v1/games/`，每款游戏使用自己的子目录。
+可以通过「设置 → 导入游戏库」再选一个 ZIP。完整包和只含部分游戏的增量包都可导入。APK 支持但缺少数据的游戏会补齐文件，APK 暂不支持的游戏会跳过。已有可用数据的游戏会询问是否覆盖，可逐项选择。确认后用 ZIP 替换本机同名文件，原文件备份到同一游戏库版本的 `backups/`，仅本机有的文件继续保留。文件解压到应用的 `Android/data/com.softstar.swd3e/files/game-library/v1/games/`，每款游戏使用自己的子目录。
 
 | 游戏 | APK 内的运行器 | ZIP 内数据 |
 | --- | --- | --- |

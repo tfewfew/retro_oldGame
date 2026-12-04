@@ -28,13 +28,18 @@
     <string name="library_cancel_import">取消本次导入？</string>
     <string name="library_picker_unavailable">设备上没有可用的文件选择器。</string>
     <string name="library_storage_unavailable">游戏库的存储目录不可用。</string>
-    <string name="library_no_space">存储空间不足，无法解压本次新增文件。</string>
+    <string name="library_no_space">存储空间不足，无法解压本次选中的游戏文件。</string>
     <string name="library_manifest_missing">这个 ZIP 缺少有效的游戏库清单。</string>
     <string name="library_incompatible">这个 ZIP 的游戏库版本与当前 APK 不兼容。</string>
-    <string name="library_unknown_game">当前 APK 不支持清单里的游戏 %1$s。</string>
     <string name="library_archive_missing_files">ZIP 中的 %1$s 缺少可用的游戏文件。</string>
     <string name="library_import_failed">无法导入。请检查 ZIP 是否完整，以及剩余存储空间。</string>
-    <string name="library_import_complete">已导入 %1$d 项，跳过 %2$d 项已安装的游戏。</string>
+    <string name="library_import_complete">已新增或补齐 %1$d 项，覆盖 %2$d 项，跳过 %3$d 项。</string>
+    <string name="library_overwrite_title">覆盖已安装的游戏？</string>
+    <string name="library_overwrite_game">「%1$s」已有可用文件。是否用 ZIP 覆盖本机同名文件？原文件会备份。</string>
+    <string name="library_overwrite_choose">选择要覆盖的游戏</string>
+    <string name="library_overwrite">覆盖</string>
+    <string name="library_overwrite_selected">覆盖所选</string>
+    <string name="library_overwrite_skip">跳过</string>
     <string name="library_game_missing">无游戏文件</string>
     <string name="library_game_missing_help">当前游戏库中没有此游戏的可用文件。可在设置中导入包含此游戏的 ZIP。</string>
 </resources>
