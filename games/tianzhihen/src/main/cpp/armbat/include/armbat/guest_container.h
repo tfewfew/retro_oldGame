@@ -12,6 +12,7 @@ class A32Machine;
 class StaticLoader;
 class GuestArena;
 class GuestHeap;
+class GuestMemory;
 class HleRegistry;
 class DynamicLoader;
 
@@ -42,6 +43,7 @@ public:
     A32Machine& Machine();
     GuestArena& Arena();
     GuestHeap& Heap();
+    GuestMemory& Memory();
     GuestHeap& SurfacePixels();
     HleRegistry& Imports();
     DynamicLoader& Modules();

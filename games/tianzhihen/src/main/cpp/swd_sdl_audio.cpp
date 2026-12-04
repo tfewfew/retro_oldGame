@@ -1,206 +1,191 @@
 #include "swd_sdl_abi.h"
 
-#include <memory>
+#include "rc_runtime.h"
+#include "swd_files.h"
+#include "swd_media.h"
 
-namespace swd::sdl {
 namespace {
-struct AudioSpec32 {
-    int freq;
-    SDL_AudioFormat format;
-    Uint8 channels, silence;
-    Uint16 samples, padding;
-    Uint32 size;
-    Address callback, userdata;
-};
-static_assert(sizeof(AudioSpec32) == 24 && offsetof(AudioSpec32, callback) == 16);
+using swd::Address;
+constexpr Address kMusicManager = 0x1137bc;
+thread_local bool suppress_music_finished;
+Mix_Chunk* menu_sounds[2];
 
-struct AudioCvt32 {
-    int needed;
-    SDL_AudioFormat src_format, dst_format;
-    double rate_incr;
-    Address buf;
-    int len, len_cvt, len_mult;
-    double len_ratio;
-    Address filters[10];
-    int filter_index;
-};
-static_assert(sizeof(AudioCvt32) == 88 && offsetof(AudioCvt32, filters) == 40);
-
-struct AudioCallback {
-    Address entry, userdata;
-    Allocation stream;
+struct Playlist {
+    SwdMusicEntry entries[2];
 };
 
-std::unique_ptr<AudioCallback> callback_state;
-
-void RunAudioCallback(void* opaque, Uint8* output, int size) {
-    auto& callback = *static_cast<AudioCallback*>(opaque);
-    if (size > 0 && callback.stream.Resize(size)) {
-        auto* data = Mapped(callback.stream.Get(), size, true);
-        std::memcpy(data, output, size);
-        InvokeCallback(callback.entry, {callback.userdata, callback.stream.Get(), Address(size)});
-        std::memcpy(output, data, size);
-    }
-}
-
-AudioSpec32 View(const SDL_AudioSpec& spec, Address callback = 0, Address userdata = 0) {
-    return {spec.freq, spec.format, spec.channels, spec.silence, spec.samples,
-            spec.padding, spec.size, callback, userdata};
-}
-
-void OpenAudio(HleCall& call) {
-    const Address desired = call.Arg(0), obtained = call.Arg(1);
-    AudioSpec32 input{};
-    if (!Read(desired, input) || !Mapped(desired, sizeof(input), true) ||
-        (obtained && !Mapped(obtained, sizeof(input), true))) {
-        call.Return(-1);
-        return;
-    }
-    SDL_AudioSpec spec{};
-    spec.freq = input.freq;
-    spec.format = input.format;
-    spec.channels = input.channels;
-    spec.samples = input.samples;
-    std::unique_ptr<AudioCallback> state;
-    if (input.callback) {
-        state = std::make_unique<AudioCallback>();
-        state->entry = input.callback;
-        state->userdata = input.userdata;
-        spec.callback = RunAudioCallback;
-        spec.userdata = state.get();
-    }
-    SDL_AudioSpec actual{};
-    const auto status = SDL_OpenAudio(&spec, obtained ? &actual : nullptr);
-    if (status == 0) {
-        callback_state = std::move(state);
-        Write(desired, View(spec, input.callback, input.userdata));
-        if (obtained) {
-            Write(obtained, View(actual, input.callback, input.userdata));
-        }
-    }
-    call.Return(status);
-}
-
-void LoadWav(HleCall& call) {
-    RwBorrow source(call.Arg(0));
-    SDL_AudioSpec spec{};
-    Uint8* samples = nullptr;
-    Uint32 length = 0;
-    const auto spec_out = call.Arg(2);
-    const auto samples_out = call.Arg(3);
-    const auto length_out = call.Arg(4);
-    if (!source.Get() || !Mapped(spec_out, sizeof(AudioSpec32), true) ||
-        !Mapped(samples_out, sizeof(Address), true) || !Mapped(length_out, sizeof(length), true) ||
-        !SDL_LoadWAV_RW(source.Get(), Int(call.Arg(1)), &spec, &samples, &length)) {
-        call.Return(0);
-        return;
-    }
-    Allocation data;
-    const bool copied = data.Resize(std::max<Uint32>(1, length));
-    if (copied) {
-        std::memcpy(Mapped(data.Get(), length, true), samples, length);
-        Write(spec_out, View(spec));
-        Write(samples_out, data.Take());
-        Write(length_out, length);
-    }
-    SDL_FreeWAV(samples);
-    call.Return(copied ? spec_out : 0);
-}
-
-// The mixer reads buffer, byte count and expansion factor from the old layout.
-// Keep the native filter chain in ARM64, with a copyable recipe in the old
-// filter slots so SDL_ConvertAudio can rebuild it for any copy of the CVT.
-struct Conversion {
-    Uint8 src_channels, dst_channels;
-    int src_rate, dst_rate;
+struct MusicManager {
+    std::uint32_t settings[3];
+    int mode, next_mode;
+    int title_index, title_order;
+    int area_index, area_order;
+    int battle_index, battle_order;
+    std::byte reserved[0x400];
+    SwdMusicEntry current;
+    Playlist title, area, battle;
 };
+static_assert(offsetof(MusicManager, current) == 0x42c && offsetof(MusicManager, title) == 0x448);
 
-int Build(SDL_AudioCVT& cvt, const AudioCvt32& view, const Conversion& conversion) {
-    return SDL_BuildAudioCVT(&cvt, view.src_format, conversion.src_channels, conversion.src_rate,
-                             view.dst_format, conversion.dst_channels, conversion.dst_rate);
+int HaltMusic() {
+    const bool previous = suppress_music_finished;
+    suppress_music_finished = true;
+    const int result = Mix_HaltMusic();
+    suppress_music_finished = previous;
+    return result;
 }
 
-void BuildCvt(HleCall& call) {
-    SDL_AudioCVT cvt{};
-    AudioCvt32 view{};
-    view.src_format = call.Arg(1);
-    view.dst_format = call.Arg(4);
-    const Conversion recipe{Uint8(call.Arg(2)), Uint8(call.Arg(5)), Int(call.Arg(3)), Int(call.Arg(6))};
-    const int result = Build(cvt, view, recipe);
-    if (result >= 0) {
-        view.needed = cvt.needed;
-        view.rate_incr = cvt.rate_incr;
-        view.len_mult = cvt.len_mult;
-        view.len_ratio = cvt.len_ratio;
-        view.filters[0] = recipe.src_channels;
-        view.filters[1] = recipe.dst_channels;
-        view.filters[2] = recipe.src_rate;
-        view.filters[3] = recipe.dst_rate;
+void PlayNextMusic(MusicManager& manager) {
+    HaltMusic();
+    manager.current = {};
+    switch (manager.next_mode) {
+        case 2:
+            manager.mode = 2;
+            manager.next_mode = 0;
+            manager.battle_index = 0;
+            break;
+        case 3:
+            manager.mode = 3;
+            manager.next_mode = 0;
+            manager.area_index = 0;
+            break;
+        case 4:
+            manager.mode = 4;
+            manager.next_mode = 0;
+            manager.title_index = 0;
+            break;
+        case 5:
+            manager.mode = manager.next_mode = 0;
+            return;
     }
-    call.Return(Write(call.Arg(0), view) ? result : -1);
-}
 
-void ConvertAudio(HleCall& call) {
-    AudioCvt32 view{};
-    if (!Read(call.Arg(0), view) || view.len < 0 || !view.buf) {
-        call.Return(-1);
+    Playlist* playlist;
+    int* index;
+    int order;
+    switch (manager.mode) {
+        case 2:
+            playlist = &manager.battle;
+            index = &manager.battle_index;
+            order = manager.battle_order;
+            break;
+        case 3:
+            playlist = &manager.area;
+            index = &manager.area_index;
+            order = manager.area_order;
+            break;
+        case 4:
+            playlist = &manager.title;
+            index = &manager.title_index;
+            order = manager.title_order;
+            break;
+        default:
+            return;
+    }
+    if (*index < 0 || *index >= 2) {
         return;
     }
-    const Conversion recipe{Uint8(view.filters[0]), Uint8(view.filters[1]),
-                            Int(view.filters[2]), Int(view.filters[3])};
-    SDL_AudioCVT cvt{};
-    if (Build(cvt, view, recipe) < 0 || cvt.len_mult <= 0) {
-        call.Return(-1);
-        return;
+    if (manager.mode == 4 && !swd_entry_music(&playlist->entries[*index])) {
+        *index = 0;
     }
-    const auto bytes = std::uint64_t{static_cast<unsigned>(view.len)} * cvt.len_mult;
-    cvt.buf = bytes <= UINT32_MAX ? Memory<Uint8>(view.buf, bytes) : nullptr;
-    cvt.len = view.len;
-    const int result = cvt.buf ? SDL_ConvertAudio(&cvt) : -1;
-    view.len_cvt = cvt.len_cvt;
-    view.filter_index = cvt.filter_index;
-    call.Return(Write(call.Arg(0), view) ? result : -1);
+    auto& entry = playlist->entries[*index];
+    auto* music = swd_entry_music(&entry);
+    if (!music && entry.filename) {
+        music = swd_load_music_path(entry.filename);
+        swd_set_entry_music(&entry, music);
+    }
+    manager.current = entry;
+    manager.current.playing = music && Mix_PlayMusic(music, 0) == 0;
+    ++*index;
+    if (order == 2 && *index >= 2) {
+        *index = 0;
+    }
 }
 
 }  // namespace
 
-void RegisterAudio(HleRegistry& registry) {
-    registry.Add("SDL_GetNumAudioDrivers", [](HleCall& call) { call.Return(SDL_GetNumAudioDrivers()); });
-    registry.Add("SDL_GetAudioDriver", [](HleCall& call) {
-        call.Return(CopyStaticString(SDL_GetAudioDriver(Int(call.Arg(0)))));
-    });
-    registry.Add("SDL_GetCurrentAudioDriver", [](HleCall& call) {
-        call.Return(CopyStaticString(SDL_GetCurrentAudioDriver()));
-    });
-    registry.Add("SDL_AudioInit", [](HleCall& call) {
-        const auto driver = ReadGameString(call.Arg(0));
-        call.Return(SDL_AudioInit(driver ? driver->data() : nullptr));
-    });
-    registry.Add("SDL_AudioQuit", [](HleCall& call) {
-        SDL_AudioQuit();
-        callback_state.reset();
-        call.Return(0);
-    });
-    registry.Add("SDL_OpenAudio", OpenAudio);
-    registry.Add("SDL_CloseAudio", [](HleCall& call) {
-        SDL_CloseAudio();
-        callback_state.reset();
-        call.Return(0);
-    });
-    registry.Add("SDL_PauseAudio", [](HleCall& call) { SDL_PauseAudio(Int(call.Arg(0))); call.Return(0); });
-    registry.Add("SDL_LockAudio", [](HleCall& call) { SDL_LockAudio(); call.Return(0); });
-    registry.Add("SDL_UnlockAudio", [](HleCall& call) { SDL_UnlockAudio(); call.Return(0); });
-    registry.Add("SDL_BuildAudioCVT", BuildCvt);
-    registry.Add("SDL_ConvertAudio", ConvertAudio);
-    registry.Add("SDL_LoadWAV_RW", LoadWav);
-    registry.Add("SDL_MixAudio", [](HleCall& call) {
-        const auto length = call.Arg(2);
-        auto* output = Memory<Uint8>(call.Arg(0), length);
-        const auto* input = Memory<const Uint8>(call.Arg(1), length);
-        if (output && input) {
-            SDL_MixAudio(output, input, length, Int(call.Arg(3)));
-        }
-        call.Return(0);
-    });
+extern "C" void swd_load_menu_sound(unsigned index, Address path) {
+    auto*& sound = menu_sounds[index];
+    Mix_FreeChunk(sound);
+    auto* source = swd_open_file(path, 0x80000000u, 3);
+    sound = source ? Mix_LoadWAV_RW(source, 1) : nullptr;
 }
-}  // namespace swd::sdl
+
+extern "C" void swd_play_menu_sound(unsigned index) {
+    if (auto* sound = menu_sounds[index]) {
+        Mix_PlayChannelTimed(-1, sound, 0, -1);
+    }
+}
+
+extern "C" void swd_free_menu_sounds() {
+    for (auto*& sound : menu_sounds) {
+        Mix_FreeChunk(sound);
+        sound = nullptr;
+    }
+}
+
+extern "C" Mix_Chunk* swd_load_sound_memory(Address buffer, std::uint32_t length) {
+    if (length > INT32_MAX) {
+        return nullptr;
+    }
+    const auto* bytes = swd::Mapped(buffer, length);
+    auto* source = bytes ? SDL_RWFromConstMem(bytes, static_cast<int>(length)) : nullptr;
+    return source ? Mix_LoadWAV_RW(source, 1) : nullptr;
+}
+
+extern "C" Mix_Music* swd_load_music_path(Address path) {
+    auto* stream = swd_open_file(path, 0x80000000u, 3);
+    return stream ? Mix_LoadMUS_RW(stream, 1) : nullptr;
+}
+
+extern "C" void swd_sound_finished(int channel) {
+    constexpr Address kSoundManager = 0x113cbc;
+    constexpr Address kReady = 0x7c;
+    constexpr Address kPlaying = 0x6a0;
+    int ready;
+    Address playing, record_address;
+    const auto manager = swd_base + kSoundManager;
+    if (channel < 0 || channel >= 16 ||
+        !swd::sdl::Read(manager + kReady, ready) || ready != 1 ||
+        !swd::sdl::Read(manager + kPlaying, playing) || !playing ||
+        !swd::sdl::Read(playing + sizeof(Address) * channel, record_address)) {
+        return;
+    }
+    auto* record = swd::sdl::Memory<SwdSoundPlayback>(record_address);
+    if (!record || record->plays_remaining <= 0 || --record->plays_remaining == 0) {
+        return;
+    }
+    record->channel = Mix_PlayChannelTimed(-1, record->chunk, 0, -1);
+    if (record->channel >= 0) {
+        Mix_Volume(record->channel, record->volume);
+        Mix_SetPanning(record->channel, record->left, record->right);
+    }
+}
+
+extern "C" void swd_music_finished() {
+    if (!suppress_music_finished) {
+        if (auto* manager = swd::sdl::Memory<MusicManager>(swd_base + kMusicManager)) {
+            PlayNextMusic(*manager);
+        }
+    }
+}
+
+extern "C" int swd_halt_music() {
+    return HaltMusic();
+}
+
+extern "C" void swd_f_00049f8c(rc_state* state) {
+    if (auto* manager = swd::sdl::Memory<MusicManager>(state->r[0])) {
+        SDL_LockAudio();
+        PlayNextMusic(*manager);
+        SDL_UnlockAudio();
+    }
+    rc_set_pc(state, state->r[14]);
+}
+
+extern "C" void swd_log_audio_drivers() {
+    const auto count = SDL_GetNumAudioDrivers();
+    for (int i = 0; i < count; ++i) {
+        if (const char* name = SDL_GetAudioDriver(i)) {
+            SDL_Log("Available audio driver: %s", name);
+        }
+    }
+}

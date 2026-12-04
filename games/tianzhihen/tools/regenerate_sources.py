@@ -5,8 +5,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from source_inputs import HERE, LIBRARIES, inputs, run, upstream, write_changed
-from bind_imports import bind_imports
-from extract_static import generate_static
+from bind_imports import finalize_imports
+from extract_static import BASES, generate_static
 from port_android import port_android
 
 DROIDLIFT = ("https://github.com/thedankest/droidlift.git", "71df8d4157b5ebb17cffc14230bff2dea5eb4a64")
@@ -39,7 +39,7 @@ def build_recompiler(droidlift, scratch, zig):
 def copy_sources(staged, droidlift, output):
     output.mkdir(parents=True, exist_ok=True)
     for file in staged.iterdir():
-        if file.suffix in (".c", ".h", ".txt"):
+        if file.suffix in (".c", ".cpp", ".h", ".txt"):
             source = file.read_bytes().replace(b"\r\n", b"\n")
             write_changed(output / file.name, source.rstrip(b"\n") + b"\n")
 
@@ -69,6 +69,8 @@ def main():
         staged = scratch / "lifted"
         staged.mkdir()
         for name, (prefix, shards, _) in LIBRARIES.items():
+            if name not in BASES:
+                continue
             elf = scratch / name
             elf.write_bytes(libraries[name])
             run(tool, "--elf", elf, "--out", staged, "--prefix", prefix,
@@ -81,9 +83,10 @@ def main():
                                                    b"Derived from the pinned ARMv7 ELF.", 1)
                 write_changed(source, data)
         fixes = Path(__file__).with_name("lifted-fixes.patch").resolve()
-        run("git", "-C", staged, "apply", "--ignore-space-change", fixes)
+        run("git", "-C", staged, "apply", "--ignore-space-change",
+            "--exclude=image_*", "--exclude=mixer_*", "--exclude=smpeg_*", "--exclude=ttf_*", fixes)
         port_android(staged, args.static_output)
-        bind_imports(staged, args.static_output, args.static_output.parent)
+        finalize_imports(staged, args.static_output)
         copy_sources(staged, droidlift, args.output)
 
 

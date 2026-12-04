@@ -16,9 +16,12 @@
 namespace swd {
 namespace {
 struct Region {
+    explicit Region(void (*release_stream)(SDL_RWops*)) : release(release_stream) {}
+
     int fd = -1;
     Sint64 offset = 0, length = 0, position = 0;
     std::mutex mutex;
+    void (*release)(SDL_RWops*);
 
     ~Region() {
         if (fd >= 0) {
@@ -32,13 +35,13 @@ Region& GetRegion(SDL_RWops* rw) {
 }
 }  // namespace
 
-RwStream OpenArchiveStream(const char* entry) {
-    auto region = std::make_unique<Region>();
+RwStream OpenArchiveStream(const char* entry, SDL_RWops* (*allocate)(), void (*release)(SDL_RWops*)) {
+    auto region = std::make_unique<Region>(release);
     region->fd = OpenAndroidResource(entry, &region->offset, &region->length);
     if (region->fd < 0) {
         return {};
     }
-    auto* rw = SDL_AllocRW();
+    auto* rw = allocate();
     if (!rw) {
         return {};
     }
@@ -84,8 +87,10 @@ RwStream OpenArchiveStream(const char* entry) {
     };
     rw->write = [](SDL_RWops*, const void*, std::size_t, std::size_t) { return std::size_t{0}; };
     rw->close = [](SDL_RWops* context) {
-        delete &GetRegion(context);
-        SDL_FreeRW(context);
+        auto& region = GetRegion(context);
+        const auto release = region.release;
+        delete &region;
+        release(context);
         return 0;
     };
     return RwStream(rw);
@@ -290,39 +295,6 @@ void RegisterRw(HleRegistry& registry, armbat::GuestStdio& stdio) {
     registry.Add("SDL32_RWread", [](HleCall& call) { TransferCall(call, false); });
     registry.Add("SDL32_RWwrite", [](HleCall& call) { TransferCall(call, true); });
     registry.Add("SDL32_RWclose", [](HleCall& call) { call.Return(Release(call.Arg(0))); });
-    registry.Add("SDL_RWFromFile", [&registry](HleCall& call) {
-        const auto path = ReadGameString(call.Arg(0));
-        const auto mode = ReadGameString(call.Arg(1));
-        if (!path || path->empty() || !mode || mode->empty()) {
-            call.Return(0);
-            return;
-        }
-        auto stream = std::make_shared<Stream>();
-        const std::string mapped = Game()->MapPath(std::string(*path));
-        std::FILE* file = std::fopen(mapped.c_str(), mode->data());
-        if (!file && path->front() != '/') {
-            const auto* files = SDL_AndroidGetInternalStoragePath();
-            if (files) {
-                file = std::fopen((std::string(files) + "/" + std::string(*path)).c_str(), mode->data());
-            }
-        }
-        Uint32 type = SDL_RWOPS_STDFILE;
-        if (file) {
-            stream->native = SDL_RWFromFP(file, SDL_TRUE);
-            if (!stream->native) {
-                std::fclose(file);
-            }
-        } else if (mode->front() == 'r' && mode->find('+') == std::string_view::npos) {
-            stream->native = OpenArchiveStream(path->data()).release();
-            type = SDL_RWOPS_JNIFILE;
-        }
-        if (!stream->native) {
-            SDL_SetError("Couldn't open %s", path->data());
-            call.Return(0);
-            return;
-        }
-        call.Return(Adopt(std::move(stream), View(registry, type)));
-    });
     registry.Add("SDL_RWFromFP", [&registry, &stdio](HleCall& call) {
         const auto key = call.Arg(0);
         auto* file = stdio.BorrowStream(key);

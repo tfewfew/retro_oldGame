@@ -1090,8 +1090,6 @@ void RegisterExtraFunctions(HleRegistry& registry) {
     registry.Add("bsd_signal", [](HleCall& call) { call.Return(0); });
     registry.Add("sigaction", [](HleCall& call) { call.Return(0); });
     registry.Add("sigprocmask", [](HleCall& call) { call.Return(0); });
-    registry.Add("sigsetjmp", [](HleCall& call) { call.Return(0); });
-    registry.Add("siglongjmp", [](HleCall& call) { call.Machine().Stop(); });
     registry.Add("__pthread_cleanup_push", [](HleCall&) {});
     registry.Add("__pthread_cleanup_pop", [](HleCall&) {});
     registry.Add("_exit", [](HleCall& call) { call.Machine().Stop(); });
@@ -1171,14 +1169,6 @@ void RegisterExtraFunctions(HleRegistry& registry) {
     });
     registry.Add("pthread_setschedparam", [](HleCall& call) { call.Return(0); });
     registry.Add("utime", [](HleCall& call) { call.Return(0); });
-    registry.Add("_Unwind_DeleteException", [](HleCall&) {});
-    registry.Add("_Unwind_GetDataRelBase", [](HleCall& call) { call.Return(0); });
-    registry.Add("_Unwind_GetTextRelBase", [](HleCall& call) { call.Return(0); });
-    registry.Add("_Unwind_GetRegionStart", [](HleCall& call) { call.Return(0); });
-    registry.Add("_Unwind_GetLanguageSpecificData", [](HleCall& call) { call.Return(0); });
-    registry.Add("_Unwind_RaiseException", [](HleCall& call) { call.Machine().Stop(); });
-    registry.Add("_Unwind_Resume_or_Rethrow", [](HleCall& call) { call.Machine().Stop(); });
-    registry.Add("__gnu_unwind_frame", [](HleCall& call) { call.Return(1); });
 
     // ---- data symbols -----------------------------------------------------
     // bionic exports these as *pointers* to tables, not as tables: libstdc++'s
@@ -1249,10 +1239,6 @@ void RegisterExtraFunctions(HleRegistry& registry) {
             std::memcpy(registry.Arena().Ptr(short_cell), &short_table, sizeof(short_table));
         }
     }
-    const std::uint32_t guard = registry.AddData("__stack_chk_guard", 4);
-    const std::uint32_t canary = 0x1F2E3D4Cu;
-    std::memcpy(registry.Arena().Ptr(guard), &canary, sizeof(canary));
-
     // ---- anonymous memory -------------------------------------------------
     // The kernel owns the address space; these are the libc wrappers an image
     // imports directly. Growth-only mapping keeps them inside the arena.

@@ -54,10 +54,6 @@ inline int Int(Address word) {
     return std::bit_cast<int>(word);
 }
 
-// SDL callbacks can arrive on an SDL-created host thread or reenter from an import.
-std::uint64_t InvokeCallback(Address entry, std::initializer_list<Address> words);
-Address CopyStaticString(const char* text);
-
 class Allocation {
 public:
     ~Allocation() { Reset(); }
@@ -100,9 +96,7 @@ private:
     std::size_t capacity_ = 0;
 };
 
-void RegisterAudio(HleRegistry& registry);
 void RegisterRw(HleRegistry& registry, armbat::GuestStdio& stdio);
-void RegisterSurfaces(HleRegistry& registry);
 
 // Native consumers borrow an SDL_RWops for the duration of one SDL API call.
 // SDL closes the underlying stream itself when the API's freesrc is set.
@@ -119,5 +113,4 @@ private:
 };
 
 Address AdoptSurface(SDL_Surface* surface, Address pixels = 0);
-SDL_Surface* SurfaceForRead(Address address);
 }  // namespace swd::sdl

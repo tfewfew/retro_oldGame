@@ -404,10 +404,7 @@ void GuestLibc::State::Register() {
         call.ReadCString(call.Arg(0), message, 8192);
         ARMBAT_LOG_ERROR("Armbat", "guest abort message: %s", message.c_str());
     });
-    registry.Add("__cxa_thread_atexit_impl", [](HleCall& call) { call.Return(0); });
     registry.Add("__ctype_get_mb_cur_max", [](HleCall& call) { call.Return(1); });
-    // dl_unwind_find_exidx belongs to the loader, which is the only part that
-    // knows where each module's .ARM.exidx table ended up.
     registry.Add("getpid", [](HleCall& call) {
         call.Return(static_cast<std::uint32_t>(::getpid()));
     });

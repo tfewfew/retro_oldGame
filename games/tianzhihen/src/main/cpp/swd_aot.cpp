@@ -20,7 +20,7 @@
 #include "swd_files.h"
 
 extern "C" {
-extern const rc_module image_module, mixer_module, ttf_module, smpeg_module, swd_module;
+extern const rc_module swd_module;
 std::uint8_t* g_mem = nullptr;
 }
 
@@ -32,11 +32,7 @@ struct Module {
 };
 
 Module modules[] = {
-    {image_module, 0x33eb4},
-    {mixer_module, 0x0bf9c},
-    {ttf_module, 0x6850c},
     {swd_module, 0xdd468},
-    {smpeg_module, 0x335a0},
 };
 std::atomic<const armbat::GuestArena*> arena_owner{nullptr};
 std::mutex registration;
@@ -85,6 +81,7 @@ constexpr int kRoleCount = 300;
 constexpr std::uint32_t kView = 0xece28;
 constexpr std::uint32_t kInputLocked = 0xeb698;
 constexpr std::uint32_t kUiMode = 0x1080ac;
+constexpr std::uint32_t kStackGuard = 0xdf494;
 
 Module* FindModule(std::uint32_t pc) {
     for (Module& module : modules) {
@@ -117,6 +114,10 @@ bool AotRegister(GuestArena& arena, std::uint32_t base, const char* name) {
         if (!*module.code.base) {
             *module.code.base = base;
         }
+        // Lifted functions put their local buffers and canaries in the game
+        // arena. Keep an independent word available to those stack checks.
+        const std::uint32_t guard = arc4random();
+        std::memcpy(arena.Ptr(base + kStackGuard), &guard, sizeof(guard));
         module.base.store(base, std::memory_order_release);
         ARMBAT_LOG_INFO("SwdAot", "mapped %s at %08x (%u entries)", name, base, module.code.count);
         return true;

@@ -10,5 +10,6 @@ struct CloseRwStream {
 };
 using RwStream = std::unique_ptr<SDL_RWops, CloseRwStream>;
 
-RwStream OpenArchiveStream(const char* entry);
+RwStream OpenArchiveStream(const char* entry, SDL_RWops* (*allocate)() = SDL_AllocRW,
+                           void (*release)(SDL_RWops*) = SDL_FreeRW);
 }

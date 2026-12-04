@@ -1,6 +1,10 @@
+#include "swd_surface.h"
+
 #include "swd_sdl_abi.h"
 
-#include <array>
+#include "rc_runtime.h"
+#include "swd_display.h"
+
 #include <memory>
 #include <mutex>
 #include <unordered_map>
@@ -70,7 +74,30 @@ std::size_t PixelBytes(const SDL_Surface& surface) {
     return std::size_t{static_cast<unsigned>(surface.pitch)} * surface.h;
 }
 
-bool Publish(Surface& surface, bool copy_pixels) {
+bool MovePixelsToArena(Surface& surface) {
+    auto& native = *surface.native;
+    const auto bytes = PixelBytes(native);
+    if (surface.external_pixels || !bytes) {
+        return true;
+    }
+    if (!native.pixels || !surface.pixels.Resize(bytes)) {
+        return false;
+    }
+    auto* pixels = Mapped(surface.pixels.Get(), bytes, true);
+    if (!pixels) {
+        return false;
+    }
+    std::memcpy(pixels, native.pixels, bytes);
+    if (!(native.flags & SDL_PREALLOC)) {
+        SDL_free(native.pixels);
+    }
+    native.pixels = pixels;
+    native.flags |= SDL_PREALLOC;
+    SDL_SetSurfaceRLE(&native, 0);
+    return true;
+}
+
+bool Publish(Surface& surface) {
     const auto& native = *surface.native;
     const auto& format = *native.format;
     const bool first_view = surface.object.Get() == 0;
@@ -94,17 +121,8 @@ bool Publish(Surface& surface, bool copy_pixels) {
         format.Rshift, format.Gshift, format.Bshift, format.Ashift, format.refcount, 0};
     Write(surface.format.Get(), view);
 
-    Address pixels = surface.external_pixels;
-    const auto bytes = PixelBytes(native);
-    if (!pixels && bytes && native.pixels) {
-        if (!surface.pixels.Resize(bytes)) {
-            return false;
-        }
-        pixels = surface.pixels.Get();
-        if (copy_pixels) {
-            std::memcpy(Mapped(pixels, bytes, true), native.pixels, bytes);
-        }
-    }
+    const auto pixels = surface.external_pixels ? surface.external_pixels : surface.pixels.Get();
+    const auto flags = surface.pixels.Get() ? native.flags & ~SDL_PREALLOC : native.flags;
     Surface32 previous{};
     previous.refcount = 1;
     if (!first_view) {
@@ -112,7 +130,7 @@ bool Publish(Surface& surface, bool copy_pixels) {
     }
     // SDL's blit map can retain a native surface after the caller frees its
     // view. Keep the caller's references independent of SDL's internal count.
-    const Surface32 data{native.flags, surface.format.Get(), native.w, native.h, native.pitch,
+    const Surface32 data{flags, surface.format.Get(), native.w, native.h, native.pitch,
                          pixels, previous.userdata, native.locked, 0, native.clip_rect,
                          0, previous.refcount};
     return Write(surface.object.Get(), data);
@@ -122,12 +140,6 @@ SDL_Surface* Prepare(Surface& surface) {
     auto* native = surface.native;
     Surface32 data{};
     Read(surface.object.Get(), data);
-    if (!surface.external_pixels && native->pixels && data.pixels) {
-        const auto bytes = PixelBytes(*native);
-        if (const auto* pixels = Mapped(data.pixels, bytes)) {
-            std::memcpy(native->pixels, pixels, bytes);
-        }
-    }
     native->clip_rect = data.clip_rect;
     if (auto* palette = native->format->palette) {
         Palette32 view{};
@@ -163,36 +175,6 @@ void Free(Address address) {
     surfaces.erase(found);
 }
 
-void MapRgb(HleCall& call) {
-    PixelFormat32 view{};
-    if (!Read(call.Arg(0), view)) {
-        call.Return(0);
-        return;
-    }
-    SDL_PixelFormat format{};
-    format.format = view.format;
-    format.BitsPerPixel = view.bits_per_pixel;
-    format.BytesPerPixel = view.bytes_per_pixel;
-    format.Rmask = view.rmask;
-    format.Gmask = view.gmask;
-    format.Bmask = view.bmask;
-    format.Amask = view.amask;
-    format.Rloss = view.rloss;
-    format.Gloss = view.gloss;
-    format.Bloss = view.bloss;
-    format.Aloss = view.aloss;
-    format.Rshift = view.rshift;
-    format.Gshift = view.gshift;
-    format.Bshift = view.bshift;
-    format.Ashift = view.ashift;
-    SDL_Palette palette{};
-    if (Palette32 colors{}; Read(view.palette, colors) && colors.ncolors > 0) {
-        palette.ncolors = colors.ncolors;
-        palette.colors = Memory<SDL_Color>(colors.colors, colors.ncolors);
-        format.palette = palette.colors ? &palette : nullptr;
-    }
-    call.Return(SDL_MapRGB(&format, call.Arg(1), call.Arg(2), call.Arg(3)));
-}
 }  // namespace
 
 Address AdoptSurface(SDL_Surface* native, Address pixels) {
@@ -200,7 +182,7 @@ Address AdoptSurface(SDL_Surface* native, Address pixels) {
         return 0;
     }
     auto surface = std::make_unique<Surface>(native, pixels);
-    if (!Publish(*surface, true)) {
+    if (!MovePixelsToArena(*surface) || !Publish(*surface)) {
         return 0;
     }
     const auto address = surface->object.Get();
@@ -209,83 +191,180 @@ Address AdoptSurface(SDL_Surface* native, Address pixels) {
     return address;
 }
 
-SDL_Surface* SurfaceForRead(Address address) {
+}  // namespace swd::sdl
+
+using namespace swd::sdl;
+
+SDL_Surface* swd_surface_native(Uint32 address) {
     auto* surface = Find(address);
     return surface ? Prepare(*surface) : nullptr;
 }
 
-void RegisterSurfaces(HleRegistry& registry) {
-    registry.Add("SDL_CreateRGBSurface", [](HleCall& call) {
-        call.Return(AdoptSurface(SDL_CreateRGBSurface(call.Arg(0), Int(call.Arg(1)),
-            Int(call.Arg(2)), Int(call.Arg(3)), call.Arg(4), call.Arg(5), call.Arg(6), call.Arg(7))));
-    });
-    registry.Add("SDL_CreateRGBSurfaceFrom", [](HleCall& call) {
-        const auto base = call.Arg(0);
-        const int height = Int(call.Arg(2)), pitch = Int(call.Arg(4));
-        const auto bytes = height > 0 && pitch > 0 ? std::uint64_t{static_cast<unsigned>(pitch)} * height : 0;
-        auto* pixels = bytes && bytes <= UINT32_MAX ? Mapped(base, bytes, true) : nullptr;
-        auto* surface = pixels ? SDL_CreateRGBSurfaceFrom(pixels, Int(call.Arg(1)), height,
-            Int(call.Arg(3)), pitch, call.Arg(5), call.Arg(6), call.Arg(7), call.Arg(8)) : nullptr;
-        call.Return(AdoptSurface(surface, base));
-    });
-    registry.Add("SDL_ConvertSurfaceFormat", [](HleCall& call) {
-        auto* source = SurfaceForRead(call.Arg(0));
-        call.Return(AdoptSurface(source ? SDL_ConvertSurfaceFormat(source, call.Arg(1), call.Arg(2)) : nullptr));
-    });
-    registry.Add("SDL_FreeSurface", [](HleCall& call) {
-        Free(call.Arg(0));
-        call.Return(0);
-    });
-    registry.Add("SDL_LockSurface", [](HleCall& call) {
-        auto* surface = Find(call.Arg(0));
-        const int status = surface ? SDL_LockSurface(Prepare(*surface)) : -1;
-        if (status == 0 && !Publish(*surface, true)) {
-            SDL_UnlockSurface(surface->native);
-            call.Return(-1);
-            return;
-        }
-        call.Return(status);
-    });
-    registry.Add("SDL_UnlockSurface", [](HleCall& call) {
-        if (auto* surface = Find(call.Arg(0))) {
-            SDL_UnlockSurface(Prepare(*surface));
-            Publish(*surface, true);
-        }
-        call.Return(0);
-    });
-    registry.Add("SDL_SetColorKey", [](HleCall& call) {
-        auto* surface = Find(call.Arg(0));
-        const int status = surface ? SDL_SetColorKey(Prepare(*surface), Int(call.Arg(1)), call.Arg(2)) : -1;
-        if (status == 0) {
-            Publish(*surface, true);
-        }
-        call.Return(status);
-    });
-    registry.Add("SDL_FillRect", [](HleCall& call) {
-        auto* surface = Find(call.Arg(0));
-        const auto* rect = Memory<const SDL_Rect>(call.Arg(1));
-        const int status = surface ? SDL_FillRect(Prepare(*surface), rect, call.Arg(2)) : -1;
-        if (status == 0) {
-            Publish(*surface, true);
-        }
-        call.Return(status);
-    });
-    registry.Add("SDL_UpperBlit", [](HleCall& call) {
-        auto* source = SurfaceForRead(call.Arg(0));
-        auto* target = Find(call.Arg(2));
-        const auto* source_rect = Memory<const SDL_Rect>(call.Arg(1));
-        auto* target_rect = Memory<SDL_Rect>(call.Arg(3));
-        const int status = source && target ? SDL_UpperBlit(source, source_rect,
-                                                            Prepare(*target), target_rect) : -1;
-        if (status == 0) {
-            Publish(*target, true);
-        }
-        call.Return(status);
-    });
-    registry.Add("SDL_LoadBMP_RW", [](HleCall& call) {
-        RwBorrow input(call.Arg(0));
-        call.Return(AdoptSurface(input.Get() ? SDL_LoadBMP_RW(input.Get(), Int(call.Arg(1))) : nullptr));
-    });
-    registry.Add("SDL_MapRGB", MapRgb);
+Uint32 swd_surface_from_pixels(Uint32 base, int width, int height, int depth, int pitch,
+                              Uint32 red, Uint32 green, Uint32 blue, Uint32 alpha) {
+    const auto bytes = height > 0 && pitch > 0
+        ? std::uint64_t{static_cast<unsigned>(pitch)} * height : 0;
+    auto* pixels = bytes && bytes <= UINT32_MAX ? swd::Mapped(base, bytes, true) : nullptr;
+    if (!pixels) {
+        return 0;
+    }
+    return AdoptSurface(SDL_CreateRGBSurfaceFrom(pixels, width, height, depth, pitch,
+                                                  red, green, blue, alpha), base);
 }
-}  // namespace swd::sdl
+
+int swd_surface_blit(Uint32 source, Uint32 source_rect, Uint32 target, Uint32 target_rect) {
+    auto* input = swd_surface_native(source);
+    auto* output = Find(target);
+    const int status = input && output
+        ? SDL_UpperBlit(input, Memory<const SDL_Rect>(source_rect),
+                        Prepare(*output), Memory<SDL_Rect>(target_rect)) : -1;
+    if (status == 0) {
+        Publish(*output);
+    }
+    return status;
+}
+
+int swd_surface_set_color_key(Uint32 address, int enabled, Uint32 key) {
+    auto* surface = Find(address);
+    const int status = surface ? SDL_SetColorKey(Prepare(*surface),
+        surface->pixels.Get() ? int(enabled != 0) : enabled, key) : -1;
+    if (status == 0) {
+        Publish(*surface);
+    }
+    return status;
+}
+
+int swd_surface_fill(Uint32 address, Uint32 rect, Uint32 color) {
+    auto* surface = Find(address);
+    const int status = surface
+        ? SDL_FillRect(Prepare(*surface), Memory<const SDL_Rect>(rect), color) : -1;
+    if (status == 0) {
+        Publish(*surface);
+    }
+    return status;
+}
+
+int swd_surface_lock(Uint32 address) {
+    auto* surface = Find(address);
+    const int status = surface ? SDL_LockSurface(Prepare(*surface)) : -1;
+    if (status == 0 && !Publish(*surface)) {
+        SDL_UnlockSurface(surface->native);
+        return -1;
+    }
+    return status;
+}
+
+void swd_surface_unlock(Uint32 address) {
+    if (auto* surface = Find(address)) {
+        SDL_UnlockSurface(Prepare(*surface));
+        Publish(*surface);
+    }
+}
+
+void swd_surface_free(Uint32 address) {
+    Free(address);
+}
+
+extern "C" void swd_f_0004ccf4(rc_state* state) {
+    auto* source = swd_surface_native(state->r[1]);
+    state->r[0] = 0;
+    if (source) {
+        const auto& format = *source->format;
+        auto* copy = SDL_CreateRGBSurface(0, source->w, source->h, format.BitsPerPixel,
+                                         format.Rmask, format.Gmask, format.Bmask, format.Amask);
+        if (copy) {
+            SDL_UpperBlit(source, nullptr, copy, nullptr);
+            state->r[0] = AdoptSurface(copy);
+        }
+    }
+    rc_set_pc(state, state->r[14]);
+}
+
+namespace {
+constexpr swd::Address kBackBuffer = 0x04;
+
+void Upload(SDL_Texture* texture, const SDL_Surface& surface) {
+    int width, height;
+    if (texture && surface.pixels &&
+        SDL_QueryTexture(texture, nullptr, nullptr, &width, &height) == 0 &&
+        width <= surface.w && height <= surface.h) {
+        SDL_UpdateTexture(texture, nullptr, surface.pixels, surface.pitch);
+    }
+}
+
+void UpdateSurface(rc_state* state, bool draw_rectangles) {
+    using namespace swd::sdl;
+    constexpr swd::Address kUpdateBackBuffer = 0x4cf29;
+    const auto display = state->r[0];
+    const auto source = state->r[1];
+    rc_set_pc(state, draw_rectangles ? state->r[14] : swd_base + kUpdateBackBuffer);
+
+    auto* target = swd_primary_display_target(display);
+    swd::Address back_buffer;
+    auto* surface = swd_surface_native(source);
+    if (!target || !target->renderer || !surface || !Read(display + kBackBuffer, back_buffer)) {
+        return;
+    }
+
+    std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)> temporary(nullptr, SDL_DestroyTexture);
+    if (source != back_buffer) {
+        temporary.reset(SDL_CreateTextureFromSurface(target->renderer, surface));
+    }
+    auto* texture = source == back_buffer ? target->frame_texture : temporary.get();
+    Upload(texture, *surface);
+    if (draw_rectangles && texture) {
+        SDL_RenderClear(target->renderer);
+        SDL_RenderCopy(target->renderer, texture, Memory<const SDL_Rect>(state->r[2]),
+                       Memory<const SDL_Rect>(state->r[3]));
+        SDL_RenderPresent(target->renderer);
+    }
+}
+}  // namespace
+
+extern "C" void swd_f_0004cd3c(rc_state* state) {
+    const auto* target = swd_primary_display_target(state->r[0]);
+    state->r[0] = target && target->renderer
+        ? static_cast<Uint32>(SDL_SetRenderDrawColor(target->renderer, 0, 0, 0, 255)) : 0;
+    rc_set_pc(state, state->r[14]);
+}
+
+extern "C" void swd_f_0004d014(rc_state* state) {
+    UpdateSurface(state, false);
+}
+
+extern "C" void swd_f_0004d058(rc_state* state) {
+    UpdateSurface(state, true);
+}
+
+extern "C" void swd_f_0004cec0(rc_state* state) {
+    using swd::Address;
+    using swd::sdl::Read;
+
+    rc_set_pc(state, state->r[14]);
+    const Address display = state->r[0];
+    constexpr Address kFramePending = 0x5f;
+
+    auto* pending = swd::sdl::Memory<Uint8>(display + kFramePending);
+    if (!pending || !*pending) {
+        return;
+    }
+    *pending = 0;
+
+    Address back_buffer;
+    const auto* target = swd_primary_display_target(display);
+    if (!target || !target->renderer || !target->frame_texture ||
+        !Read(display + kBackBuffer, back_buffer)) {
+        return;
+    }
+    auto* back = swd_surface_native(back_buffer);
+    auto* upload = target->upload_surface;
+    if (!back || !back->pixels || !upload || !upload->pixels) {
+        return;
+    }
+    SDL_UpperBlit(back, nullptr, upload, nullptr);
+    Upload(target->frame_texture, *upload);
+    SDL_RenderClear(target->renderer);
+    SDL_RenderCopy(target->renderer, target->frame_texture, nullptr, nullptr);
+    SDL_RenderPresent(target->renderer);
+    state->r[0] = 0;
+}

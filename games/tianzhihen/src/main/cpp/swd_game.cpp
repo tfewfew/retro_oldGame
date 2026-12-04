@@ -1,4 +1,5 @@
 #include "swd_android.h"
+#include "swd_font.h"
 #include "swd_random.h"
 
 #define SDL_MAIN_HANDLED
@@ -8,6 +9,8 @@
 #include <ctime>
 #include <cstring>
 #include <stdexcept>
+
+#include <android/log.h>
 
 namespace swd {
 namespace {
@@ -23,6 +26,7 @@ enum class GameFunction : Address {
     FlagOn = 0x3109d,
     FlagOff = 0x310c9,
     AddPlayList = 0x49e05,
+    DestroyMusic = 0x49f21,
     SetPlayMode = 0x4a0c5,
     DisplayQuit = 0x4b549,
     DisplayInit = 0x4d899,
@@ -57,6 +61,8 @@ enum class GameFunction : Address {
     KeyMappingSetup = 0xcf871,
     FileInit = 0xcfd7d,
     FileInitPaths = 0xcfefd,
+    DestroyFileIO = 0xcfd65,
+    DestroyFile = 0x2e865,
     GetMusicPath = 0xd0221,
 };
 
@@ -65,6 +71,9 @@ constexpr Address kFileIO = 0x194a08;
 constexpr Address kUseGbFont = 0x194a04;
 constexpr Address kDefaultFont = 0xe1a48;
 constexpr Address kBigFont = 0x11373c;
+constexpr Address kCgFont = 0x1136cc;
+constexpr Address kMenuFont = 0x11365c;
+constexpr Address kNormalFont = 0x1135ec;
 constexpr Address kGhost = 0x12b198;
 constexpr Address kDisplay = 0x114754;
 constexpr Address kMusic = 0x1137bc;
@@ -132,18 +141,60 @@ void InitializeMenus() {
     }
 }
 
-void CloseGame() {
-    for (const auto function : {GameFunction::PropFree, GameFunction::BottleFree,
-            GameFunction::BookFree, GameFunction::EquipmentFree, GameFunction::MenuFree,
-            GameFunction::FreeOrganization}) {
-        Call(function);
+void Cleanup(GameFunction function, std::initializer_list<Address> arguments = {}) noexcept {
+    try {
+        Call(function, arguments);
+    } catch (const std::exception& failure) {
+        __android_log_print(ANDROID_LOG_ERROR, "SwdGame", "Cleanup %x failed: %s",
+                            static_cast<Address>(function), failure.what());
     }
-    Call(GameFunction::DisplayQuit, {swd_base + kDisplay});
-    Call(GameFunction::StringDbFree);
 }
 
+struct GameResources {
+    ~GameResources() {
+        if (display) {
+            Cleanup(GameFunction::DestroyMusic, {swd_base + kMusic});
+            for (const auto offset : {kNormalFont, kMenuFont, kCgFont, kBigFont}) {
+                if (auto* font = Mapped(swd_base + offset, 0x70, true)) {
+                    swd_font_release_owner(reinterpret_cast<std::uint8_t*>(font));
+                }
+            }
+            for (const auto function : {GameFunction::PropFree, GameFunction::BottleFree,
+                    GameFunction::BookFree, GameFunction::EquipmentFree, GameFunction::MenuFree,
+                    GameFunction::FreeOrganization}) {
+                Cleanup(function);
+            }
+            Cleanup(GameFunction::DisplayQuit, {swd_base + kDisplay});
+        }
+        if (string_database) {
+            Cleanup(GameFunction::StringDbFree);
+        }
+        if (files) {
+            Cleanup(GameFunction::DestroyFileIO, {swd_base + kFileIO});
+            // Static cFILE instances in reverse construction order.
+            for (const auto offset : {0x194530, 0x12dc08, 0x108190, 0x10820c, 0x108288,
+                                     0x108304, 0x108380, 0x1083fc, 0x108478, 0x1084f4}) {
+                Cleanup(GameFunction::DestroyFile, {swd_base + offset});
+            }
+        }
+    }
+
+    bool files = false;
+    bool string_database = false;
+    bool display = false;
+};
+
+struct GameThread {
+    ~GameThread() {
+        if (started) {
+            Cleanup(GameFunction::ReleaseGame);
+        }
+    }
+    bool started = false;
+};
+
 void RunRootDialog() {
-    bool game_started = false;
+    GameThread thread;
     for (;;) {
         Call(GameFunction::SetGameMode, {0});
         WriteField(kExtPause, std::uint8_t{0});
@@ -158,9 +209,9 @@ void RunRootDialog() {
         if (choice == RootChoice::NewGame || choice == RootChoice::LoadGame) {
             WriteField(kExtPause, std::uint8_t{1});
             WriteField(kInBackground, std::uint8_t{0});
-            if (!game_started) {
+            if (!thread.started) {
                 Call(GameFunction::WakeGame);
-                game_started = true;
+                thread.started = true;
             }
             if (choice == RootChoice::NewGame) {
                 WriteField(kSaveLoadMode, 3);
@@ -175,18 +226,18 @@ void RunRootDialog() {
             break;
         }
     }
-    if (game_started) {
-        Call(GameFunction::ReleaseGame);
-    }
 }
 }  // namespace
 
 int RunGame() {
+    GameResources resources;
     SDL_SetMainReady();
     Log(kInitLog, kMainInitLog);
     Call(GameFunction::FileInit, {swd_base + kFileIO});
+    resources.files = true;
     Call(GameFunction::Big5Init);
     Call(GameFunction::StringDbInit);
+    resources.string_database = true;
     Call(GameFunction::FileInitPaths, {swd_base + kFileIO});
     Call(GameFunction::CheckSystemCopyFile);
     if (ReadField<int>(kUseGbFont) == 1) {
@@ -203,9 +254,9 @@ int RunGame() {
     const auto utf8_title = Call(GameFunction::AnsiToUtf8, {window_title});
     if (Call(GameFunction::DisplayInit, {swd_base + kDisplay, utf8_title, 48}) == 0) {
         Log(kExitLog, kDisplayLog);
-        Call(GameFunction::StringDbFree);
         return 2;
     }
+    resources.display = true;
 
     Log(kMainLog, kSystemEntryLog);
     ::srand48(static_cast<Address>(std::time(nullptr)));
@@ -223,7 +274,6 @@ int RunGame() {
     Call(GameFunction::SetPlayMode, {swd_base + kMusic, 1, 1, 16});
 
     RunRootDialog();
-    CloseGame();
     return 0;
 }
 }  // namespace swd

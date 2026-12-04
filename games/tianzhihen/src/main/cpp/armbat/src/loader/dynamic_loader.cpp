@@ -8,7 +8,6 @@
 #include "armbat/log.h"
 
 #include <algorithm>
-#include <atomic>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -44,45 +43,6 @@ std::uint32_t AlignUp(std::uint32_t value) {
 std::string Basename(std::string_view path) {
     const std::size_t slash = path.find_last_of('/');
     return std::string(slash == std::string_view::npos ? path : path.substr(slash + 1));
-}
-
-// dl_unwind_find_exidx is a process-wide service in bionic, not a method of one
-// loader: the guest's unwinder asks for it from whatever thread throws. Keeping
-// the answer in a table of its own means the unwinder keeps working no matter
-// what happens to the loader's library list, and it can never be asked for a
-// module whose exidx has not been published yet.
-struct ExidxEntry {
-    std::uint32_t base;
-    std::uint32_t size;
-    std::uint32_t exidx;
-    std::uint32_t count;
-};
-
-constexpr std::size_t kMaxExidx = 64;
-ExidxEntry g_exidx[kMaxExidx];
-std::atomic<std::size_t> g_exidx_count{0};
-std::mutex g_exidx_mutex;
-
-void PublishExidx(const LoadedLibrary& library) {
-    if (library.exidx == 0 || library.exidx_count == 0) {
-        ARMBAT_LOG_WARN("Armbat",
-                            "exidx: '%s' base=0x%08x has no .ARM.exidx, exceptions "
-                            "cannot cross it",
-                            library.soname.c_str(), library.base);
-        return;
-    }
-    const std::lock_guard lock(g_exidx_mutex);
-    const std::size_t index = g_exidx_count.load(std::memory_order_relaxed);
-    if (index >= kMaxExidx) {
-        return;
-    }
-    g_exidx[index] = ExidxEntry{library.base, library.image_size, library.exidx,
-                                library.exidx_count};
-    g_exidx_count.store(index + 1, std::memory_order_release);
-    ARMBAT_LOG_INFO("Armbat",
-                        "exidx: '%s' base=0x%08x size=0x%08x table=0x%08x entries=%u (n=%zu)",
-                        library.soname.c_str(), library.base, library.image_size, library.exidx,
-                        library.exidx_count, index + 1);
 }
 
 }  // namespace
@@ -131,8 +91,6 @@ std::uint32_t DynamicLoader::OpenStatic(const StaticImage& image, std::string* e
     loaded.entry = image.init ? image.base + image.init : 0;
     loaded.init_array = image.init_array ? image.base + image.init_array : 0;
     loaded.init_array_size = image.init_array_size;
-    loaded.exidx = image.base + image.exidx;
-    loaded.exidx_count = image.exidx_count;
     loaded.static_image = &image;
     if (!AotRegister(arena_, image.base, image.soname)) {
         *error = "no matching compiled ARM64 module";
@@ -140,7 +98,6 @@ std::uint32_t DynamicLoader::OpenStatic(const StaticImage& image, std::string* e
         return 0;
     }
     libraries_.push_back(loaded);
-    PublishExidx(loaded);
     RegisterGuestModuleMapping(image.base, image.size, image.soname);
     if (!loader_.RunInitializers(machine_, loaded, error)) {
         libraries_.pop_back();
@@ -272,32 +229,6 @@ void DynamicLoader::RegisterFunctions(HleRegistry& registry) {
         call.Return(address);
     });
 
-    // The ARM unwinder asks which module owns a program counter and gets back
-    // that module's .ARM.exidx table. Without this answer no C++ exception can
-    // cross a frame, because libunwind has nowhere to read the unwind opcodes
-    // from.
-    registry.Add("dl_unwind_find_exidx", [](HleCall& call) {
-        const std::uint32_t pc = call.Arg(0);
-        const std::lock_guard lock(g_exidx_mutex);
-        const std::size_t count = g_exidx_count.load(std::memory_order_acquire);
-        for (std::size_t index = 0; index < count; ++index) {
-            const ExidxEntry& entry = g_exidx[index];
-            if (pc < entry.base || pc - entry.base >= entry.size) {
-                continue;
-            }
-            if (call.Arg(1) != 0) {
-                const std::uint32_t entries = entry.count;
-                call.CopyOut(call.Arg(1), &entries, sizeof(entries));
-            }
-            call.Return(entry.exidx);
-            return;
-        }
-        if (call.Arg(1) != 0) {
-            const std::uint32_t zero = 0;
-            call.CopyOut(call.Arg(1), &zero, sizeof(zero));
-        }
-        call.Return(0);
-    });
 }
 
 }  // namespace armbat

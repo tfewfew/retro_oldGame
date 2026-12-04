@@ -13,9 +13,7 @@
 
 #include "armbat/log.h"
 #include "armbat/kernel_helpers.h"
-#include "armbat/swd_aot.h"
 #include "static_images.h"
-#include "swd_imports.h"
 #include <unistd.h>
 #include <array>
 #include <memory>
@@ -37,8 +35,7 @@
 #include "armbat/guest_stdio.h"
 #include "armbat/crash_handler.h"
 #include "armbat/hle.h"
-#include "android64_bridges.h"
-#include "swd_native_sdl.h"
+#include "swd_sdl_abi.h"
 
 namespace armbat {
 namespace {
@@ -165,8 +162,7 @@ struct GuestContainer::Impl {
         loader->AddHostLibrary("libSDL2.so");
         dynamic = std::make_unique<DynamicLoader>(*machine, arena, *loader);
         dynamic->RegisterFunctions(*hle);
-        RegisterAndroid64Bridges(*hle);
-        swd::RegisterNativeSdl(*hle, *stdio);
+        swd::sdl::RegisterRw(*hle, *stdio);
 
         std::string hle_error;
         if (!hle->Prepare(&hle_error)) {
@@ -368,6 +364,7 @@ void GuestContainer::SetGuestStorage(const std::string& data_root, const std::st
 A32Machine& GuestContainer::Machine() { return *impl_->machine; }
 GuestArena& GuestContainer::Arena() { return impl_->arena; }
 GuestHeap& GuestContainer::Heap() { return *impl_->heap; }
+GuestMemory& GuestContainer::Memory() { return impl_->kernel->Memory(); }
 GuestHeap& GuestContainer::SurfacePixels() { return *impl_->surface_pixels; }
 HleRegistry& GuestContainer::Imports() { return *impl_->hle; }
 DynamicLoader& GuestContainer::Modules() { return *impl_->dynamic; }
@@ -415,9 +412,6 @@ std::string GuestContainer::DescribeAddress(std::uint32_t address) const {
 
 std::string GuestContainer::LoadStatic(std::string* error) {
     std::string report = "Static ARM64 payload\n";
-    if (!SwdBindHostImports(*impl_->hle, error)) {
-        return report;
-    }
     impl_->machine->SetTickBudget(kInitializerTicks);
     for (const StaticImage& image : SwdStaticImages()) {
         const auto base = impl_->dynamic->OpenStatic(image, error);

@@ -62,6 +62,13 @@ struct RunningMachine {
     }
 };
 
+struct ExecutingFrame {
+    explicit ExecutingFrame(LiftedFrame& frame) : target(frame) { target.SetExecuting(true); }
+    ~ExecutingFrame() { target.SetExecuting(false); }
+
+    LiftedFrame& target;
+};
+
 // SVC #0xFFFFFF tells the host to stop; SVC #0 is the Linux syscall trap and
 // every other immediate belongs to an HLE stub.
 constexpr std::uint32_t kHaltSvc = 0x00FFFFFFu;
@@ -584,6 +591,13 @@ struct A32Machine::Impl {
         active_jit.store(stack.empty() ? base_jit : stack.back(), std::memory_order_release);
     }
 
+    struct NestedFrame {
+        NestedFrame(Impl& machine, LiftedFrame& frame) : owner(machine) { owner.PushJit(&frame); }
+        ~NestedFrame() { owner.PopJit(); }
+
+        Impl& owner;
+    };
+
     // A Jit cannot be re-entered (dynarmic asserts on it), so a guest call made
     // from inside an SVC handler runs on its own Jit with its own register file.
     // The stack mirrors the nesting depth; nothing is copied between them except
@@ -725,7 +739,7 @@ struct A32Machine::Impl {
     // The JIT's run loop: CacheInvalidation is a normal exit path, not a failure.
     std::uint32_t RunJit(LiftedFrame& target) {
         RunningMachine running(owner, &running_tid);
-        target.SetExecuting(true);
+        const ExecutingFrame executing(target);
         auto* const source = CallbacksOf(target);
         const auto hex = [](std::uint32_t value) {
             char buffer[16];
@@ -780,39 +794,6 @@ struct A32Machine::Impl {
                 continue;
             }
             if (const auto svc = LiftedThunk(pc)) {
-                if (pc == lifted_setjmp || pc == lifted_longjmp) {
-                    struct JumpBuffer {
-                        std::uint32_t pc, sp, cpsr, fpscr;
-                        std::array<std::uint32_t, 8> saved_regs;
-                        std::array<std::uint32_t, 16> saved_ext;
-                    };
-                    JumpBuffer buffer{};
-                    if (!arena.IsMapped(regs[0], sizeof(buffer))) {
-                        source->NoteError("unmapped jmp_buf " + hex(regs[0]));
-                        break;
-                    }
-                    if (pc == lifted_setjmp) {
-                        buffer.pc = regs[14];
-                        buffer.sp = regs[13];
-                        buffer.cpsr = target.Cpsr();
-                        buffer.fpscr = target.Fpscr();
-                        std::copy_n(regs.begin() + 4, 8, buffer.saved_regs.begin());
-                        std::copy_n(target.ExtRegs().begin() + 16, 16, buffer.saved_ext.begin());
-                        std::memcpy(arena.Ptr(regs[0]), &buffer, sizeof(buffer));
-                        regs[0] = 0;
-                    } else {
-                        std::memcpy(&buffer, arena.Ptr(regs[0]), sizeof(buffer));
-                        std::copy(buffer.saved_regs.begin(), buffer.saved_regs.end(), regs.begin() + 4);
-                        std::copy(buffer.saved_ext.begin(), buffer.saved_ext.end(), target.ExtRegs().begin() + 16);
-                        regs[0] = regs[1] ? regs[1] : 1;
-                        regs[13] = buffer.sp;
-                        regs[14] = buffer.pc;
-                        target.SetCpsr(buffer.cpsr);
-                        target.SetFpscr(buffer.fpscr);
-                    }
-                    branch_to_lr();
-                    continue;
-                }
                 regs[15] += 4;
                 source->CallSVC(*svc);
                 if (regs[15] == pc + 4) {
@@ -839,7 +820,6 @@ struct A32Machine::Impl {
             source->NoteError("no ARM64 entry for " + hex(pc) + " lr=" + hex(regs[14]));
             break;
         }
-        target.SetExecuting(false);
         return target.Regs()[0];
     }
 
@@ -1050,9 +1030,10 @@ std::uint32_t A32Machine::CallNested(std::uint32_t entry,
     // Start below the outer frame: the stack grows down, so reusing the base
     // pointer would overwrite the caller's locals.
     const std::uint32_t nested_sp = (outer.Regs()[13] - 64u) & ~7u;
-    impl_->PushJit(&nested);
-    const std::uint32_t result = impl_->Invoke(nested, impl_->return_trap, entry, args, nested_sp);
-    impl_->PopJit();
+    const std::uint32_t result = [&] {
+        const Impl::NestedFrame frame(*impl_, nested);
+        return impl_->Invoke(nested, impl_->return_trap, entry, args, nested_sp);
+    }();
 
     // A stop asked of the machine while the nested run was going has to end the
     // outer run as well: Stop() names the machine, not one Jit. The bit is taken
@@ -1097,13 +1078,13 @@ std::uint32_t A32Machine::CallNestedPreservingRegisters(
     const std::uint32_t saved_cpsr = outer.Cpsr();
 
     const std::uint32_t nested_sp = (saved_regs[13] - 64u) & ~7u;
-    impl_->PushJit(&nested);
-    const std::uint32_t result =
-        impl_->Invoke(nested, impl_->return_trap, entry, args, nested_sp);
+    const std::uint32_t result = [&] {
+        const Impl::NestedFrame frame(*impl_, nested);
+        return impl_->Invoke(nested, impl_->return_trap, entry, args, nested_sp);
+    }();
     if (result_high) {
         *result_high = nested.Regs()[1];
     }
-    impl_->PopJit();
 
     if ((static_cast<std::uint32_t>(impl_->halt_reason) &
          static_cast<std::uint32_t>(HaltReason::UserDefined3)) != 0) {

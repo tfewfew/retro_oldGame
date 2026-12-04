@@ -13,7 +13,6 @@
 #include "armbat/guest_arena.h"
 #include "armbat/guest_container.h"
 #include "armbat/log.h"
-#include "armbat/swd_aot.h"
 
 namespace swd {
 namespace {
@@ -35,9 +34,6 @@ std::string Start(JNIEnv* env, jclass callbacks, jstring files, jstring obb, jst
     game.store(container, std::memory_order_release);
     const std::string report = container->LoadStatic(&error);
     ARMBAT_LOG_TEXT(armbat::LogLevel::Info, "SwdAot", report);
-    if (error.empty() && !armbat::AotAuditImports(container->Arena())) {
-        return "Game native library verification failed";
-    }
     if (error.empty()) {
         ready.store(true, std::memory_order_release);
     }

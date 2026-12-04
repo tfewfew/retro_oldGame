@@ -92,7 +92,7 @@ def catalog(db, image_path=CPP / "static_images.cpp", lifted=CPP / "lifted"):
         modules[name] = module
         db.execute("INSERT INTO modules VALUES (?, ?, ?, ?)",
                    (name, soname, module.base, module.size))
-        for offset, addend, symbol, weak in IMPORT.findall(sections[name + "_imports"]):
+        for offset, addend, symbol, weak in IMPORT.findall(sections.get(name + "_imports", "")):
             module.imports[number(offset)] = symbol
             db.execute("INSERT INTO imports VALUES (?, ?, ?, ?, ?)",
                        (name, number(offset), number(addend), symbol, weak == "true"))
@@ -221,7 +221,7 @@ def scan_function(db, module, name, body):
 def scan(db, image_path=CPP / "static_images.cpp", lifted=CPP / "lifted"):
     modules = catalog(db, image_path, lifted)
     counts = defaultdict(Counter)
-    for path in sorted(lifted.glob("*_funcs_*.c")):
+    for path in sorted([*lifted.glob("*_funcs_*.c"), *lifted.glob("*_funcs_*.cpp")]):
         module = modules[path.name.split("_funcs_")[0]]
         text = path.read_text(encoding="utf-8")
         expected = Counter(OPERATION.findall(re.sub(r"/\*.*?\*/", "", text, flags=re.S)))
