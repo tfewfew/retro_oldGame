@@ -18,8 +18,6 @@ namespace armbat {
 class A32Machine;
 class GuestArena;
 class GuestHeap;
-class GuestMemory;
-class GuestKernel;
 
 // One call from guest code into a host implementation.
 class HleCall {
@@ -126,17 +124,8 @@ public:
     // thread, "tid: name@pc ...". Used by the hang watchdog.
     std::vector<std::string> ThreadTails(std::size_t per_thread) const;
 
-    // Adds an entry to the same ring from outside the HLE table, so a JNI
-    // dispatch interleaves with the imports that led to it. The JNI bridge
-    // identifies an env call by its table index, and formatting the index into a
-    // string on the guest's own thread made every JNI call allocate and take a
-    // lock; the ring keeps the number and the name is rendered on demand.
-    void RecordJniCall(std::uint32_t index, std::uint32_t pc);
-
     // Returns a block to the data area. `address` must be one AllocateData
-    // handed out; anything else is ignored. Guest code releases strings through
-    // ReleaseStringUTFChars, and without reuse a startup-long conversation
-    // between the guest and the framework runs the area dry.
+    // handed out. Other addresses are ignored.
     void ReleaseData(std::uint32_t address);
 
     std::size_t Count() const { return functions_.size(); }
@@ -151,7 +140,7 @@ private:
     bool Dispatch(std::uint32_t svc, A32Machine& machine);
     bool DispatchIndex(std::uint32_t index, A32Machine& machine);
     void CensusCall(std::uint32_t index) const;
-    void Record(std::uint32_t index, std::uint32_t pc, bool jni) const;
+    void Record(std::uint32_t index, std::uint32_t pc) const;
     std::string DescribeRecent(const RecentCall& entry) const;
 
     A32Machine& machine_;
@@ -180,7 +169,6 @@ private:
     struct RecentCall {        std::int32_t thread = 0;
         std::uint32_t pc = 0;
         std::uint32_t index = 0;
-        bool jni = false;
     };
     // A ring of plain records: formatting a name per call would allocate on the
     // guest's thread, and the hang report is the only reader.
@@ -210,22 +198,6 @@ void RegisterStandardFunctions(HleRegistry& registry);
 // the function it came from. An ARMv7 image has no unwinder here.
 void NoteGuestAbort(std::uint32_t return_address);
 std::uint32_t LastGuestAbort();
-
-// The Android platform libraries: assets, configuration, window, looper, input
-// and EGL. Assets are the platform's own AssetManager, so nothing here needs the
-// archive: AAssetManager_fromJava converts the Java object the guest passes.
-
-// The guest's allocator. libjnigraphics copies a Java bitmap into guest memory
-// and hands the guest its address, which only the guest heap can provide.
-void SetGuestHeap(GuestHeap* heap);
-
-// The guest's address-space manager. A whole APK asset goes here: AAsset_getBuffer
-// hands the guest a pointer to megabytes of data that stays valid until the asset
-// is closed, and the HLE data area is too small to hold a pack's worth of them.
-void SetGuestMemory(GuestMemory* memory);
-
-// The guest kernel owns the descriptors returned by AAsset_openFileDescriptor.
-void SetGuestKernel(GuestKernel* kernel);
 
 void RegisterAndroidFunctions(HleRegistry& registry);
 

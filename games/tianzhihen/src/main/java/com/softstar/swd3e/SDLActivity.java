@@ -70,7 +70,7 @@ public class SDLActivity extends Activity {
 
     public static native void nativeFlipBuffers();
 
-    public static native int nativeInit(Object obj);
+    public static native int nativeInit(String[] arguments);
 
     public static native void nativeLowMemory();
 

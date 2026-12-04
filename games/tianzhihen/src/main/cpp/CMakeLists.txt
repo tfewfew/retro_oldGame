@@ -11,6 +11,7 @@ set_target_properties(swd3e_lifted PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 add_library(swd3e_aot SHARED
     swd_jni.cpp
+    swd_android.cpp
     swd_input.cpp
     swd_aot.cpp
     swd_imports.cpp
@@ -39,7 +40,6 @@ add_library(swd3e_aot SHARED
     armbat/src/kernel/guest_modules.cpp
     armbat/src/loader/dynamic_loader.cpp
     armbat/src/loader/static_loader.cpp
-    armbat/src/jni/jni_bridge.cpp
     armbat/src/runtime/crash_handler.cpp
     armbat/src/runtime/handles.cpp
     armbat/src/runtime/log.cpp

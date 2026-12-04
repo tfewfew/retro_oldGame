@@ -15,7 +15,7 @@ final class GameRuntime {
         }
         System.loadLibrary("swd3e_aot");
         File obb = new File(jnihelp.APKX).getAbsoluteFile().getParentFile();
-        String error = initialize(context.getClassLoader(), context.getFilesDir().getAbsolutePath(),
+        String error = initialize(AndroidPlatform.class, context.getFilesDir().getAbsolutePath(),
                 obb.getAbsolutePath(),
                 Environment.getExternalStorageDirectory().getAbsolutePath());
         if (error != null) {
@@ -24,7 +24,7 @@ final class GameRuntime {
         loaded = true;
     }
 
-    private static native String initialize(ClassLoader loader, String files, String obb,
+    private static native String initialize(Class<?> platform, String files, String obb,
             String sharedStorage);
 
     static int gameMode() {

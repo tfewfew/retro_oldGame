@@ -14,7 +14,6 @@ class GuestArena;
 class GuestHeap;
 class HleRegistry;
 class DynamicLoader;
-class JniBridge;
 
 // One guest world for one application: the arena, the machine and the HLE
 // subsystems that its libraries can reach while being mapped and initialized.
@@ -39,16 +38,13 @@ public:
     // An initialization failure is returned in error.
     std::string LoadStatic(std::string* error);
 
-    // The guest world, for the JNI bridge: it has to call into the mapped
-    // libraries, resolve their exported JNI entry points and use the same HLE
-    // table and heap the guest does.
+    // Components of the lifted game runtime.
     A32Machine& Machine();
     GuestArena& Arena();
     GuestHeap& Heap();
     HleRegistry& Imports();
     DynamicLoader& Modules();
     StaticLoader& Loader();
-    JniBridge& Jni();
 
     // The guest's own folders on the shared storage: the stand-ins for
     // /data/data/<package> and /sdcard/Android/obb/<package>, the package the

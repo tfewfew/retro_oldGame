@@ -12,7 +12,6 @@
 #include <unistd.h>
 
 #include "armbat/guest_arena.h"
-#include "armbat/jni_bridge.h"
 #include "armbat/log.h"
 
 namespace armbat {

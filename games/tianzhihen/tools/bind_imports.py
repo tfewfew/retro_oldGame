@@ -49,7 +49,11 @@ def host_ids(bindings):
             required[binding.host] |= not binding.weak
     ids = {}
     rows = []
-    for index, (name, required_symbol) in enumerate(sorted(required.items())):
+    # Preserve the existing generated C identifiers after removing the Android JNI import.
+    for index, name in enumerate(sorted(required.keys() | {"ANativeWindow_fromSurface"})):
+        if name not in required:
+            continue
+        required_symbol = required[name]
         identifier = f"SwdHost{index}_{re.sub('[^a-zA-Z0-9]+', '_', name).strip('_')}"
         ids[name] = identifier
         rows.append(f'SWD_HOST_BINDING({identifier}, "{name}", {str(required_symbol).lower()})')
@@ -164,8 +168,8 @@ def bind_imports(lifted, image_path, output):
         db.executescript(SCHEMA)
         scan(db, image_path, lifted)
         bindings = collect_bindings(db)
-        if len(bindings) != 677:
-            raise ValueError(f"Expected 677 slots from the pinned images, found {len(bindings)}")
+        if len(bindings) != 674:
+            raise ValueError(f"Expected 674 slots from the pinned images, found {len(bindings)}")
         ids, host_rows = host_ids(bindings)
         rewritten = rewrite_loads(db, lifted, bindings, ids)
         emit_tables(output, bindings, ids, host_rows)

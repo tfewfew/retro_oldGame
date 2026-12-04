@@ -95,7 +95,6 @@ constexpr ImportBinding import_bindings[] = {
     {0x60b7e30, 0x0, SwdHost153_memcpy, false},  // memcpy
     {0x60b7e34, 0x0, SwdHost188_pthread_setspecific, false},  // pthread_setspecific
     {0x60b7e38, 0x0, SwdHost4_android_log_print, false},  // __android_log_print
-    {0x60b7e3c, 0x0, SwdHost0_ANativeWindow_fromSurface, false},  // ANativeWindow_fromSurface
     {0x60b7e40, 0x0, SwdHost1_ANativeWindow_release, false},  // ANativeWindow_release
     {0x60b7e44, 0x0, SwdHost149_lseek, false},  // lseek
     {0x60b7e48, 0x0, SwdHost177_pthread_key_create, false},  // pthread_key_create
@@ -480,7 +479,6 @@ constexpr ImportBinding import_bindings[] = {
     {0x65e0cc8, 0x0, SwdHost42_dl_unwind_find_exidx, true},  // __gnu_Unwind_Find_exidx
     {0x65e0ce4, 0x0, SwdHost8_cxa_atexit, false},  // __cxa_atexit
     {0x65e0ce8, 0x0, SwdHost11_cxa_finalize, false},  // __cxa_finalize
-    {0x65e0cec, 0x602d121, SwdHostImportCount, false},  // SDL_Android_Init
     {0x65e0cf0, 0x600f945, SwdHostImportCount, false},  // SDL_SetMainReady
     {0x65e0cf4, 0x60503f9, SwdHostImportCount, false},  // SDL_strdup
     {0x65e0cf8, 0x60501cd, SwdHostImportCount, false},  // SDL_free
@@ -489,7 +487,6 @@ constexpr ImportBinding import_bindings[] = {
     {0x65e0d04, 0x0, SwdHost145_localtime, false},  // localtime
     {0x65e0d08, 0x0, SwdHost211_sprintf, false},  // sprintf
     {0x65e0d0c, 0x6051439, SwdHostImportCount, false},  // SDL_GetTicks
-    {0x65e0d10, 0x602c99d, SwdHostImportCount, false},  // Android_JNI_GetEnv
     {0x65e0d14, 0x0, SwdHost219_strcpy, false},  // strcpy
     {0x65e0d18, 0x0, SwdHost155_memset, false},  // memset
     {0x65e0d1c, 0x0, SwdHost15_stack_chk_fail, false},  // __stack_chk_fail

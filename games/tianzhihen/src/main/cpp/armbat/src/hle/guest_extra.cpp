@@ -43,7 +43,6 @@
 #include "armbat/guest_arena.h"
 #include "armbat/guest_cpu.h"
 #include "armbat/hle.h"
-#include "armbat/jni_bridge.h"
 
 // The long tail of libc and libm: everything an ARMv7 image imports that the
 // container can serve by simply calling the host. Layouts that differ between

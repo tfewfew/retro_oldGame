@@ -38,7 +38,6 @@
 #include "armbat/crash_handler.h"
 #include "armbat/hle.h"
 #include "android64_bridges.h"
-#include "armbat/jni_bridge.h"
 
 namespace armbat {
 namespace {
@@ -172,15 +171,6 @@ struct GuestContainer::Impl {
             *error = "kernel: " + kernel_error;
             return false;
         }
-        SetGuestHeap(heap.get());
-        SetGuestMemory(&kernel->Memory());
-        SetGuestKernel(kernel.get());
-        jni = std::make_unique<JniBridge>(*owner);
-        std::string jni_error;
-        if (!jni->Prepare(&jni_error)) {
-            *error = "jni: " + jni_error;
-            return false;
-        }
 
         ARMBAT_LOG_INFO("Armbat", "arena: base=%p size=0x%llx heap=0x%08x",
                             static_cast<void*>(arena.Base()),
@@ -312,7 +302,6 @@ struct GuestContainer::Impl {
     std::unique_ptr<DynamicLoader> dynamic;
     GuestContainer* owner = nullptr;
     std::unique_ptr<GuestKernel> kernel;
-    std::unique_ptr<JniBridge> jni;
     // Where /data/data/<package> lands on the host. Created once, before the
     // guest can write anything. Set from the shell when the guest's tree lives
     // on the shared storage, otherwise derived from the cache directory.
@@ -346,7 +335,6 @@ GuestContainer::~GuestContainer() {
     // The sensor handles point into that same arena; stop the pump that feeds
     // them first.
     StopGuestSensors();
-	SetGuestKernel(nullptr);
 }
 
 bool GuestContainer::Start(std::string* error) {
@@ -372,7 +360,6 @@ GuestHeap& GuestContainer::Heap() { return *impl_->heap; }
 HleRegistry& GuestContainer::Imports() { return *impl_->hle; }
 DynamicLoader& GuestContainer::Modules() { return *impl_->dynamic; }
 StaticLoader& GuestContainer::Loader() { return *impl_->loader; }
-JniBridge& GuestContainer::Jni() { return *impl_->jni; }
 
 bool GuestContainer::RunOnGuestThread(std::uint32_t entry, const std::vector<std::uint32_t>& args,
                                       std::uint32_t* result, std::uint32_t* result_high) {

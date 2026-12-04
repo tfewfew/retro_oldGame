@@ -169,20 +169,6 @@ L_exit:
   rc_set_pc(s, npc);
 }
 
-/* ANativeWindow_fromSurface@plt */
-void sdl_f_0000f3b0(rc_state *s) {
-  RC_LOCALS(sdl_base);
-  RC_SYNC_IN();
-  RC_TICK();
-L_f3b0: RC_BLOCK(0xf3b0u);
-  /*f3b0*/ r12 = (B + 0xf3b8u) + 0x0u;
-  /*f3b4*/ r12 = r12 + 0xa8000u;
-  /*f3b8*/ { uint32_t a_ = (r12 + 0xa84u); uint32_t w_ = (r12 + 0xa84u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost0_ANativeWindow_fromSurface); r12 = w_; EXIT(v_); }
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
 /* ANativeWindow_release@plt */
 void sdl_f_0000f3bc(rc_state *s) {
   RC_LOCALS(sdl_base);

@@ -15,7 +15,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Scanner;
 
@@ -29,29 +28,15 @@ public class jnihelp {
     static String Inter_BASE_PATH = "";
     static String GAMESAVE_PATH = "";
     static int InstalledAPKX = 0;
-    public static long APKXfilelen = 0;
-    public static long APKXfileoff = 0;
     public static int dataPlace = 0;
     public static String dataLocation = null;
     public static int savePlace = 0;
-    private static HashMap<Integer, AssetFileDescriptor> filepool = new HashMap<>();
     private static boolean runninginit = false;
     private static int OptionChecks = -1;
 
-    public class filectrl {
-        public AssetFileDescriptor file;
-
-        public filectrl() {
-        }
-    }
 
     public static void init(Context c) {
         context = c;
-    }
-
-    // BannerClass::update returns early for 0. Returning 2 activates the offline OBB banners.
-    public static int ADCheck() {
-        return 0;
     }
 
     public static void APKX_Open() throws IOException {
@@ -78,46 +63,9 @@ public class jnihelp {
         return archive.openStream(filename);
     }
 
-    public static int APKX_OPEN(String filename) {
-        AssetFileDescriptor fd = getAPKXfd(filename);
-        int i = 0;
-        while (i < 3000 && filepool.containsKey(Integer.valueOf(i))) {
-            i++;
-        }
-        filepool.put(Integer.valueOf(i), fd);
-        return i;
-    }
-
-    public static void APKX_CLOSE(int id) {
-        filepool.remove(Integer.valueOf(id));
-    }
-
-    public static AssetFileDescriptor getAPKXfd(String filename) {
+    static AssetFileDescriptor openStoredEntry(String name) {
         ObbArchive archive = expansionFile;
-        AssetFileDescriptor afd = archive == null ? null : archive.getAssetFileDescriptor(filename);
-        if (afd == null) {
-            Log.e("getAPKXfd", filename);
-        }
-        return afd;
-    }
-
-    public static long GetAPKXFileLen() {
-        return APKXfilelen;
-    }
-
-    public static long GetAPKXFileOffset() {
-        return APKXfileoff;
-    }
-
-    public static String GetAPKXpath() {
-        return APKX;
-    }
-
-    // Compatibility callbacks called by the compiled engine's menu.
-    public static void CallChartboostMoreApp() {
-    }
-
-    public static void CallWebBrowser() {
+        return archive == null ? null : archive.getAssetFileDescriptor(name);
     }
 
     public static void showAleartDialog(int title, int msg) {

@@ -7,6 +7,7 @@ from tempfile import TemporaryDirectory
 from source_inputs import HERE, LIBRARIES, inputs, run, upstream, write_changed
 from bind_imports import bind_imports
 from extract_static import generate_static
+from port_android import port_android
 
 DROIDLIFT = ("https://github.com/thedankest/droidlift.git", "71df8d4157b5ebb17cffc14230bff2dea5eb4a64")
 
@@ -78,6 +79,7 @@ def main():
         generate_static(libraries, staged, args.static_output)
         fixes = Path(__file__).with_name("lifted-fixes.patch").resolve()
         run("git", "-C", staged, "apply", "--ignore-space-change", fixes)
+        port_android(staged, args.static_output)
         bind_imports(staged, args.static_output, args.static_output.parent)
         copy_sources(staged, droidlift, args.output)
 

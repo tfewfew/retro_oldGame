@@ -420,25 +420,18 @@ bool HleRegistry::Prepare(std::string* error) {
     return true;
 }
 
-void HleRegistry::Record(std::uint32_t index, std::uint32_t pc, bool jni) const {
+void HleRegistry::Record(std::uint32_t index, std::uint32_t pc) const {
     static thread_local const std::int32_t thread = ::gettid();
     const std::uint64_t slot = recent_index_.fetch_add(1, std::memory_order_relaxed);
     RecentCall& entry = recent_[slot % kRecentCount];
     entry.thread = thread;
     entry.pc = pc;
     entry.index = index;
-    entry.jni = jni;
-}
-
-void HleRegistry::RecordJniCall(std::uint32_t index, std::uint32_t pc) {
-    Record(index, pc, true);
 }
 
 std::string HleRegistry::DescribeRecent(const RecentCall& entry) const {
     char text[128];
-    if (entry.jni) {
-        std::snprintf(text, sizeof(text), "jni#%u@0x%08x", entry.index, entry.pc);
-    } else if (entry.index < names_.size()) {
+    if (entry.index < names_.size()) {
         std::snprintf(text, sizeof(text), "%s@0x%08x", names_[entry.index].c_str(), entry.pc);
     } else {
         std::snprintf(text, sizeof(text), "#%u@0x%08x", entry.index, entry.pc);
@@ -611,7 +604,7 @@ bool HleRegistry::DispatchIndex(std::uint32_t index, A32Machine& machine) {
     for (std::size_t i = 0; i < 4; ++i) {
         last_args_[i].store(call.Arg(i), std::memory_order_relaxed);
     }
-    Record(index, machine.Reg(14), false);
+    Record(index, machine.Reg(14));
     machine.SetHleCall(names_[index].c_str());
     CensusCall(index);
     functions_[index](call);
