@@ -22,18 +22,16 @@ public:
     bool Release(std::uint32_t address);
 
 private:
-    struct Block {
-        std::uint32_t size;
-        bool used;
-    };
-    using Blocks = std::map<std::uint32_t, Block>;
+    using Blocks = std::map<std::uint32_t, std::uint32_t>;
 
     std::uint32_t AllocateLocked(std::uint32_t size);
     void ReleaseLocked(Blocks::iterator block);
+    void ResizeFreeBlock(Blocks::iterator block, std::uint32_t address, std::uint32_t size);
 
     armbat::GuestArena& arena_;
     std::uint32_t base_, size_;
-    Blocks blocks_;
+    Blocks allocated_;
+    Blocks free_;
     std::mutex mutex_;
 };
 

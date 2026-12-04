@@ -4,6 +4,7 @@
 #include <cstring>
 #include <iterator>
 #include <new>
+#include <utility>
 
 #include "armbat/guest_arena.h"
 
@@ -28,24 +29,35 @@ bool GameAllocator::Initialize() {
     if (!arena_.Map(base_, size_)) {
         return false;
     }
-    blocks_.emplace(base_, Block{size_, false});
+    free_.emplace(base_, size_);
     return true;
 }
 
 std::uint32_t GameAllocator::AllocateLocked(std::uint32_t size) {
-    const auto match = std::find_if(blocks_.begin(), blocks_.end(), [size](const auto& entry) {
-        return !entry.second.used && entry.second.size >= size;
+    const auto match = std::find_if(free_.begin(), free_.end(), [size](const auto& entry) {
+        return entry.second >= size;
     });
-    if (match == blocks_.end()) {
+    if (match == free_.end()) {
         return 0;
     }
     const auto address = match->first;
-    const auto remaining = match->second.size - size;
-    if (remaining) {
-        blocks_.emplace(address + size, Block{remaining, false});
+    const auto remaining = match->second - size;
+    if (!remaining) {
+        allocated_.insert(free_.extract(match));
+    } else {
+        allocated_.emplace(address, size);
+        ResizeFreeBlock(match, address + size, remaining);
     }
-    match->second = {size, true};
     return address;
+}
+
+void GameAllocator::ResizeFreeBlock(Blocks::iterator block, std::uint32_t address, std::uint32_t size) {
+    auto node = free_.extract(block);
+    if (size) {
+        node.key() = address;
+        node.mapped() = size;
+        free_.insert(std::move(node));
+    }
 }
 
 std::uint32_t GameAllocator::Allocate(std::uint32_t size) {
@@ -62,26 +74,28 @@ std::uint32_t GameAllocator::Allocate(std::uint32_t size) {
 }
 
 void GameAllocator::ReleaseLocked(Blocks::iterator block) {
-    auto next = std::next(block);
-    if (next != blocks_.end() && !next->second.used) {
-        block->second.size += next->second.size;
-        blocks_.erase(next);
+    // Reuse the allocated node so releasing a block needs no allocation.
+    auto node = allocated_.extract(block);
+    const auto address = node.key();
+    auto next = free_.lower_bound(address);
+    if (next != free_.end() && std::uint64_t{address} + node.mapped() == next->first) {
+        node.mapped() += next->second;
+        next = free_.erase(next);
     }
-    if (block != blocks_.begin()) {
-        auto previous = std::prev(block);
-        if (!previous->second.used) {
-            previous->second.size += block->second.size;
-            blocks_.erase(block);
+    if (next != free_.begin()) {
+        const auto previous = std::prev(next);
+        if (std::uint64_t{previous->first} + previous->second == address) {
+            previous->second += node.mapped();
             return;
         }
     }
-    block->second.used = false;
+    free_.insert(next, std::move(node));
 }
 
 bool GameAllocator::Release(std::uint32_t address) {
     const std::lock_guard guard(mutex_);
-    const auto block = blocks_.find(address);
-    if (block == blocks_.end() || !block->second.used) {
+    const auto block = allocated_.find(address);
+    if (block == allocated_.end()) {
         return false;
     }
     ReleaseLocked(block);
@@ -102,30 +116,24 @@ std::uint32_t GameAllocator::Reallocate(std::uint32_t address, std::uint32_t siz
     }
 
     const std::lock_guard guard(mutex_);
-    const auto block = blocks_.find(address);
-    if (block == blocks_.end() || !block->second.used) {
+    const auto block = allocated_.find(address);
+    if (block == allocated_.end()) {
         return 0;
     }
-    const auto previous_size = block->second.size;
+    const auto previous_size = block->second;
     if (aligned == previous_size) {
         return address;
     }
-    const auto next = std::next(block);
-    if (next != blocks_.end() && !next->second.used &&
-        std::uint64_t{previous_size} + next->second.size >= aligned) {
-        auto remainder = blocks_.extract(next);
-        remainder.mapped().size = previous_size + remainder.mapped().size - aligned;
-        if (remainder.mapped().size) {
-            remainder.key() = address + aligned;
-            blocks_.insert(std::move(remainder));
-        }
-        block->second.size = aligned;
+    const auto next = free_.find(address + previous_size);
+    if (next != free_.end() && std::uint64_t{previous_size} + next->second >= aligned) {
+        ResizeFreeBlock(next, address + aligned, previous_size + next->second - aligned);
+        block->second = aligned;
         return address;
     }
     if (aligned < previous_size) {
         try {
-            blocks_.emplace(address + aligned, Block{previous_size - aligned, false});
-            block->second.size = aligned;
+            free_.emplace(address + aligned, previous_size - aligned);
+            block->second = aligned;
         } catch (const std::bad_alloc&) {
             // The existing block still satisfies the smaller request.
         }
