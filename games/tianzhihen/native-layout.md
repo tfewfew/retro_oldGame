@@ -48,7 +48,8 @@ ORDER BY offset;
 | `MainActor`、`gView` | 原玩家索引在 SWD `+0x1093ac`。原视口边界在 `+0xece28`，依次是左、上、右、下四个 32 位值 | `PlayConsole` 和原生输入快照直接读取 `SwdGameState` 的索引与视口原点。地图渲染和场景脚本读写同一份原生边界。 |
 | `ROLE` 坐标前缀 | `+0xeea/+0xeec` 和 `+0xf06/+0xf08` 各有一对 16 位坐标，`+0x29d6` 是 16 位选择字段 | `ROLE::GetAbsXy` (`0x89808`) 选择坐标组。`AddPos`、`SetPos` 写入第一组，`SetPos` 还从 `+0xed4` 复制 28 字节到 `+0xef0`。类总大小待确认。 |
 | `SDL_Rect` | `x/y/w/h` 在 `+0x00/+0x04/+0x08/+0x0c`，各 32 位 | 两种 ABI 的布局一致，直接交给 ARM64 SDL2。 |
-| `SDL_Surface` | 原分配大小 `0x3c`。`+0x04` 是格式指针，`+0x08/+0x0c/+0x10` 是宽、高和行跨度，`+0x14` 是像素指针 | 旧调用者和 SDL 表面读写同一块像素内存。表面标志、格式和调色板仍经旧布局同步。[`swd_sdl_surface.cpp`](src/main/cpp/swd_sdl_surface.cpp) |
+| `SDL_Surface` | 原分配大小 `0x3c`。`+0x04` 是格式指针，`+0x08/+0x0c/+0x10` 是宽、高和行跨度，`+0x14` 是像素指针 | 字形元数据存入原生 `userdata`。逐像素绘制和行拷贝直接使用原生尺寸、行跨度和像素指针。部分游戏对象仍用旧表面地址及布局，共用游戏堆内的像素缓冲。[`swd_sdl_surface.cpp`](src/main/cpp/swd_sdl_surface.cpp) |
+| `SDL_PixelFormat`、`SDL_Palette` | 原格式对象的 `+0x09` 是每像素字节数，`+0x0c/+0x10/+0x14` 是 RGB 掩码 | 游戏直接读取原生格式的字节数和掩码，颜色映射及图片、字形解码使用 SDL 管理的原生调色板。已移除格式、调色板和颜色数组的旧副本和同步。[表面访问点](tools/port_surfaces.py) |
 | `SDL_RWops` | 原分配大小 `0x3c`，`+0x00…+0x10` 为五个 32 位回调地址，`+0x14` 为类型 | 文件流直接使用 ARM64 SDL2 的对象和回调。磁盘流持有 `FILE*`，OBB 流持有文件描述符、64 位范围和游标。[`swd_sdl_rw.cpp`](src/main/cpp/swd_sdl_rw.cpp) |
 | `cBinker` | 原分配大小 `0x4b8`，`SMPEG_Info` 从 `+0x410` 开始，帧、解码器、纹理和互斥锁字段曾使用 32 位引用 | 原生视频对象直接持有 `SMPEG_Info`、`SMPEG_Frame*`、`SMPEG*`、SDL 纹理和互斥锁。解码和纹理上传共享原生帧，关闭时卸载音轨并释放解码器和 SDL 对象。 |
 
@@ -72,7 +73,7 @@ ORDER BY offset;
 
 标题菜单、游戏循环和玩家输入直接读取游戏线程上的原生 `SDL_Event`，用完整的 `SDL_TouchID` 查找 `SDL_Finger`。显示初始化按原生结构分配 `SDL_DisplayMode` 与 `SDL_RendererInfo`。显示配置的 `+0x5c` 保存原生 `SwdDisplayTarget` 数组在游戏地址空间内的偏移。每项直接持有 SDL 的窗口、渲染器和纹理，主显示项另外持有帧上传表面。退出及初始化失败时释放这些对象。[输入事件](src/main/cpp/swd_event.cpp) · [显示对象](src/main/cpp/swd_display.cpp)
 
-主帧呈现和视频播放从显示对象直接读取渲染器和纹理指针。像素缓冲在创建表面时交给 SDL，逐帧绘制与上传使用同一份内存。带裁剪矩形的绘制在呈现后释放临时纹理。游戏内部仍通过原布局访问部分表面及其像素格式。[主帧呈现](src/main/cpp/swd_sdl_surface.cpp) · [视频对象](src/main/cpp/swd_video.cpp)
+主帧呈现和视频播放从显示对象直接读取渲染器和纹理指针。像素缓冲在创建表面时交给 SDL，逐帧绘制与上传使用同一份内存。带裁剪矩形的绘制在呈现后释放临时纹理。表面自拷贝的临时副本由 ARM64 源码直接分配和释放。后备表面、离屏表面和资源持有者仍通过原地址引用表面，部分消费者仍直接读取旧尺寸和像素缓冲字段。[主帧呈现](src/main/cpp/swd_sdl_surface.cpp) · [视频对象](src/main/cpp/swd_video.cpp)
 
 混音频道、音乐、采样块和音频转换对象由原生 SDL_mixer 管理。游戏播放列表保存原生 `Mix_Music*`，标题菜单与音效数据库的播放记录保存原生 `Mix_Chunk*`。PCM、视频音轨、音乐和频道结束回调都直接进入 ARM64 函数。播放器和视频打开原生 `SDL_RWops`。[音频对象](src/main/cpp/swd_media.h) · [音频回调](src/main/cpp/swd_sdl_audio.cpp) · [视频对象](src/main/cpp/swd_video.cpp)
 

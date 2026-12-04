@@ -4184,7 +4184,7 @@ L_48850: RC_BLOCK(0x48850u);
   /*48882*/ ;
   /*48884*/ if ((fc && !fz)) { ST8((r3 + 0x7u), r2); }
   /*48886*/ ST16((r3 + 0x8u), r7);
-  /*48888*/ ST32((r5 + 0x18u), r3);
+  /*48888*/ swd_surface_set_glyph_data(r5, r3);
   /*4888a*/ r13 = r13 + 0x14u;
   /*4888c*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_48890: RC_BLOCK(0x48890u);
@@ -4338,11 +4338,11 @@ L_48944: RC_BLOCK(0x48944u);
 L_48996: RC_BLOCK(0x48996u);
   /*48996*/ r8 = r0;
   /*48998*/ if (r0 != 0) goto L_489b4;
-  /*4899a*/ r0 = LD32((r7 + 0x18u));
+  /*4899a*/ r0 = swd_surface_glyph_data(r7);
   /*4899c*/ if (r0 == 0) goto L_489a6;
   /*4899e*/ { r14 = B + 0x489a3u; swd_heap_release(r0); r0 = 0; }
 L_489a2: RC_BLOCK(0x489a2u);
-  /*489a2*/ ST32((r7 + 0x18u), r8);
+  /*489a2*/ swd_surface_set_glyph_data(r7, 0);
 L_489a6: RC_BLOCK(0x489a6u);
   /*489a6*/ r0 = r7;
   /*489a8*/ { r14 = B + 0x489adu; swd_surface_free(r0); r0 = 0; }
@@ -4394,13 +4394,12 @@ L_489b4: RC_BLOCK(0x489b4u);
   /*48a14*/ if (fz) { goto L_48a88; }
   /*48a16*/ r2 = LD32((r11 + 0x0u));
   /*48a1a*/ r0 = LD32((r7 + 0x14u));
-  /*48a1c*/ r3 = LD32((r7 + 0x4u));
   /*48a1e*/ r1 = LD32((r2 + 0x14u));
   /*48a20*/ ST32((r13 + 0x50u), r0);
   /*48a22*/ r0 = LD32((r2 + 0x10u));
   /*48a24*/ ST32((r13 + 0x4cu), r1);
   /*48a26*/ r1 = LD32((r2 + 0x8u));
-  /*48a28*/ r3 = LD8((r3 + 0x9u));
+  /*48a28*/ r3 = swd_surface_bpp(r7);
   /*48a2a*/ ST32((r13 + 0x3cu), r0);
   /*48a2c*/ ST32((r13 + 0x54u), r1);
   /*48a2e*/ (void)ADDS(r3, 0xfffffffbu, 1);
@@ -4432,12 +4431,12 @@ L_48a64: RC_BLOCK(0x48a64u);
   /*48a68*/ r0 = r7;
   /*48a6a*/ { r14 = B + 0x48a6fu; r0 = (uint32_t)swd_surface_blit(r0, r1, r2, r3); }
 L_48a6e: RC_BLOCK(0x48a6eu);
-  /*48a6e*/ r0 = LD32((r7 + 0x18u));
+  /*48a6e*/ r0 = swd_surface_glyph_data(r7);
   /*48a70*/ if (r0 == 0) goto L_48a7a;
   /*48a72*/ { r14 = B + 0x48a77u; swd_heap_release(r0); r0 = 0; }
 L_48a76: RC_BLOCK(0x48a76u);
   /*48a76*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
-  /*48a78*/ ST32((r7 + 0x18u), r3);
+  /*48a78*/ swd_surface_set_glyph_data(r7, 0);
 L_48a7a: RC_BLOCK(0x48a7au);
   /*48a7a*/ r0 = r7;
   /*48a7c*/ { r14 = B + 0x48a81u; swd_surface_free(r0); r0 = 0; }
@@ -4446,17 +4445,16 @@ L_48a80: RC_BLOCK(0x48a80u);
   /*48a82*/ r13 = r13 + 0x84u;
   /*48a84*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_48a88: RC_BLOCK(0x48a88u);
-  /*48a88*/ r0 = LD32((r7 + 0x18u));
+  /*48a88*/ r0 = swd_surface_glyph_data(r7);
   /*48a8a*/ (void)ADDS(r0, 0xffffffffu, 1);
   /*48a8c*/ if (fz) { { RC_TICK(); goto L_489a6; } }
   /*48a8e*/ { r14 = B + 0x48a93u; swd_heap_release(r0); r0 = 0; }
 L_48a92: RC_BLOCK(0x48a92u);
   /*48a92*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
-  /*48a94*/ ST32((r7 + 0x18u), r3);
+  /*48a94*/ swd_surface_set_glyph_data(r7, 0);
   /*48a96*/ { RC_TICK(); goto L_489a6; }
 L_48a98: RC_BLOCK(0x48a98u);
-  /*48a98*/ r3 = LD32((r2 + 0x4u));
-  /*48a9a*/ r3 = LD8((r3 + 0x9u));
+  /*48a9a*/ r3 = swd_surface_bpp(r2);
   /*48a9c*/ (void)ADDS(r3, 0xfffffffbu, 1);
   /*48a9e*/ if (!fz) { { RC_TICK(); goto L_48a40; } }
   /*48aa0*/ r0 = LD32((r13 + 0x20u));
@@ -4579,8 +4577,7 @@ L_48b88: RC_BLOCK(0x48b88u);
   /*48bbc*/ if ((!fz && fn == fv)) { ST32((r4 + 0x4u), r11); }
   /*48bc0*/ { RC_TICK(); goto L_48b7c; }
 L_48bc2: RC_BLOCK(0x48bc2u);
-  /*48bc2*/ r3 = LD32((r2 + 0x4u));
-  /*48bc4*/ r3 = LD8((r3 + 0x9u));
+  /*48bc4*/ r3 = swd_surface_bpp(r2);
   /*48bc6*/ (void)ADDS(r3, 0xfffffffdu, 1);
   /*48bc8*/ if (fz) { goto L_48d38; }
   /*48bcc*/ (void)ADDS(r3, 0xfffffffbu, 1);
@@ -5031,7 +5028,7 @@ L_48fb0: RC_BLOCK(0x48fb0u);
   /*48fb0*/ r5 = LD32((r13 + 0x20u));
   /*48fb2*/ r2 = r3;
   /*48fb4*/ r6 = LD32((r13 + 0x1cu));
-  /*48fb6*/ r1 = LD32((r7 + 0x18u));
+  /*48fb6*/ r1 = swd_surface_glyph_data(r7);
   /*48fb8*/ r4 = LD32((r5 + 0x5cu));
   /*48fba*/ r0 = r5;
   /*48fbc*/ r3 = LD32((r13 + 0xb8u));
@@ -5088,12 +5085,12 @@ L_49008: RC_BLOCK(0x49008u);
   /*49028*/ ST32((r13 + 0x7cu), r4);
   /*4902a*/ { r14 = B + 0x4902fu; r0 = (uint32_t)swd_surface_blit(r0, r1, r2, r3); }
 L_4902e: RC_BLOCK(0x4902eu);
-  /*4902e*/ r0 = LD32((r8 + 0x18u));
+  /*4902e*/ r0 = swd_surface_glyph_data(r8);
   /*49032*/ if (r0 == 0) goto L_4903e;
   /*49034*/ { r14 = B + 0x49039u; swd_heap_release(r0); r0 = 0; }
 L_49038: RC_BLOCK(0x49038u);
   /*49038*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
-  /*4903a*/ ST32((r8 + 0x18u), r3);
+  /*4903a*/ swd_surface_set_glyph_data(r8, 0);
 L_4903e: RC_BLOCK(0x4903eu);
   /*4903e*/ r0 = r8;
   /*49040*/ { r14 = B + 0x49045u; swd_surface_free(r0); r0 = 0; }
@@ -5129,7 +5126,7 @@ L_49074: RC_BLOCK(0x49074u);
 L_49082: RC_BLOCK(0x49082u);
   /*49082*/ r6 = LD32((r13 + 0x20u));
   /*49084*/ r2 = r3;
-  /*49086*/ r1 = LD32((r7 + 0x18u));
+  /*49086*/ r1 = swd_surface_glyph_data(r7);
   /*49088*/ r3 = LD32((r13 + 0xb8u));
   /*4908a*/ r5 = LD32((r6 + 0x5cu));
   /*4908c*/ r0 = r6;
@@ -5205,11 +5202,11 @@ L_4910c: RC_BLOCK(0x4910cu);
   /*49132*/ ST32((r13 + 0x7cu), r14);
   /*49136*/ { r14 = B + 0x4913bu; r0 = (uint32_t)swd_surface_blit(r0, r1, r2, r3); }
 L_4913a: RC_BLOCK(0x4913au);
-  /*4913a*/ r0 = LD32((r8 + 0x18u));
+  /*4913a*/ r0 = swd_surface_glyph_data(r8);
   /*4913e*/ if (r0 == 0) goto L_49148;
   /*49140*/ { r14 = B + 0x49145u; swd_heap_release(r0); r0 = 0; }
 L_49144: RC_BLOCK(0x49144u);
-  /*49144*/ ST32((r8 + 0x18u), r4);
+  /*49144*/ swd_surface_set_glyph_data(r8, 0);
 L_49148: RC_BLOCK(0x49148u);
   /*49148*/ r0 = r8;
   /*4914a*/ { r14 = B + 0x4914fu; swd_surface_free(r0); r0 = 0; }
@@ -5616,7 +5613,7 @@ L_493ce: RC_BLOCK(0x493ceu);
   /*493f0*/ r3 = LD16((r8 + 0x44u));
   /*493f4*/ ST16((r0 + 0x8u), r3);
   /*493f6*/ r3 = LD32((r13 + 0x8u));
-  /*493f8*/ ST32((r10 + 0x18u), r0);
+  /*493f8*/ swd_surface_set_glyph_data(r10, r0);
   /*493fc*/ ST32((r3 + (r6 << 2)), r10);
   /*49400*/ r6 = ADDS(r6, 0x1u, 0);
   /*49402*/ { RC_TICK(); goto L_49388; }

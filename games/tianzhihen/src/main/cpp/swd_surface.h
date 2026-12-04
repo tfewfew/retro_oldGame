@@ -7,6 +7,9 @@ extern "C" {
 #endif
 
 SDL_Surface* swd_surface_native(Uint32 surface);
+Uint8 swd_surface_bpp(Uint32 surface);
+Uint32 swd_surface_glyph_data(Uint32 surface);
+void swd_surface_set_glyph_data(Uint32 surface, Uint32 glyph);
 Uint32 swd_surface_from_pixels(Uint32 pixels, int width, int height, int depth, int pitch,
                                Uint32 red, Uint32 green, Uint32 blue, Uint32 alpha);
 int swd_surface_blit(Uint32 source, Uint32 source_rect, Uint32 target, Uint32 target_rect);
