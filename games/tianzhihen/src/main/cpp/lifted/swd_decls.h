@@ -4,32 +4,6 @@
 #include "rc_gen.h"
 
 extern uint32_t swd_base;
-void swd_f_0002af70(rc_state *s);
-void swd_f_0002afc4(rc_state *s);
-void swd_f_0002aff8(rc_state *s);
-void swd_f_0002b0e4(rc_state *s);
-void swd_f_0002b114(rc_state *s);
-void swd_f_0002b194(rc_state *s);
-void swd_f_0002b1c4(rc_state *s);
-void swd_f_0002b234(rc_state *s);
-void swd_f_0002b264(rc_state *s);
-void swd_f_0002b294(rc_state *s);
-void swd_f_0002b2c4(rc_state *s);
-void swd_f_0002b2e4(rc_state *s);
-void swd_f_0002b334(rc_state *s);
-void swd_f_0002b484(rc_state *s);
-void swd_f_0002b518(rc_state *s);
-void swd_f_0002b588(rc_state *s);
-void swd_f_0002b5b8(rc_state *s);
-void swd_f_0002b5e8(rc_state *s);
-void swd_f_0002b618(rc_state *s);
-void swd_f_0002b648(rc_state *s);
-void swd_f_0002b674(rc_state *s);
-void swd_f_0002b6bc(rc_state *s);
-void swd_f_0002b6e8(rc_state *s);
-void swd_f_0002b714(rc_state *s);
-void swd_f_0002b754(rc_state *s);
-void swd_f_0002b784(rc_state *s);
 void swd_f_0002bac4(rc_state *s);
 void swd_f_0002baec(rc_state *s);
 void swd_f_0002bb10(rc_state *s);

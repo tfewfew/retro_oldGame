@@ -1,24 +1,26 @@
-#include "armbat/swd_aot.h"
+#include "swd_aot.h"
 
 #include <algorithm>
-#include <array>
-#include <atomic>
 #include <climits>
-#include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <mutex>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 
 #include <sys/stat.h>
 
 #include "armbat/guest_arena.h"
+#include "armbat/guest_heap.h"
+#include "armbat/guest_memory.h"
 #include "armbat/log.h"
 #include "playfield.h"
 #include "swd_files.h"
 #include "swd_game_state.h"
+#include "static_images.h"
 
 extern "C" {
 extern const rc_module swd_module;
@@ -26,41 +28,32 @@ std::uint8_t* g_mem = nullptr;
 }
 
 namespace {
-struct Module {
-    const rc_module& code;
-    std::uint32_t exec_size;
-    std::atomic<std::uint32_t> base{0};
+using swd::Address;
+
+constexpr Address kStackBase = 0x00800000;
+constexpr Address kStackSize = 1u << 20;
+constexpr Address kStackTop = kStackBase + kStackSize - 64;
+constexpr Address kReturnAddress = 0x00f00000;
+constexpr Address kStackGuard = 0xdf494;
+
+struct GameStorage {
+    armbat::GuestArena arena;
+    armbat::GuestHeap heap{arena, 0x02000000, 64u << 20};
+    armbat::GuestHeap pixels{arena, 0x10000000, 128u << 20};
+    armbat::GuestMemory mappings{arena, 0x20000000, 0xc0000000, 0xc0000000, 0xc0000000};
 };
 
-Module modules[] = {
-    {swd_module, 0xdd468},
-};
-std::atomic<const armbat::GuestArena*> arena_owner{nullptr};
-std::mutex registration;
+GameStorage& Storage() {
+    // The game process owns the arena for the lifetime of the native resources.
+    static auto* const storage = new GameStorage;
+    return *storage;
+}
+
 std::mutex obb_entry_mutex;
 std::string obb_entry;
 
-std::optional<std::string_view> ReadPath(std::uint32_t address) {
-    const auto* arena = arena_owner.load(std::memory_order_acquire);
-    if (!arena || !address || address >= arena->Size()) {
-        return std::nullopt;
-    }
-    const std::uint64_t limit = std::min<std::uint64_t>(
-        PATH_MAX, arena->Size() - address);
-    const auto* path = reinterpret_cast<const char*>(arena->Ptr(address));
-    for (std::uint64_t length = 0; length < limit; ++length) {
-        if (!arena->IsMapped(address + length)) {
-            break;
-        }
-        if (path[length] == '\0') {
-            return std::string_view(path, length);
-        }
-    }
-    return std::nullopt;
-}
-
 bool ReadFileStatus(std::uint32_t address, struct stat& status) {
-    const auto path = ReadPath(address);
+    const auto path = swd::ReadGameString(address);
     return path && !path->empty() && stat(path->data(), &status) == 0;
 }
 
@@ -78,96 +71,112 @@ std::string_view TrimArchiveFilename(std::string_view filename) {
 // projects Role[MainActor].x/y to the 640x480 playfield by subtracting gView.x/y.
 constexpr std::uint32_t kRoles = 0xf7748;
 constexpr std::uint32_t kRoleCount = 300;
-constexpr std::uint32_t kStackGuard = 0xdf494;
 
-Module* FindModule(std::uint32_t pc) {
-    for (Module& module : modules) {
-        const auto base = module.base.load(std::memory_order_acquire);
-        if (base && (pc & ~1U) - base < module.exec_size) {
-            return &module;
-        }
-    }
-    return nullptr;
+rc_fn FindGameFunction(Address pc) {
+    const auto offset = pc - swd_base;
+    const auto* first = swd_module.funcs;
+    const auto* end = first + swd_module.count;
+    const auto* found = std::lower_bound(first, end, offset, [](const rc_func& fn, Address addr) {
+        return fn.addr < addr;
+    });
+    return found != end && found->addr == offset ? found->fn : nullptr;
 }
+
 }  // namespace
 
-namespace armbat {
-bool AotRegister(GuestArena& arena, std::uint32_t base, const char* name) {
-    for (Module& module : modules) {
-        if (std::strcmp(name, module.code.soname) != 0) {
-            continue;
-        }
-        const std::lock_guard held(registration);
-        const GuestArena* owner = arena_owner.load(std::memory_order_relaxed);
-        // Each game process owns one container. Generated direct
-        // calls embed a module base shared by all threads in that container.
-        if ((owner && owner != &arena) || (*module.code.base && *module.code.base != base)) {
-            return false;
-        }
-        if (!owner) {
-            g_mem = reinterpret_cast<std::uint8_t*>(arena.Base());
-            arena_owner.store(&arena, std::memory_order_release);
-        }
-        if (!*module.code.base) {
-            *module.code.base = base;
-        }
-        // Lifted functions put their local buffers and canaries in the game
-        // arena. Keep an independent word available to those stack checks.
-        const std::uint32_t guard = arc4random();
-        std::memcpy(arena.Ptr(base + kStackGuard), &guard, sizeof(guard));
-        module.base.store(base, std::memory_order_release);
-        ARMBAT_LOG_INFO("SwdAot", "mapped %s at %08x (%u entries)", name, base, module.code.count);
-        return true;
+namespace swd {
+
+void InitializeGameStorage() {
+    auto& storage = Storage();
+    auto& arena = storage.arena;
+    if (!arena.Ok()) {
+        throw std::runtime_error(arena.Error());
     }
-    return false;
+    const auto& image = armbat::SwdStaticImages().front();
+    if (!arena.Map(kStackBase, kStackSize) || !arena.Map(image.base, image.size)) {
+        throw std::runtime_error("Unable to map Tianzhihen game storage");
+    }
+    std::string error;
+    if (!storage.heap.Init(&error) || !storage.pixels.Init(&error)) {
+        throw std::runtime_error(error);
+    }
+    for (const auto& content : image.contents) {
+        std::memcpy(arena.Ptr(image.base + content.offset), content.data.data(), content.data.size());
+    }
+    const std::uint32_t guard = arc4random();
+    std::memcpy(arena.Ptr(image.base + kStackGuard), &guard, sizeof(guard));
+    swd_base = image.base;
+    g_mem = reinterpret_cast<std::uint8_t*>(arena.Base());
 }
 
-void AotUnmap(GuestArena& arena, std::uint32_t base, std::uint32_t length) {
-    if (arena_owner.load(std::memory_order_acquire) != &arena) {
-        return;
-    }
-    for (auto& module : modules) {
-        const auto mapped = module.base.load(std::memory_order_relaxed);
-        if (mapped && base < std::uint64_t{mapped} + module.exec_size &&
-            mapped < std::uint64_t{base} + length) {
-            module.base.store(0, std::memory_order_release);
-        }
-    }
-}
+armbat::GuestArena& GameArena() { return Storage().arena; }
+armbat::GuestHeap& GameHeap() { return Storage().heap; }
+armbat::GuestHeap& SurfacePixelHeap() { return Storage().pixels; }
+armbat::GuestMemory& GameMappings() { return Storage().mappings; }
 
-rc_fn AotLookup(const GuestArena& arena, std::uint32_t pc) {
-    if (arena_owner.load(std::memory_order_acquire) != &arena) {
+std::byte* Mapped(Address address, std::size_t size, bool writable) {
+    auto& arena = GameArena();
+    if (!address || !size || size > arena.Size() - address || !arena.IsMapped(address, size)) {
         return nullptr;
     }
-    if (const Module* module = FindModule(pc)) {
-        const auto offset = pc - *module->code.base;
-        const auto* first = module->code.funcs;
-        const auto* end = first + module->code.count;
-        const auto* found = std::lower_bound(first, end, offset, [](const rc_func& fn, auto addr) {
-            return fn.addr < addr;
-        });
-        return found != end && found->addr == offset ? found->fn : nullptr;
+    const auto end = std::uint64_t{address} + size;
+    if (writable && arena.AccessibleEnd(address, end) < end) {
+        return nullptr;
     }
-    return nullptr;
+    return arena.Ptr(address);
 }
 
-// Called on the game thread when publishing an input snapshot.
-int AotPlayerScreenPosition() {
-    const auto* arena = arena_owner.load(std::memory_order_acquire);
-    const auto module = std::find_if(std::begin(modules), std::end(modules),
-        [](const auto& entry) { return &entry.code == &swd_module; });
-    const auto base = module->base.load(std::memory_order_acquire);
-    if (!arena || !base) {
-        return -1;
+std::optional<std::string_view> ReadGameString(Address address) {
+    const auto* bytes = reinterpret_cast<const char*>(Mapped(address, 1));
+    if (!bytes) {
+        return std::nullopt;
     }
-    const auto read = [&]<typename T>(std::uint32_t offset, T& value) {
-        const auto address = base + offset;
-        if (!arena->IsMapped(address, sizeof(value))) {
-            return false;
+    for (std::size_t size = 0; size < PATH_MAX && std::uint64_t{address} + size <= UINT32_MAX; ++size) {
+        if (!Mapped(address + size, 1)) {
+            break;
         }
-        std::memcpy(&value, arena->Ptr(address), sizeof(value));
-        return true;
-    };
+        if (!bytes[size]) {
+            return std::string_view(bytes, size);
+        }
+    }
+    return std::nullopt;
+}
+
+Address GameCode::Call(Address offset, std::initializer_list<Address> arguments) {
+    std::fill(std::begin(registers_.r), std::end(registers_.r), 0);
+    const auto register_count = std::min<std::size_t>(arguments.size(), 4);
+    std::copy_n(arguments.begin(), register_count, registers_.r);
+
+    const auto bytes = (arguments.size() - register_count) * sizeof(Address);
+    if (bytes > kStackTop - kStackBase) {
+        throw std::runtime_error("Tianzhihen entry arguments exceed the game stack");
+    }
+    registers_.r[13] = (kStackTop - bytes) & ~Address{7};
+    if (bytes) {
+        std::memcpy(GameArena().Ptr(registers_.r[13]), arguments.begin() + register_count, bytes);
+    }
+    registers_.r[14] = kReturnAddress;
+    registers_.cpsr = 0x10;
+    Address pc = swd_base + offset;
+    rc_set_pc(&registers_, pc);
+    while (pc != kReturnAddress) {
+        const auto function = FindGameFunction(pc);
+        if (function) {
+            function(&registers_);
+            const auto next = rc_get_pc(&registers_);
+            if (next != pc) {
+                pc = next;
+                continue;
+            }
+        }
+        ARMBAT_LOG_ERROR("SwdAot", "Call %08x stopped at %08x (lr=%08x)",
+                        offset, pc, registers_.r[14]);
+        throw std::runtime_error("Tianzhihen game call failed");
+    }
+    return registers_.r[0];
+}
+
+int PlayerScreenPosition() {
     if (SWD_GAME_READ(input_lock) != 0 || SWD_GAME_READ(ui_mode) != 0) {
         return -1;
     }
@@ -175,18 +184,19 @@ int AotPlayerScreenPosition() {
     if (actor >= kRoleCount) {
         return -1;
     }
-    const swd::Viewport viewport{{static_cast<std::int32_t>(SWD_GAME_READ(viewport.left)),
-                                 static_cast<std::int32_t>(SWD_GAME_READ(viewport.top))}};
-    const auto role_position = kRoles + actor * sizeof(swd::RoleRecordLayout) +
-        offsetof(swd::RoleRecordLayout, position);
-    swd::WorldPosition position;
-    if (!read(role_position, position)) {
+    const Viewport viewport{{static_cast<std::int32_t>(SWD_GAME_READ(viewport.left)),
+                             static_cast<std::int32_t>(SWD_GAME_READ(viewport.top))}};
+    const auto offset = kRoles + actor * sizeof(RoleRecordLayout) + offsetof(RoleRecordLayout, position);
+    WorldPosition position;
+    const auto* bytes = Mapped(swd_base + offset, sizeof(position));
+    if (!bytes) {
         return -1;
     }
-    const auto screen = swd::ProjectToPlayfield(position, viewport);
+    std::memcpy(&position, bytes, sizeof(position));
+    const auto screen = ProjectToPlayfield(position, viewport);
     return screen ? (screen->y << 16) | screen->x : -1;
 }
-}  // namespace armbat
+}  // namespace swd
 
 extern "C" int swd_file_exists(std::uint32_t path) {
     struct stat status;
@@ -203,8 +213,8 @@ extern "C" std::uint64_t swd_file_last_modified(std::uint32_t path) {
 }
 
 extern "C" int swd_select_obb_entry(std::uint32_t directory, std::uint32_t filename) {
-    const auto dir = ReadPath(directory);
-    const auto name = ReadPath(filename);
+    const auto dir = swd::ReadGameString(directory);
+    const auto name = swd::ReadGameString(filename);
     const std::lock_guard held(obb_entry_mutex);
     obb_entry.clear();
     if (!dir || !name) {
@@ -228,17 +238,12 @@ std::string swd::SelectedObbEntry() {
 }
 
 extern "C" void swd_copy_obb_entry(std::uint32_t output, std::uint32_t capacity) {
-    const auto* arena = arena_owner.load(std::memory_order_acquire);
-    if (!arena || !output || !capacity) {
-        return;
-    }
-    const auto end = std::uint64_t{output} + capacity;
-    if (end > arena->Size() || arena->AccessibleEnd(output, end) < end) {
+    auto* destination = reinterpret_cast<char*>(swd::Mapped(output, capacity, true));
+    if (!destination) {
         return;
     }
     const std::lock_guard held(obb_entry_mutex);
     // Both lifted consumers pass a 1 KiB scratch buffer.
-    auto* destination = g_mem + output;
     if (obb_entry.size() >= capacity) {
         destination[0] = '\0';
         return;

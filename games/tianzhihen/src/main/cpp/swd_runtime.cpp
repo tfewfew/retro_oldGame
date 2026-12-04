@@ -22,10 +22,8 @@
 #include <unistd.h>
 
 #include "armbat/guest_arena.h"
-#include "armbat/guest_container.h"
 #include "armbat/guest_heap.h"
-#include "rc_runtime.h"
-#include "swd_android.h"
+#include "swd_aot.h"
 
 namespace {
 using swd::Address;
@@ -66,7 +64,7 @@ std::optional<std::string_view> Text(Address address, std::size_t limit = kTextL
     if (!address) {
         return std::nullopt;
     }
-    const auto& arena = swd::Game()->Arena();
+    const auto& arena = swd::GameArena();
     const auto* start = reinterpret_cast<const char*>(arena.Ptr(address));
     static const auto page_size = static_cast<std::size_t>(getpagesize());
     std::size_t size = 0;
@@ -123,7 +121,7 @@ void CopyText(Address destination, std::string_view source, std::size_t capacity
 }  // namespace
 
 extern "C" Address swd_heap_allocate(std::size_t size) {
-    return size <= UINT32_MAX ? swd::Game()->Heap().Allocate(static_cast<Address>(size)) : 0;
+    return size <= UINT32_MAX ? swd::GameHeap().Allocate(static_cast<Address>(size)) : 0;
 }
 
 extern "C" Address swd_heap_zero_allocate(std::size_t count, std::size_t size) {
@@ -139,11 +137,11 @@ extern "C" Address swd_heap_zero_allocate(std::size_t count, std::size_t size) {
 }
 
 extern "C" Address swd_heap_resize(Address address, std::size_t size) {
-    return size <= UINT32_MAX ? swd::Game()->Heap().Reallocate(address, static_cast<Address>(size)) : 0;
+    return size <= UINT32_MAX ? swd::GameHeap().Reallocate(address, static_cast<Address>(size)) : 0;
 }
 
 extern "C" void swd_heap_release(Address address) {
-    if (address && !swd::Game()->Heap().Release(address)) {
+    if (address && !swd::GameHeap().Release(address)) {
         __android_log_print(ANDROID_LOG_ERROR, "SwdRuntime", "Invalid game allocation: %08x", address);
     }
 }

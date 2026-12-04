@@ -34,7 +34,7 @@ static_assert(sizeof(Surface32) == 60 && offsetof(Surface32, pixels) == 20 &&
 struct Surface {
     explicit Surface(SDL_Surface* surface, Address pixels)
         : native(surface), external_pixels(pixels),
-          pixels(&Game()->SurfacePixels()) {}
+          pixels(&SurfacePixelHeap()) {}
     ~Surface() { if (native) { SDL_FreeSurface(native); } }
 
     Address PixelAddress() const { return external_pixels ? external_pixels : pixels.Get(); }

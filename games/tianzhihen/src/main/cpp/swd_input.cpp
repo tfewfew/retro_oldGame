@@ -8,7 +8,7 @@
 #include <mutex>
 #include <optional>
 
-#include "armbat/swd_aot.h"
+#include "swd_aot.h"
 
 namespace {
 
@@ -48,7 +48,7 @@ extern "C" void swd_update_game_mode(std::int32_t mode) {
     last_requested_mode = mode;
     if (mode != -1) {
         // The engine thread owns the role and viewport while this snapshot is read.
-        const auto position = mode == kFieldMode ? armbat::AotPlayerScreenPosition() : -1;
+        const auto position = mode == kFieldMode ? swd::PlayerScreenPosition() : -1;
         input_state.store(PackInputState(mode, position), std::memory_order_release);
     }
 }

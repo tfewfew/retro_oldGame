@@ -6568,26 +6568,6 @@ L_exit:
   rc_set_pc(s, npc);
 }
 
-/* _Z13BinkSetVolumei */
-void swd_f_00049d94(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-L_49d94: RC_BLOCK(0x49d94u);
-  /*49d94*/ /* =49da8 */ r3 = 0x95aacu;
-  /*49d96*/ r1 = r0;
-  /*49d98*/ r3 = r3 + (B + 0x49d9cu);
-  /*49d9a*/ r3 = LD32((r3 + 0x0u));
-  /*49d9c*/ r0 = LD32((r3 + 0x0u));
-  /*49d9e*/ if (r0 == 0) goto L_49da4;
-  /*49da0*/ EXIT((B + 0x49b51u));
-L_49da4: RC_BLOCK(0x49da4u);
-  /*49da4*/ EXIT(r14);
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
 /* _ZN9cMusicMgrC1Ev */
 void swd_f_00049dac(rc_state *s) {
   RC_LOCALS(swd_base);
@@ -6827,28 +6807,6 @@ L_49f32: RC_BLOCK(0x49f32u);
 L_49f3a: RC_BLOCK(0x49f3au);
   /*49f3a*/ r0 = r4;
   /*49f3c*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 8u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); r13 = w_; r4 = v4_; EXIT(v15_); }
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
-/* _ZN9cMusicMgr9SetVolumeEi */
-void swd_f_00049f40(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-  if (s->r[15] != B + 0x49f40u) switch (s->r[15] - B) {
-    default: rc_bad_entry(s); return;
-  }
-L_49f40: RC_BLOCK(0x49f40u);
-  /*49f40*/ { uint32_t a_ = (r13 - 8u); uint32_t w_ = (r13 - 8u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r14); r13 = w_; }
-  /*49f42*/ r0 = r1;
-  /*49f44*/ r4 = r1;
-  /*49f46*/ r0 = (uint32_t)Mix_VolumeMusic((int32_t)r0);
-L_49f4a: RC_BLOCK(0x49f4au);
-  /*49f4a*/ r0 = r4;
-  /*49f4c*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 8u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v14_ = LD32(a_ + 4u); r13 = w_; r4 = v4_; r14 = v14_; }
-  /*49f50*/ EXIT((B + 0x49d95u));
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);

@@ -21,6 +21,7 @@ void swd_log_audio_drivers(void);
 uint32_t swd_video_size(void);
 int swd_video_open(uint32_t video, uint32_t path, int volume);
 int swd_video_is_open(uint32_t video);
+void swd_set_video_volume(uint32_t video, int volume);
 
 #ifdef __cplusplus
 }

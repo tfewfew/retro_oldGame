@@ -106,7 +106,7 @@ public class SDLActivity extends Activity {
     public static native void onNativeTouch(int i, int i2, int i3, float f, float f2, float f3);
 
     public void loadLibraries() {
-        GameRuntime.load(this);
+        GameRuntime.load();
     }
 
 

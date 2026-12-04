@@ -2,6 +2,8 @@
 
 #include <SDL_log.h>
 
+#include "swd_aot.h"
+
 namespace {
 // The engine can suspend a translated function at a call and resume at a
 // different entry address. The current event belongs to the game thread.
@@ -41,6 +43,7 @@ extern "C" const SDL_Event* swd_current_event() {
 }
 
 extern "C" int swd_poll_game_event() {
+    swd::ApplyPendingVolume();
     const int available = SDL_PollEvent(&current_event);
     if (available && current_event.type == SDL_DROPFILE) {
         // The game has no file-drop action.

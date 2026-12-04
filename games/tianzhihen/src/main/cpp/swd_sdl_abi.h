@@ -9,9 +9,8 @@
 #include <memory>
 #include <type_traits>
 
-#include "armbat/guest_container.h"
 #include "armbat/guest_heap.h"
-#include "swd_android.h"
+#include "swd_aot.h"
 
 namespace swd::sdl {
 
@@ -61,7 +60,7 @@ public:
         if (size <= capacity_) {
             return true;
         }
-        auto& heap = heap_ ? *heap_ : Game()->Heap();
+        auto& heap = heap_ ? *heap_ : GameHeap();
         const auto next = address_ ? heap.Reallocate(address_, size) : heap.Allocate(size);
         if (!next) {
             return false;
@@ -79,7 +78,7 @@ public:
     }
     void Reset() {
         if (address_) {
-            auto& heap = heap_ ? *heap_ : Game()->Heap();
+            auto& heap = heap_ ? *heap_ : GameHeap();
             heap.Release(Take());
         }
     }

@@ -83,7 +83,7 @@ C++ 异常的 TLS、类型匹配和展开由 NDK 运行时管理。静态镜像�
 
 libpng 和 FreeType 的跳转缓冲与 `setjmp`、`longjmp` 均由 Android C 运行时处理。FreeType 的磁盘流直接持有原生 `FILE*`。游戏磁盘映射借用现有 SDL 流的文件描述符，映射内容仍在游戏地址空间内，随 `cFILE::CloseMapping` 释放。[游戏文件映射](src/main/cpp/swd_game_file.cpp)
 
-退出和 C++ 异常离开游戏作用域时，运行器先释放游戏线程，再按初始化阶段销毁播放列表、原生字体、显示和文件对象。其余还原中对象的构造继续通过静态游戏初始化代码执行。当前修改已重新生成源码，APK 构建及设备验证待执行。[游戏运行器](src/main/cpp/swd_game.cpp)
+退出和 C++ 异常离开游戏作用域时，SDL 游戏线程先释放当前游戏会话，再按初始化阶段销毁播放列表、原生字体、显示和文件对象。[游戏运行器](src/main/cpp/swd_game.cpp)
 
 控制台输出、Android 日志和调试界面文本按调用点传入 ARM64 的参数类型。游戏核心的整数除法与取余使用原生运算，保留商、余数、符号溢出和除零处理。断言和致命退出调用 Android C 运行时。转译函数的局部缓冲仍位于游戏地址空间，其栈保护使用独立的随机值，检测失败后直接调用 Bionic。弹窗日志按原调用帧读取变参并将结果写入 ARM64 SDL2 日志。[格式化调用点](tools/port_stdio.py) · [C 运行时调用点](tools/port_runtime.py) · [弹窗日志](src/main/cpp/swd_native_sdl.cpp)
 
@@ -97,4 +97,10 @@ libpng 和 FreeType 的跳转缓冲与 `setjmp`、`longjmp` 均由 Android C 运
 
 已迁移的分配和释放、节点大小、存档校验、文件状态以及游戏模式调用直接进入 ARM64 函数。原入口和已失去调用来源的恢复地址从分派表移除。游戏入口直接更新原生游戏模式。[调用点生成规则](tools/port_android.py) · [游戏入口](src/main/cpp/swd_game.cpp)
 
-转译核心仍使用 `rc_state` 和 Armbat。间接调用、跳表、未迁移的调用恢复及游戏线程接入继续依赖原分派和地址空间。[分派实现](src/main/cpp/swd_aot.cpp)
+转译核心的间接调用、跳表和调用恢复仍使用 `rc_state`、分派表和游戏地址空间。内存保留了 Armbat 的地址区间、堆和文件映射实现。[分派实现](src/main/cpp/swd_aot.cpp)
+
+## 初始化和线程接入
+
+Android 界面线程绑定 JNI 和 SDL 回调。现有的 SDL 游戏线程进入 `nativeInit` 后初始化数据区与游戏对象，再运行游戏和清理资源。原 `.init_array` 的 26 个包装入口已移除，构造顺序由 C++ 源码显式指定。角色、战场、菜单等尚未迁移的类继续调用已生成的游戏构造函数。[JNI 入口](src/main/cpp/swd_jni.cpp) · [对象初始化](src/main/cpp/swd_initialization.cpp)
+
+游戏线程独占调用状态和游戏栈。界面线程提交音量，游戏线程在启动、事件轮询或视频绘制时应用。Armbat 的容器、线程附着、旧 TLS、加载器和通用调用桥接已从 `swd3e_aot` 的编译目标移除。进程内的游戏入口只接受一次启动。[音量处理](src/main/cpp/swd_sdl_audio.cpp) · [构建目标](src/main/cpp/CMakeLists.txt)

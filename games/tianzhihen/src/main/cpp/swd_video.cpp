@@ -66,6 +66,7 @@ void Start(Video& video) {
 }
 
 int DrawFrame(Video& video) {
+    swd::ApplyPendingVolume();
     if (!video.decoder) {
         return -1;
     }
@@ -204,9 +205,13 @@ extern "C" void swd_f_00049afc(rc_state* state) {
     Return(state);
 }
 
-extern "C" void swd_f_00049b50(rc_state* state) {
-    if (auto* video = GetVideo(state->r[0]); video && video->decoder) {
-        SMPEG_setvolume(video->decoder, std::clamp(swd::sdl::Int(state->r[1]), 0, 100));
+extern "C" void swd_set_video_volume(Address address, int volume) {
+    if (auto* video = GetVideo(address); video && video->decoder) {
+        SMPEG_setvolume(video->decoder, std::clamp(volume, 0, 100));
     }
+}
+
+extern "C" void swd_f_00049b50(rc_state* state) {
+    swd_set_video_volume(state->r[0], swd::sdl::Int(state->r[1]));
     Return(state);
 }

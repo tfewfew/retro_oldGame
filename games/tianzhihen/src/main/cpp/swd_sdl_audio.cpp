@@ -1,5 +1,7 @@
 #include "swd_sdl_abi.h"
 
+#include <atomic>
+
 #include "rc_runtime.h"
 #include "swd_files.h"
 #include "swd_media.h"
@@ -7,6 +9,11 @@
 namespace {
 using swd::Address;
 constexpr Address kMusicManager = 0x1137bc;
+constexpr Address kCurrentVideo = 0x1137b4;
+constexpr Address kMusicOptions = 0x10939c;
+constexpr Address kSoundOptions = 0x1093a0;
+constexpr std::int64_t kNoPendingVolume = INT64_MIN;
+std::atomic<std::int64_t> pending_volume{kNoPendingVolume};
 thread_local bool suppress_music_finished;
 Mix_Chunk* menu_sounds[2];
 
@@ -32,6 +39,18 @@ int HaltMusic() {
     const int result = Mix_HaltMusic();
     suppress_music_finished = previous;
     return result;
+}
+
+void SetVideoVolume(int volume) {
+    Address video = 0;
+    if (swd::sdl::Read(swd_base + kCurrentVideo, video) && video) {
+        swd_set_video_volume(video, volume);
+    }
+}
+
+void SetMusicVolume(int volume) {
+    Mix_VolumeMusic(volume);
+    SetVideoVolume(volume);
 }
 
 void PlayNextMusic(MusicManager& manager) {
@@ -101,6 +120,35 @@ void PlayNextMusic(MusicManager& manager) {
 }
 
 }  // namespace
+
+void swd::QueueVolume(int volume) {
+    pending_volume.store(volume, std::memory_order_relaxed);
+}
+
+void swd::ApplyPendingVolume() {
+    const auto volume = pending_volume.exchange(kNoPendingVolume, std::memory_order_relaxed);
+    if (volume == kNoPendingVolume) {
+        return;
+    }
+    const auto options = static_cast<std::int32_t>(std::max<std::int64_t>(0, volume - 3));
+    sdl::Write(swd_base + kMusicOptions, options);
+    sdl::Write(swd_base + kSoundOptions, options);
+    const auto scaled = static_cast<Address>(volume * 127 / 13);
+    SetMusicVolume(sdl::Int(scaled));
+}
+
+extern "C" void swd_f_00049d94(rc_state* state) {
+    state->r[1] = state->r[0];
+    SetVideoVolume(swd::sdl::Int(state->r[1]));
+    state->r[0] = 0;
+    rc_set_pc(state, state->r[14]);
+}
+
+extern "C" void swd_f_00049f40(rc_state* state) {
+    SetMusicVolume(swd::sdl::Int(state->r[1]));
+    state->r[0] = 0;
+    rc_set_pc(state, state->r[14]);
+}
 
 extern "C" void swd_load_menu_sound(unsigned index, Address path) {
     auto*& sound = menu_sounds[index];

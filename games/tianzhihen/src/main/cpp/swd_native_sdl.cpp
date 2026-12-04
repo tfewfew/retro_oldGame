@@ -11,7 +11,7 @@
 
 #include <SDL_log.h>
 
-#include "armbat/guest_container.h"
+#include "swd_aot.h"
 
 extern "C" void SDL_Android_Init(JNIEnv*, jclass);
 
@@ -44,7 +44,7 @@ extern "C" void TianzhihenSDL_SDLInputConnection_nativeSetComposingText(JNIEnv*,
 
 extern "C" void swd_log_popup(std::uint32_t format_address, std::uint32_t arguments) {
     // PopUpText spills its variadic arguments into the original AAPCS frame.
-    const auto& arena = swd::Game()->Arena();
+    const auto& arena = swd::GameArena();
     std::string format;
     if (armbat::detail::ReadArenaString(arena, format_address, 1u << 16, true, format)) {
         const auto reader = armbat::detail::MakeVaListReader(arena, arguments);

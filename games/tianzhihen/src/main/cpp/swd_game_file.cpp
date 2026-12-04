@@ -214,13 +214,13 @@ std::uint32_t swd_map_disk_file(SDL_RWops* stream, std::uint32_t* size, int* des
         return UINT32_MAX;
     }
     *size = static_cast<std::uint32_t>(status.st_size);
-    const auto address = swd::Game()->Memory().Map(0, *size, MAP_PRIVATE, *descriptor, 0, nullptr);
+    const auto address = swd::GameMappings().Map(0, *size, MAP_PRIVATE, *descriptor, 0, nullptr);
     return address ? address : UINT32_MAX;
 }
 
 void swd_unmap_disk_file(std::uint32_t address, std::uint32_t size) {
     if (address && address != UINT32_MAX && size) {
-        swd::Game()->Memory().Unmap(address, size);
+        swd::GameMappings().Unmap(address, size);
     }
 }
 

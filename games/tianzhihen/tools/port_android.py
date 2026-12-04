@@ -43,6 +43,16 @@ NATIVE_ENTRIES = {
     ),
 }
 
+# The startup order is explicit in swd_initialization.cpp.
+STATIC_INITIALIZERS = (
+    0x2af70, 0x2afc4, 0x2aff8, 0x2b0e4, 0x2b114, 0x2b194, 0x2b1c4, 0x2b234,
+    0x2b264, 0x2b294, 0x2b2c4, 0x2b2e4, 0x2b334, 0x2b484, 0x2b518, 0x2b588,
+    0x2b5b8, 0x2b5e8, 0x2b618, 0x2b648, 0x2b674, 0x2b6bc, 0x2b6e8, 0x2b714,
+    0x2b754, 0x2b784,
+)
+STATIC_INIT_ARRAY = 0xdecb8
+STATIC_INIT_SIZE = 0x74
+
 REMOVED_ENTRIES = {
     "swd": (
         0x2a624, 0x2a690, 0x2a750, 0x2aae0, 0x2aaf8, 0x2ab64,
@@ -56,7 +66,7 @@ REMOVED_ENTRIES = {
         0xd0410, 0xd0514, 0xd054c, 0xd080c, 0xd08e0, 0xd0998, 0xd1168,
         *REMOVED_MEDIA, *REMOVED_RUNTIME["swd"], *REMOVED_STDIO["swd"], *REMOVED_FONT_ENTRIES,
         *REMOVED_EXCEPTIONS, *REMOVED_DISPLAY_ENTRIES, *RETIRED_SURFACE_ENTRIES, *REMOVED_FILE_ENTRIES,
-        *RETIRED_STREAM_ENTRIES, *RETIRED_HEAP_ENTRIES, *NATIVE_CALLS,
+        *RETIRED_STREAM_ENTRIES, *RETIRED_HEAP_ENTRIES, *NATIVE_CALLS, *STATIC_INITIALIZERS,
     ),
 }
 
@@ -103,6 +113,7 @@ RETIRED_DATA_WORDS = {
         0xdf4b4, 0xdf4b8, 0xdf4bc, 0xdf894, 0xe0c5c, 0xe0c64, *EXCEPTION_DATA_WORDS,
         *range(0xe1148, 0xe1534, 4),
         *MEDIA_GLOBALS, *RETIRED_STREAM_SLOTS, *HEAP_DATA_WORDS,
+        *range(STATIC_INIT_ARRAY, STATIC_INIT_ARRAY + STATIC_INIT_SIZE, 4),
     )
 }
 
@@ -118,12 +129,6 @@ def prune_body(source, module, address, audio_resumes, stream_resumes, native_re
     if module == "swd" and address in DISABLED_CALLBACKS:
         start = source[:source.index("{\n") + 2]
         return start + DISABLED_CALLBACKS[address] + "  rc_set_pc(s, s->r[14]);\n}\n\n"
-    if module == "swd" and address == 0x2b784:
-        # This initializer also constructs FileIO and clears the printf buffer.
-        # Remove only the APKXs tree construction and destructor registration.
-        start = source.index("  /*2b7a6*/")
-        end = source.index("  /*2b7c0*/", start)
-        source = (source[:start] + source[end:]).replace("    case 0x2b7c0u: goto L_2b7c0;\n", "")
     if module == "swd" and address == 0x4d5e4:
         # Mix_OpenAudio gets scalar arguments. This SDL_AudioSpec callback
         # was written by the constructor but never registered or read.
@@ -253,8 +258,6 @@ def port_android(lifted, image_path):
                 return ""
             if int(offset, 16) in audio_resumes:
                 return ""
-            if module == "swd" and int(offset, 16) == 0x2b7c1:
-                return ""
             if module == "swd" and int(offset, 16) in native_resumes.get(address, ()):
                 return ""
             return match[0]
@@ -272,6 +275,10 @@ def port_android(lifted, image_path):
     imports = {key: symbol for key, symbol in RETIRED_IMPORTS.items() if key[0] in NATIVE_ENTRIES}
     clear_image_slots(image_path, set(imports) | RETIRED_DATA_WORDS)
     source = image_path.read_text(encoding="utf-8")
+    initializer_fields = f", 0x0, {STATIC_INIT_ARRAY:#x}, {STATIC_INIT_SIZE:#x}, swd_contents,"
+    if source.count(initializer_fields) != 1:
+        raise ValueError("Unexpected static initializer fields in the pinned image")
+    source = source.replace(initializer_fields, ", 0x0, 0x0, 0x0, swd_contents,")
     for (module, offset), symbol in imports.items():
         start = source.index(f"constexpr StaticImport {module}_imports[]")
         end = source.index("\n};", start)

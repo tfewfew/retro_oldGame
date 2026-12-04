@@ -12,6 +12,8 @@ class GuestArena;
 
 namespace detail {
 
+void AppendUtf8(std::string& out, std::uint32_t code);
+
 // Pulls arguments for a printf-style format. Two sources exist: an SVC call
 // (arguments in r0-r3 and then the stack) and a guest va_list (a pointer to the
 // contiguous argument block AAPCS builds).
