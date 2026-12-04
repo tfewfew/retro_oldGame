@@ -45,6 +45,7 @@ public:
     // Registers the HLE functions and the stdin/stdout/stderr variables. Must run
     // before the first guest image is loaded, and after the errno cell exists.
     bool Install(std::string* error);
+    std::uint32_t OpenStream(const char* path, const char* mode);
     std::FILE* BorrowStream(std::uint32_t handle) const;
     int CloseStream(std::uint32_t handle);
 

@@ -16,6 +16,9 @@ set_target_properties(tianzhihen_sdl2 PROPERTIES
 
 add_library(swd3e_aot SHARED
     swd_jni.cpp
+    swd_game.cpp
+    swd_random.cpp
+    swd_game_file.cpp
     swd_android.cpp
     swd_input.cpp
     swd_native_sdl.cpp

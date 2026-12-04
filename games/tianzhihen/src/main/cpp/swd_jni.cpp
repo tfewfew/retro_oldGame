@@ -1,23 +1,17 @@
 #include "swd_android.h"
 #include "swd_native_sdl.h"
 
-#define SDL_MAIN_HANDLED
-#include <SDL.h>
-
 #include <algorithm>
 #include <atomic>
-#include <bit>
 #include <climits>
 #include <cstring>
 #include <exception>
-#include <limits>
 #include <mutex>
 #include <vector>
 
 #include "armbat/a32_machine.h"
 #include "armbat/guest_arena.h"
 #include "armbat/guest_container.h"
-#include "armbat/guest_heap.h"
 #include "armbat/log.h"
 #include "armbat/swd_aot.h"
 
@@ -57,46 +51,25 @@ void Write(Address address, T value) {
     }
 }
 
-class GameAllocation {
-public:
-    explicit GameAllocation(std::size_t size) {
-        if (auto* owner = Game(); owner && size <= std::numeric_limits<Address>::max()) {
-            address_ = owner->Heap().Allocate(size);
-        }
-    }
-    ~GameAllocation() {
-        if (address_) {
-            Game()->Heap().Release(address_);
-        }
-    }
-    GameAllocation(const GameAllocation&) = delete;
-    GameAllocation& operator=(const GameAllocation&) = delete;
-
-    Address Get() const { return address_; }
-    std::byte* Data() const { return Game()->Arena().Ptr(address_); }
-
-private:
-    Address address_ = 0;
-};
-
 }  // namespace
 
 armbat::GuestContainer* Game() {
     return game.load(std::memory_order_acquire);
 }
 
-std::uint32_t Invoke(Address entry, std::initializer_list<std::uint32_t> words) {
+std::optional<std::uint32_t> Invoke(Address entry, std::initializer_list<std::uint32_t> words) {
     if (!ready.load(std::memory_order_acquire)) {
-        return 0;
+        return std::nullopt;
     }
     const std::vector<std::uint32_t> args(words);
     if (auto* machine = armbat::CurrentGuestMachine(); machine && machine->Executing()) {
-        return machine->CallNestedPreservingRegisters(entry, args);
+        const auto result = machine->CallNestedPreservingRegisters(entry, args);
+        return machine->LastError().empty() ? std::optional{result} : std::nullopt;
     }
     std::uint32_t low = 0, high = 0;
     if (!Game()->RunOnGuestThread(entry, args, &low, &high)) {
-        ARMBAT_LOG_ERROR("SwdAot", "Native platform call failed at %08x", entry);
-        return 0;
+        ARMBAT_LOG_ERROR("SwdAot", "Game call failed at %08x", entry);
+        return std::nullopt;
     }
     return low;
 }
@@ -171,43 +144,13 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_softstar_swd3e_GameRuntime_initial
 }
 
 extern "C" JNIEXPORT jint JNICALL Java_com_softstar_swd3e_SDLActivity_nativeInit(
-        JNIEnv* env, jclass, jobjectArray arguments) {
-    constexpr Address kMain = 0xd1169;
-    std::vector<std::string> argv{"app_process"};
-    const jsize count = arguments ? env->GetArrayLength(arguments) : 0;
-    std::size_t bytes = argv.front().size() + 1;
-    for (jsize i = 0; i < count; ++i) {
-        auto string = static_cast<jstring>(env->GetObjectArrayElement(arguments, i));
-        if (env->ExceptionCheck()) {
-            return -1;
-        }
-        argv.push_back(JavaString(env, string));
-        env->DeleteLocalRef(string);
-        if (env->ExceptionCheck()) {
-            return -1;
-        }
-        bytes += argv.back().size() + 1;
-    }
-
-    const std::size_t header = (argv.size() + 1) * sizeof(Address);
-    GameAllocation block(header + bytes);
-    if (!block.Get()) {
+        JNIEnv*, jclass) {
+    try {
+        return RunGame();
+    } catch (const std::exception& failure) {
+        ARMBAT_LOG_ERROR("SwdAot", "%s", failure.what());
         return -1;
     }
-    auto* words = reinterpret_cast<Address*>(block.Data());
-    auto* text = reinterpret_cast<char*>(block.Data() + header);
-    Address next = block.Get() + header;
-    for (std::size_t i = 0; i < argv.size(); ++i) {
-        const auto length = argv[i].size() + 1;
-        words[i] = next;
-        std::memcpy(text, argv[i].c_str(), length);
-        next += length;
-        text += length;
-    }
-    words[argv.size()] = 0;
-    SDL_SetMainReady();
-    return std::bit_cast<jint>(Invoke(swd_base + kMain,
-                                    {static_cast<Address>(argv.size()), block.Get()}));
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_softstar_swd3e_SDLActivity_SetSoundVolume(

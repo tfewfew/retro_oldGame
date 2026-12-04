@@ -16,4 +16,15 @@ void swd_copy_obb_entry(uint32_t output, uint32_t capacity);
 
 #ifdef __cplusplus
 }
+
+#include <string>
+
+namespace armbat {
+class GuestStdio;
+}
+
+namespace swd {
+std::string SelectedObbEntry();
+void InitializeGameFiles(armbat::GuestStdio& stdio);
+}
 #endif

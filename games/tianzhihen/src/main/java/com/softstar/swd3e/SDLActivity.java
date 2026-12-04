@@ -69,7 +69,7 @@ public class SDLActivity extends Activity {
 
     public static native int nativeAddJoystick(int i, String str, int i2, int i3, int i4, int i5, int i6);
 
-    public static native int nativeInit(String[] arguments);
+    public static native int nativeInit();
 
     public static native void nativeLowMemory();
 
@@ -109,9 +109,6 @@ public class SDLActivity extends Activity {
         GameRuntime.load(this);
     }
 
-    protected String[] getArguments() {
-        return new String[0];
-    }
 
     public static void initialize() {
         mSingleton = null;

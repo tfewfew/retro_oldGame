@@ -373,7 +373,6 @@ constexpr ImportBinding import_bindings[] = {
     {0x65e0e7c, 0x6406dfd, SwdHostImportCount, false},  // Mix_LoadWAV_RW
     {0x65e0e80, 0x60307f1, SwdHostImportCount, false},  // SDL_GetKeyboardState
     {0x65e0e84, 0x60502ed, SwdHostImportCount, false},  // SDL_memcpy
-    {0x65e0e88, 0x60323fd, SwdHostImportCount, false},  // SDL_FreeRW
     {0x65e0e8c, 0x60104d5, SwdHostImportCount, false},  // SDL_SetError
     {0x65e0e90, 0x0, SwdHost5_android_log_vprint, false},  // __android_log_vprint
     {0x65e0e94, 0x620c499, SwdHostImportCount, false},  // TTF_Quit
@@ -387,7 +386,6 @@ constexpr ImportBinding import_bindings[] = {
     {0x65e0eb4, 0x60778b1, SwdHostImportCount, false},  // SDL_GetWindowFromID
     {0x65e0eb8, 0x60797c5, SwdHostImportCount, false},  // SDL_DestroyWindow
     {0x65e0ebc, 0x60789a9, SwdHostImportCount, false},  // SDL_SetWindowFullscreen
-    {0x65e0ec0, 0x6032265, SwdHostImportCount, false},  // SDL_AllocRW
     {0x65e0ec4, 0x6106d39, SwdHostImportCount, false},  // IMG_Load_RW
     {0x65e0ec8, 0x6076705, SwdHostImportCount, false},  // SDL_CreateRGBSurface
     {0x65e0ecc, 0x6036fe5, SwdHostImportCount, false},  // SDL_SetRenderDrawColor
@@ -443,15 +441,10 @@ constexpr ImportBinding import_bindings[] = {
     {0x65e0f94, 0x0, SwdHost53_fopen, false},  // fopen
     {0x65e0f98, 0x0, SwdHost230_strstr, false},  // strstr
     {0x65e0f9c, 0x0, SwdHost33_close, false},  // close
-    {0x65e0fa0, 0x602d43d, SwdHostImportCount, false},  // Android_JNI_FileOpen
     {0x65e0fa4, 0x0, SwdHost56_fread, false},  // fread
-    {0x65e0fa8, 0x602d4c9, SwdHostImportCount, false},  // Android_JNI_FileRead
     {0x65e0fac, 0x0, SwdHost61_fwrite, false},  // fwrite
     {0x65e0fb0, 0x0, SwdHost60_ftell, false},  // ftell
-    {0x65e0fb4, 0x602d641, SwdHostImportCount, false},  // Android_JNI_FileSeek
     {0x65e0fb8, 0x0, SwdHost59_fseek, false},  // fseek
-    {0x65e0fbc, 0x602d8dd, SwdHostImportCount, false},  // Android_JNI_FileClose
-    {0x65e0fc0, 0x602d639, SwdHostImportCount, false},  // Android_JNI_FileSize
     {0x65e0fc4, 0x0, SwdHost179_pthread_mutex_destroy, false},  // pthread_mutex_destroy
     {0x65e0fc8, 0x0, SwdHost181_pthread_mutex_lock, false},  // pthread_mutex_lock
     {0x65e0fcc, 0x0, SwdHost183_pthread_mutex_unlock, false},  // pthread_mutex_unlock

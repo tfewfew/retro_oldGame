@@ -4,6 +4,7 @@
 #include "armbat/a32_machine.h"
 #include "armbat/handles.h"
 #include "armbat/src/hle/hle_format.h"
+#include "swd_files.h"
 #include "swd_imports.h"
 
 #include <array>
@@ -499,6 +500,7 @@ void RegisterNativeSdl(armbat::HleRegistry& registry, armbat::GuestStdio& stdio)
         SDL_WaitThread(thread, Argument<int*>(call, 1));
         call.Return(0);
     });
+    InitializeGameFiles(stdio);
     RegisterRw(registry, stdio);
     RegisterSurfaces(registry);
     RegisterAudio(registry);

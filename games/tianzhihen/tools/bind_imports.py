@@ -178,8 +178,8 @@ def bind_imports(lifted, image_path, output):
         db.executescript(SCHEMA)
         scan(db, image_path, lifted)
         bindings = collect_bindings(db)
-        if len(bindings) != 467:
-            raise ValueError(f"Expected 467 slots from the pinned images, found {len(bindings)}")
+        if len(bindings) != 460:
+            raise ValueError(f"Expected 460 slots from the pinned images, found {len(bindings)}")
         ids, host_rows = host_ids(bindings)
         rewritten = rewrite_loads(db, lifted, bindings, ids)
         emit_tables(output, bindings, ids, host_rows)

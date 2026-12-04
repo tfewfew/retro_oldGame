@@ -4,7 +4,7 @@
 
 静态数据保留原版的 32 位地址布局、全局变量初值、导出表和构造函数。导入由源码中的静态模块地址和宿主符号表提供，启动时无需写回旧导入槽。游戏执行由静态转译的 ARM64 代码完成，遇到缺失入口时会记录地址并停止该次调用。
 
-SDL2 使用上游 2.0.4，对应原版游戏的 SDL API。游戏及其 SDL_image、SDL_ttf、SDL_mixer 和 SMPEG2 通过适配代码访问 SDL2。适配覆盖 125 个已绑定的入口，包括像素和调色板、音频规格和回调、输入事件以及 OBB 文件流。SDL 的 Android 回调直接注册到 `com.softstar.swd3e` 的 Java 类。
+SDL2 使用上游 2.0.4，对应原版游戏的 SDL API。游戏及其 SDL_image、SDL_ttf、SDL_mixer 和 SMPEG2 通过适配代码访问 SDL2。仍有 118 个绑定入口，包括像素和调色板、音频规格和回调以及输入事件。SDL 的 Android 回调直接注册到 `com.softstar.swd3e` 的 Java 类。OBB 资源由原生 SDL 文件流读取，并持有文件描述符、64 位范围和游标。
 
 预编译库由 NDK r29 按 Android API 28 构建。上游源码的 SHA-256 为 `da55e540bf6331824153805d58b590a29c39d2d506c6d02fa409aedeab21174b`，入库二进制的 SHA-256 为 `cf2b0dbc82b175751d7a831667f7be2118dd48b96e309cbdd97e87c10d772031`。更新二进制时，从仓库根目录运行 `python -B games/tianzhihen/tools/build_sdl2_binary.py --work .local/tianzhihen/native-sdl2 --ndk <NDK> --cmake <CMake> --ninja <Ninja>`。脚本将 SDL2 的 Android JNI 符号改为本模块专用前缀，以便和同 APK 的 SDL3 共存。[SDL 2.0.4 源码](https://www.libsdl.org/release/SDL2-2.0.4.tar.gz)
 

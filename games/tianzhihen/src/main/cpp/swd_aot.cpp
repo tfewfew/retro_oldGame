@@ -222,6 +222,11 @@ extern "C" int swd_select_obb_entry(std::uint32_t directory, std::uint32_t filen
     return 1;
 }
 
+std::string swd::SelectedObbEntry() {
+    const std::lock_guard held(obb_entry_mutex);
+    return obb_entry;
+}
+
 extern "C" void swd_copy_obb_entry(std::uint32_t output, std::uint32_t capacity) {
     const auto* arena = arena_owner.load(std::memory_order_acquire);
     if (!arena || !output || !capacity) {

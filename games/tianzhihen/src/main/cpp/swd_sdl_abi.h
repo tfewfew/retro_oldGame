@@ -6,6 +6,7 @@
 #include <bit>
 #include <cstring>
 #include <limits>
+#include <memory>
 #include <type_traits>
 
 #include "armbat/guest_container.h"
@@ -105,15 +106,16 @@ void RegisterSurfaces(HleRegistry& registry);
 
 // Native consumers borrow an SDL_RWops for the duration of one SDL API call.
 // SDL closes the underlying stream itself when the API's freesrc is set.
+struct Stream;
 class RwBorrow {
 public:
     explicit RwBorrow(Address address);
     ~RwBorrow();
     RwBorrow(const RwBorrow&) = delete;
     RwBorrow& operator=(const RwBorrow&) = delete;
-    SDL_RWops* Get() { return rw_; }
+    SDL_RWops* Get();
 private:
-    SDL_RWops* rw_;
+    std::shared_ptr<Stream> stream_;
 };
 
 Address AdoptSurface(SDL_Surface* surface, Address pixels = 0);
