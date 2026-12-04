@@ -25,6 +25,7 @@ final class TianInput {
     private final Runnable walk = this::updateWalk;
     private final ActionKey confirm = new ActionKey(KeyEvent.KEYCODE_SPACE);
     private final ActionKey cancel = new ActionKey(KeyEvent.KEYCODE_CTRL_RIGHT);
+    private final ActionKey toggleGait = new ActionKey(KeyEvent.KEYCODE_R);
     private boolean touching;
     private boolean walking;
     private int touchX;
@@ -43,6 +44,14 @@ final class TianInput {
             updateWalk();
             // Keep keyboard navigation in the in-game menus.
             return false;
+        }
+        if (key == toggleGait.code) {
+            if (down && event.getRepeatCount() == 0) {
+                // The guest polls R and repeats the toggle while it remains down.
+                toggleGait.press();
+                toggleGait.release();
+            }
+            return true;
         }
         if (key == confirm.code || key == cancel.code) {
             if (down && event.getRepeatCount() == 0) {
@@ -102,6 +111,7 @@ final class TianInput {
         touching = false;
         confirm.reset();
         cancel.reset();
+        toggleGait.reset();
     }
 
     private void updateWalk() {
