@@ -3,124 +3,96 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
-  <title>怀旧游戏库 · 掌机前端设计</title>
+  <meta name="color-scheme" content="dark">
+  <title>江湖画卷 · 怀旧游戏库</title>
   <link rel="stylesheet" href="preview.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="music.js"></script>
   <script defer src="preview.js"></script>
 </head>
 <body>
   <main class="page">
     <header class="page-heading">
       <div>
-        <p class="eyebrow">RETRO OLDGAME <span>掌机前端设计</span></p>
-        <h1>怀旧游戏库</h1>
+        <p class="eyebrow">怀旧游戏库 · 掌机前端原型</p>
+        <h1>江湖画卷</h1>
       </div>
-      <a class="source-link" href="#research">调研与取舍</a>
+      <div class="preview-controls">
+        <div class="sizes" role="group" aria-label="预览尺寸">
+          <button type="button" data-size="wide" aria-pressed="true">宽屏</button>
+          <button type="button" data-size="compact" aria-pressed="false">4:3</button>
+        </div>
+        <a href="#media-notes">素材来源</a>
+      </div>
     </header>
 
-    <div class="preview-bar">
-      <div class="mode-switch" aria-label="切换设计方案">
-        <button type="button" data-mode="scroll" aria-pressed="true"><span class="mode-icon icon-scroll" aria-hidden="true"></span>江湖画卷</button>
-        <button type="button" data-mode="wall" aria-pressed="false"><span class="mode-icon icon-wall" aria-hidden="true"></span>封面展柜</button>
-        <button type="button" data-mode="index" aria-pressed="false"><span class="mode-icon icon-index" aria-hidden="true"></span>轻量索引</button>
-      </div>
-      <div class="size-switch" aria-label="预览宽度">
-        <button type="button" data-size="wide" aria-pressed="true">宽屏</button>
-        <button type="button" data-size="compact" aria-pressed="false">4:3</button>
-      </div>
-    </div>
-
-    <section class="device" id="device" data-mode="scroll" data-size="wide" aria-label="交互选游界面">
-      <div class="screen">
-        <header class="library-header">
-          <div class="library-brand"><span class="brand-mark" aria-hidden="true"><i></i></span>怀旧游戏库</div>
-          <nav class="categories" id="categories" aria-label="游戏系列"></nav>
-          <button type="button" class="settings-button" id="settings"><span aria-hidden="true">⚙</span> 设置</button>
-        </header>
-
-        <div class="stage">
-          <article class="feature" id="feature">
-            <div class="feature-art art" aria-hidden="true"></div>
-            <div class="feature-content">
-              <p class="feature-series" id="game-series"></p>
-              <h2 id="game-title"></h2>
-              <p class="feature-detail" id="game-detail"></p>
-              <div class="feature-actions">
-                <button type="button" id="launch" class="launch"></button>
-                <span class="availability" id="availability"></span>
-              </div>
-            </div>
-          </article>
-
-          <section class="collection" aria-labelledby="collection-title">
-            <header class="collection-heading">
-              <h2 id="collection-title">全部游戏</h2>
-              <span id="position"></span>
-            </header>
-            <div class="tiles" id="tiles"></div>
-          </section>
-        </div>
-
-        <footer class="device-footer">
-          <span class="key-guide"><kbd>方向键</kbd> 选游 <kbd>Enter</kbd> 确认 <kbd>Q</kbd><kbd>E</kbd> 切系列</span>
-          <span class="pad-guide"><kbd>十字键</kbd> 选游 <kbd>A</kbd> 确认 <kbd>LB</kbd><kbd>RB</kbd> 切系列</span>
-        </footer>
-      </div>
-    </section>
-
-    <div class="preview-note">
-      <p id="mode-note"></p>
-      <p>封面与文件状态均为演示</p>
-    </div>
-
-    <section class="research" id="research" aria-labelledby="research-title">
-      <header class="research-heading">
-        <h2 id="research-title">调研与取舍</h2>
-        <p>2026-12-04 核对官方版本、源码提交与主题资料</p>
+    <section class="device" id="device" data-size="wide" aria-label="游戏库">
+      <header class="library-header">
+        <div class="library-brand"><span class="brand-mark" aria-hidden="true">✚</span>怀旧游戏库</div>
+        <button type="button" class="music-toggle" id="music" aria-pressed="false">
+          <span class="music-icon" aria-hidden="true">♫</span><span id="music-label">开启 BGM</span>
+        </button>
       </header>
 
-      <div class="findings">
-        <article>
-          <h3>江湖画卷</h3>
-          <p class="reference">ES-DE <span>3.5.0 · 2026-09-30</span></p>
-          <p>主题引擎支持轮播、网格和文本列表。本方案借用横向选游与大图联动，把系列切换和启动放在同一屏。宽屏下最有氛围，同屏能扫到的游戏较少。</p>
-          <p>ES-DE 主体开放源码，官方 Android 发行版部分闭源。</p>
-          <p class="refs"><a href="https://es-de.org/">官方版本与 Android 说明</a><a href="https://docs.es-de.org/themes/">主题引擎</a><a href="https://docs.es-de.org/themes-list/#aura">主题示例</a></p>
-        </article>
-        <article>
-          <h3>封面展柜</h3>
-          <p class="reference">Pegasus <span>主分支提交 · 2026-11-11</span></p>
-          <p>默认主题采用封面网格，主题库也有手柄优先方案。这里用紧凑网格配固定详情栏，方向键按行列移动，便于从十几款游戏中快速定位。</p>
-          <p>游戏数越多，扫览优势越明显，实际落地需要准备更多视觉素材。</p>
-          <p class="refs"><a href="https://github.com/mmatyas/pegasus-frontend/commit/3702598cf973c9573645b0ea732abad004427dc3">近期提交</a><a href="https://pegasus-frontend.org/#downloads">官方构建</a><a href="https://pegasus-frontend.org/tools/themes/">主题库</a></p>
-        </article>
-        <article>
-          <h3>轻量索引</h3>
-          <p class="reference">MustardOS <span>前端提交 · 2026-12-03</span></p>
-          <p>独立前端提供内容浏览、收藏和历史模块，并保留固定按键提示。这里让标题和文件状态直接出现在列表中，详情区仅显示当前游戏。</p>
-          <p>较长的中文标题和 4:3 小屏更容易读，日后也更容易扩到长列表。</p>
-          <p class="refs"><a href="https://github.com/MustardOS/frontend/commit/c715c8e5c1578d1a8fae3c0ee443963f73301e05">近期提交</a><a href="https://muos.dev/release/current/2606_0">2606.0 发行说明</a><a href="https://muos.dev/tour/modules/muxplore">内容浏览</a></p>
-        </article>
+      <div class="stage">
+        <nav class="category-panel" aria-label="游戏分类">
+          <div class="category-title">游戏分类</div>
+          <div class="categories" id="categories"></div>
+        </nav>
+        <section class="shelf" aria-label="当前分类的游戏">
+          <article class="feature" id="feature">
+            <div class="scenes" id="scenes" aria-hidden="true"></div>
+            <div class="feature-copy" id="feature-copy">
+              <p class="feature-series" id="series"></p>
+              <h2 id="game-title"></h2>
+              <div class="track"><span aria-hidden="true">♫</span><span id="track"></span></div>
+              <button type="button" class="launch" id="launch"><span aria-hidden="true">▶</span> 启动游戏</button>
+            </div>
+            <p class="scene-credit" id="scene-credit"></p>
+          </article>
+
+          <div class="shelf-bar">
+            <h2 id="shelf-title"></h2>
+            <div class="browse">
+              <button type="button" id="previous" aria-label="上一款游戏">‹</button>
+              <span id="position"></span>
+              <button type="button" id="next" aria-label="下一款游戏">›</button>
+            </div>
+          </div>
+          <div class="games" id="games"></div>
+        </section>
       </div>
 
-      <div class="recommendation">
-        <h3>优先落地</h3>
-        <p>用「江湖画卷」做横屏默认界面，用「轻量索引」覆盖 4:3 小屏。先把焦点恢复和缺文件处理接到现有 Android 流程，再按游戏数量决定是否加入展柜视图。</p>
-      </div>
+      <footer class="library-footer">
+        <span><kbd>←</kbd><kbd>→</kbd> 选游戏</span>
+        <span><kbd>↑</kbd><kbd>↓</kbd> 换分类</span>
+        <span><kbd>Enter</kbd> / <kbd>A</kbd> 启动</span>
+        <span class="music-state" id="music-state" role="status">BGM 关闭</span>
+      </footer>
+      <p class="sr-only" id="selection" role="status"></p>
+    </section>
 
-      <details class="art-credit">
-        <summary>演示素材说明</summary>
-        <p>一张内置 ImageGen 生成的四联像素插画用作示意封面。</p>
-        <p lang="en">Generate one edge-to-edge 2×2 contact sheet of FOUR original 16-bit/painterly pixel-art retro RPG landscapes for an Android handheld launcher UI mockup. Overall wide landscape around 3:2. The four tiles must be exactly equally sized with sharp horizontal and vertical boundaries dead center, no gutter, no lines, no margins; each is a separate complete wide landscape. Art only, absolutely no letters, characters from existing games, labels, logos, signatures or UI. The style is detailed hand-drawn RPG environment art with subtle large pixel texture, dense layered scenery, excellent value separation, evocative Chinese fantasy. TOP LEFT: luminous jade, olive and warm gold scene, misty Chinese karst mountains with a tiny ancient pavilion nested on the right, river and dark foreground reeds, sunrise beams at right center, foliage and rock silhouettes, nice breathing room at left. TOP RIGHT: midnight periwinkle and cyan moonlit floating mountain temple, clouds, one small warm lantern, deep blue celestial atmosphere. BOTTOM LEFT: copper and sunset-orange old desert Silk Road mountains, tiny old pagodas and bridges over a canyon river, ochre and amber backlight, maroon shadows. BOTTOM RIGHT: desaturated red plum and indigo old walled Jiangnan town at rainy blue hour with glowing lanterns, red trees and wet rooftops. No game covers, no appropriated designs, licensed characters or existing game screenshots. This image is a backing texture for independently cropped game tiles; make each tile illustrative at thumbnail scale and readable as a premium cinematic background.</p>
+    <section class="media-notes" id="media-notes" aria-labelledby="media-heading">
+      <header>
+        <h2 id="media-heading">画面与配乐</h2>
+        <p>实际游戏截图、标题画面和发行方素材。原版媒体由本地素材目录提供。</p>
+      </header>
+      <details>
+        <summary>查看 15 款游戏的素材来源</summary>
+        <div class="source-table">
+          <table>
+            <thead><tr><th scope="col">游戏</th><th scope="col">画面</th><th scope="col">BGM</th></tr></thead>
+            <tbody id="sources"></tbody>
+          </table>
+        </div>
       </details>
     </section>
   </main>
 
-  <dialog id="dialog" aria-labelledby="dialog-title" aria-describedby="dialog-message">
-    <h2 id="dialog-title"></h2>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title">模拟启动</h2>
     <p id="dialog-message"></p>
-    <div id="dialog-actions" class="dialog-actions"></div>
-    <form method="dialog"><button type="submit">返回选游</button></form>
+    <form method="dialog"><button type="submit" autofocus>返回选游</button></form>
   </dialog>
 </body>
 </html>
