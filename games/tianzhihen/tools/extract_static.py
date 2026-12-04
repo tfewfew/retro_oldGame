@@ -79,6 +79,9 @@ def extract(soname, base, elf, lifted):
     for sym_name, address, size, info, visibility, defined in symbols:
         if sym_name and defined and info >> 4 in (1, 2):
             label = name(strings, sym_name)
+            if soname == "libSDL2.so" and label == "JNI_OnLoad":
+                # The APK registers the native ARM64 JNI_OnLoad with ART.
+                continue
             exports.setdefault(label, (address if defined == 0xfff1 else base + address, info & 15 == 2))
             if label.startswith("__gnu_Unwind_") and "WMMX" in label:
                 start = address & ~1

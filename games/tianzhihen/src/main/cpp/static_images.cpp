@@ -14368,7 +14368,6 @@ constexpr StaticExport sdl_exports[] = {
     {"GLES_GetFBO", 0x603bb59, true},
     {"GLES_RenderDriver", 0x60b88a4, false},
     {"GetClock", 0x607e8e5, true},
-    {"JNI_OnLoad", 0x602d0c5, true},
     {"Java_com_softstar_swd3e_SDLActivity_nativeAddJoystick", 0x602c6e1, true},
     {"Java_com_softstar_swd3e_SDLActivity_nativeFlipBuffers", 0x602c779, true},
     {"Java_com_softstar_swd3e_SDLActivity_nativeGetHint", 0x602c941, true},

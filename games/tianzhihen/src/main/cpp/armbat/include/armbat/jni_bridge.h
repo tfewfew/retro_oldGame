@@ -3,8 +3,10 @@
 #include <jni.h>
 
 #include <cstdint>
+#include <initializer_list>
 #include <memory>
 #include <string>
+#include <variant>
 #include <vector>
 
 namespace armbat {
@@ -13,11 +15,8 @@ class GuestContainer;
 
 // The two directions between the framework and the guest world.
 //
-// The Java part of an archive runs on the host runtime, but its native methods
-// live in the archive's ARMv7 libraries. A host call into guest code arrives
-// through a generated arm64 trampoline: one per method, because the runtime binds
-// every native method to its own address. A guest call back into the framework
-// goes through a JNIEnv table of guest stubs that trap into the host.
+// The game uses compiled ARM64 JNI methods for Java entry points. A lifted call
+// back into the framework uses a JNIEnv table of guest stubs.
 //
 // The guest cannot hold a host pointer, and the tables make sure it never has to.
 class JniBridge {
@@ -31,11 +30,15 @@ public:
     // Builds the guest-side JNIEnv and JavaVM tables and hooks the trap handler.
     bool Prepare(std::string* error);
 
-    // Registers every Java_* entry point of the mapped libraries as a native
-    // method of the class it names. `loader` is the archive's class loader.
-    // Problems with individual classes are reported, not fatal: an archive may
-    // carry code for SDKs the container does not have.
-    std::string RegisterExports(JNIEnv* env, jobject loader);
+    bool SetClassLoader(JNIEnv* env, jobject loader);
+
+    using NativeArgument = std::variant<std::uint32_t, jobject>;
+    enum class NativeReturn : char { Void = 'V', Integer = 'I', Object = 'L' };
+
+    // Invokes a lifted entry from a method with a compiled Android JNI signature.
+    std::uint64_t CallTranslated(JNIEnv* env, jobject receiver, std::uint32_t entry,
+                                 NativeReturn result, const char* name,
+                                 std::initializer_list<NativeArgument> arguments);
 
     // Answers, instead of running, every native method that lives in a library
     // whose path -- or whose method name -- contains one of `libraries`, and
@@ -57,9 +60,8 @@ public:
     // whose only product is the death of the process.
     std::string SilenceLibraries(const std::vector<std::string>& libraries);
 
-    // The JNIEnv a guest native method sees, and a JavaVM for JNI_OnLoad.
+    // The JNIEnv handle a lifted native method sees.
     std::uint32_t GuestEnv() const;
-    std::uint32_t GuestVm() const;
 
     // The host environment, and the host reference behind a guest object handle.
     // Platform entry points that take a Java object receive one of these handles

@@ -70,15 +70,6 @@ constexpr std::uint64_t kUnlimitedTicks = 1ull << 60;
 // return control instead of freezing the caller.
 constexpr std::uint64_t kInitializerTicks = 4'000'000'000ull;
 
-// A library whose JNI_OnLoad has not run yet. The file name is what
-// System.loadLibrary asks for; the soname is what the image calls itself and
-// the two differ (the archive's libunity.so names itself libunity_proxy.so).
-struct PendingOnLoad {
-    std::string file;
-    std::string soname;
-    std::uint32_t entry = 0;
-};
-
 }  // namespace
 
 struct GuestContainer::Impl {
@@ -321,7 +312,6 @@ struct GuestContainer::Impl {
     GuestContainer* owner = nullptr;
     std::unique_ptr<GuestKernel> kernel;
     std::unique_ptr<JniBridge> jni;
-    std::vector<PendingOnLoad> on_load;
     // Where /data/data/<package> lands on the host. Created once, before the
     // guest can write anything. Set from the shell when the guest's tree lives
     // on the shared storage, otherwise derived from the cache directory.
@@ -423,78 +413,6 @@ std::string GuestContainer::DescribeAddress(std::uint32_t address) const {
     return "outside the loaded images";
 }
 
-bool GuestContainer::CallOnLoad(const std::string& library, std::uint32_t* version) {
-    // System.loadLibrary takes the name without prefix and suffix; the mapped
-    // images are known by their file name. A native caller may hand over either
-    // form, and the soname is a third.
-    std::string file = library;
-    const std::size_t slash = file.find_last_of('/');
-    if (slash != std::string::npos) {
-        file = file.substr(slash + 1);
-    }
-    if (file.compare(0, 3, "lib") != 0) {
-        file = "lib" + file;
-    }
-    if (file.size() < 3 || file.compare(file.size() - 3, 3, ".so") != 0) {
-        file += ".so";
-    }
-    // The entry is taken out of the list before it runs. It is guest code, and
-    // an archive loads libraries from it: a protector's JNI_OnLoad calls
-    // System.loadLibrary for the next stage, and a stub the archive unpacked
-    // goes through System.load. Either appends to this very list, which
-    // reallocates it; an iterator taken before the guest ran would then move
-    // elements out of freed memory. Removing it first also means a nested load
-    // of the same library cannot run the entry twice.
-    PendingOnLoad pending;
-    bool found = false;
-    for (auto entry = impl_->on_load.begin(); entry != impl_->on_load.end(); ++entry) {
-        if (entry->file != file && entry->soname != file && entry->soname != library) {
-            continue;
-        }
-        pending = *entry;
-        impl_->on_load.erase(entry);
-        found = true;
-        break;
-    }
-    if (!found) {
-        return false;
-    }
-    // The entry runs on the thread that is loading the library, the way an
-    // imported native does: JNI_OnLoad is guest code reached from Java, and a
-    // platform thread has no ARM stack or TLS of its own. The boot machine
-    // cannot stand in for it -- that thread may still be parked in the boot
-    // program, and its registers and TLS belong to it alone.
-    const std::uint32_t vm = impl_->jni->GuestVm();
-    std::uint32_t value = 0;
-    if (A32Machine* current = CurrentGuestMachine(); current != nullptr) {
-        // A load issued by guest code that this call already runs: it nests
-        // on that thread's machine, where the Java frame above it lives.
-        if (current->Executing()) {
-            current->CallNested(pending.entry, {vm, 0});
-        } else {
-            current->CallFunction(pending.entry, {vm, 0});
-        }
-        value = current->Reg(0);
-    } else {
-        std::uint32_t high = 0;
-        if (!RunOnGuestThread(pending.entry, {vm, 0}, &value, &high)) {
-            impl_->on_load.push_back(pending);
-            return false;
-        }
-    }
-    // A refusing entry leaves the library unloaded on the platform, and the
-    // next load tries it again: a caller that has set up the state the entry
-    // reads by then gets a different answer. A successful one never runs a
-    // second time.
-    if (value == 0) {
-        impl_->on_load.push_back(pending);
-    }
-    if (version != nullptr) {
-        *version = value;
-    }
-    return true;
-}
-
 std::string GuestContainer::LoadStatic(std::string* error) {
     std::string report = "Static ARM64 payload\n";
     impl_->machine->SetTickBudget(kInitializerTicks);
@@ -504,14 +422,9 @@ std::string GuestContainer::LoadStatic(std::string* error) {
             report += std::string(image.soname) + ": " + *error + "\n";
             return report;
         }
-        const auto entry = image.Symbol("JNI_OnLoad");
-        if (entry) {
-            impl_->on_load.push_back(PendingOnLoad{image.soname, image.soname, entry});
-        }
         char line[192];
-        std::snprintf(line, sizeof(line), "  %-28s %08x, %u constructors%s\n",
-                      image.soname, base, image.init_array_size / 4,
-                      entry ? ", JNI_OnLoad" : "");
+        std::snprintf(line, sizeof(line), "  %-28s %08x, %u constructors\n",
+                      image.soname, base, image.init_array_size / 4);
         report += line;
     }
     impl_->machine->SetTickBudget(kUnlimitedTicks);

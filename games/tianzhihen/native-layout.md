@@ -11,14 +11,14 @@ python -B games/tianzhihen/tools/scan_layouts.py --output .local/tianzhihen/nati
 | 模块 | C 文件 | 函数体 | 访存点 | 直接调用 | 间接调用 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | SWD3E | 32 | 2,440 | 112,167 | 13,826 | 137 |
-| SDL2 | 12 | 1,984 | 78,273 | 3,877 | 1,342 |
+| SDL2 | 12 | 1,982 | 78,244 | 3,873 | 1,339 |
 | SDL2_image | 6 | 663 | 22,309 | 2,627 | 246 |
 | SDL2_mixer | 6 | 234 | 4,768 | 532 | 155 |
 | SDL2_ttf | 6 | 1,172 | 53,188 | 4,053 | 724 |
 | SMPEG2 | 6 | 497 | 20,051 | 1,127 | 136 |
-| 合计 | 74 | 6,990 | 290,756 | 26,042 | 2,740 |
+| 合计 | 74 | 6,988 | 290,727 | 26,038 | 2,737 |
 
-工具逐文件对账每种访存和调用宏，包含独占写入、间接调用、尾部跳转和缺失转译的出口。当前索引还有 35,509 个分派入口、677 个导入槽、1,911 个命名数据导出。原始访存宏共 290,764 处，其中 8 处已随 `ROLE::GetPos/GetPos1` 迁到原生 C。
+工具逐文件对账每种访存和调用宏，包含独占写入、间接调用、尾部跳转和缺失转译的出口。当前索引还有 35,500 个分派入口、677 个导入槽、1,911 个命名数据导出。原始访存宏共 290,764 处，其中 8 处已随 `ROLE::GetPos/GetPos1` 迁到原生 C，29 处随 SDL JNI 初始化和环境查询迁移移除。
 
 | SQLite 表或视图 | 可查询的证据 |
 | --- | --- |
@@ -51,5 +51,9 @@ ORDER BY offset;
 | `SDL_RWops` | 原分配大小 `0x3c`。`+0x00…+0x10` 为五个 32 位回调地址，`+0x14` 为类型。内存流分支在 `+0x18/+0x1c/+0x20` 保存 base、当前位置和末尾地址 | `SDL_AllocRW` (`0x32264`)、`SDL_RWFromMem` (`0x322cc`)。其他联合体分支需继续核对。 |
 
 [`playfield.h`](src/main/cpp/playfield.h) 将角色位置和视口原点作为原生结构体传给投影函数，再由 JNI 调用方按原格式接收屏幕坐标。[`role_positions.h`](src/main/cpp/role_positions.h) 将 `ROLE` 两组坐标落成带 `offsetof` 断言的部分布局。`GetPos/GetPos1` 的分派入口只负责将旧地址转换为 ARM64 指针，实际复制由 C 函数接收源和目标结构体完成。复制保持先读写 x、再读写 y 的顺序，覆盖了输出与原字段重叠的情况。坐标数据仍按原字段宽度读写。
+
+## JNI 和系统 API
+
+`libswd3e_aot.so` 直接导出全部 30 个 Java JNI 方法和 `JNI_OnLoad`。其中 28 个方法通过编译期确定签名的入口调用转译代码。启动时校验每个入口的模块符号及分派地址。SDL 的 `Android_JNI_GetEnv` 从 ART 获取当前线程的环境，再把与旧 JNIEnv 表对应的句柄交给转译调用方。 [JNI 实现](src/main/cpp/swd_jni.cpp) · [28 个入口的参数声明](src/main/cpp/swd_jni_entries.inc)
 
 剩余运行路径仍共享原布局和 Armbat 分派。兼容结构可从 `armbat/include/armbat/guest_abi.h` 的 `stat/time/iovec/tm`，`guest_kernel.cpp` 的 `msghdr/epoll_event`，`guest_android.cpp` 的输入事件，`android64_bridges.cpp` 的 `ZStream32`，以及 `jni_bridge.cpp` 的 JNI 参数入口继续追踪。要替换这些路径，必须同时迁移结构体的创建、读写、指针传递和销毁方。游戏 OBB 中的文件格式还需独立核对，以保留现有数据和存档的可读性。

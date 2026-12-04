@@ -114,3 +114,212 @@ index 49539d8..9ec735d 100644
    /*89974*/ EXIT(r14);
  L_exit:
    RC_SYNC_OUT();
+diff --git a/sdl_decls.h b/sdl_decls.h
+index 5932cfc..10f5d3d 100644
+--- a/sdl_decls.h
++++ b/sdl_decls.h
+@@ -642,7 +642,6 @@ void sdl_f_0002c618(rc_state *s);
+ void sdl_f_0002c630(rc_state *s);
+ void sdl_f_0002c654(rc_state *s);
+ void sdl_f_0002c678(rc_state *s);
+-void sdl_f_0002c688(rc_state *s);
+ void sdl_f_0002c6ac(rc_state *s);
+ void sdl_f_0002c6b8(rc_state *s);
+ void sdl_f_0002c6c0(rc_state *s);
+@@ -674,7 +673,6 @@ void sdl_f_0002cac4(rc_state *s);
+ void sdl_f_0002cbc8(rc_state *s);
+ void sdl_f_0002cc9c(rc_state *s);
+ void sdl_f_0002d0b8(rc_state *s);
+-void sdl_f_0002d0c4(rc_state *s);
+ void sdl_f_0002d120(rc_state *s);
+ void sdl_f_0002d270(rc_state *s);
+ void sdl_f_0002d3ac(rc_state *s);
+diff --git a/sdl_funcs_003.c b/sdl_funcs_003.c
+index 4a9a103..225dc7b 100644
+--- a/sdl_funcs_003.c
++++ b/sdl_funcs_003.c
+@@ -2245,36 +2245,6 @@ L_exit:
+   rc_set_pc(s, npc);
+ }
+ 
+-/* sub_2c688 */
+-void sdl_f_0002c688(rc_state *s) {
+-  RC_LOCALS(sdl_base);
+-  RC_SYNC_IN();
+-  RC_TICK();
+-  if (s->r[15] != B + 0x2c688u) switch (s->r[15] - B) {
+-    case 0x2c698u: goto L_2c698;
+-    default: rc_bad_entry(s); return;
+-  }
+-L_2c688: RC_BLOCK(0x2c688u);
+-  /*2c688*/ { uint32_t a_ = (r13 - 8u); uint32_t w_ = (r13 - 8u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r14); r13 = w_; }
+-  /*2c68a*/ if (r0 == 0) goto L_2c6a4;
+-  /*2c68c*/ /* =2c6a8 */ r4 = 0x8ded2u;
+-  /*2c68e*/ r4 = r4 + (B + 0x2c692u);
+-  /*2c690*/ r0 = LD32((r4 + 0x0u));
+-  /*2c692*/ r3 = LD32((r0 + 0x0u));
+-  /*2c694*/ r3 = LD32((r3 + 0x14u));
+-  /*2c696*/ { uint32_t t_ = r3; r14 = B + 0x2c699u; CALLX(t_, B + 0x2c699u); }
+-L_2c698: RC_BLOCK(0x2c698u);
+-  /*2c698*/ r0 = LD32((r4 + 0x4u));
+-  /*2c69a*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
+-  /*2c69c*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 8u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v14_ = LD32(a_ + 4u); r13 = w_; r4 = v4_; r14 = v14_; }
+-  /*2c6a0*/ EXIT((B + 0x81701u));
+-L_2c6a4: RC_BLOCK(0x2c6a4u);
+-  /*2c6a4*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 8u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); r13 = w_; r4 = v4_; EXIT(v15_); }
+-L_exit:
+-  RC_SYNC_OUT();
+-  rc_set_pc(s, npc);
+-}
+-
+ /* Java_com_softstar_swd3e_SDLActivity_onNativeResize */
+ void sdl_f_0002c6ac(rc_state *s) {
+   RC_LOCALS(sdl_base);
+@@ -2890,44 +2860,14 @@ L_exit:
+   rc_set_pc(s, npc);
+ }
+ 
++extern uint32_t swd_android_jni_env(void);
++
+ /* Android_JNI_GetEnv */
+ void sdl_f_0002c99c(rc_state *s) {
+-  RC_LOCALS(sdl_base);
+-  RC_SYNC_IN();
+   RC_TICK();
+-  if (s->r[15] != B + 0x2c99cu) switch (s->r[15] - B) {
+-    case 0x2c9b0u: goto L_2c9b0;
+-    case 0x2c9bcu: goto L_2c9bc;
+-    default: rc_bad_entry(s); return;
+-  }
+-L_2c99c: RC_BLOCK(0x2c99cu);
+-  /*2c99c*/ { uint32_t a_ = (r13 - 8u); uint32_t w_ = (r13 - 8u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r14); r13 = w_; }
+-  /*2c99e*/ r13 = r13 - 0x8u;
+-  /*2c9a0*/ /* =2c9c8 */ r4 = 0x8dbbau;
+-  /*2c9a2*/ r1 = r13 + 0x4u;
+-  /*2c9a4*/ { uint32_t r_ = 0x0u; NZ(r_); r2 = r_; }
+-  /*2c9a6*/ r4 = r4 + (B + 0x2c9aau);
+-  /*2c9a8*/ r0 = LD32((r4 + 0x0u));
+-  /*2c9aa*/ r3 = LD32((r0 + 0x0u));
+-  /*2c9ac*/ r3 = LD32((r3 + 0x10u));
+-  /*2c9ae*/ { uint32_t t_ = r3; r14 = B + 0x2c9b1u; CALLX(t_, B + 0x2c9b1u); }
+-L_2c9b0: RC_BLOCK(0x2c9b0u);
+-  /*2c9b0*/ (void)ADDS(r0, 0xffffffffu, 1);
+-  /*2c9b2*/ if ((fn != fv)) { goto L_2c9c2; }
+-  /*2c9b4*/ r0 = LD32((r4 + 0x4u));
+-  /*2c9b6*/ r1 = LD32((r13 + 0x4u));
+-  /*2c9b8*/ r14 = B + 0x2c9bdu; CALL(sdl_f_0000f398, B + 0xf398u, B + 0x2c9bdu);
+-L_2c9bc: RC_BLOCK(0x2c9bcu);
+-  /*2c9bc*/ r0 = LD32((r13 + 0x4u));
+-L_2c9be: RC_BLOCK(0x2c9beu);
+-  /*2c9be*/ r13 = r13 + 0x8u;
+-  /*2c9c0*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 8u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); r13 = w_; r4 = v4_; EXIT(v15_); }
+-L_2c9c2: RC_BLOCK(0x2c9c2u);
+-  /*2c9c2*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
+-  /*2c9c4*/ { RC_TICK(); goto L_2c9be; }
+-L_exit:
+-  RC_SYNC_OUT();
+-  rc_set_pc(s, npc);
++  RC_BLOCK(0x2c99cu);
++  s->r[0] = swd_android_jni_env();
++  rc_set_pc(s, s->r[14]);
+ }
+ 
+ /* Android_JNI_GetNativeWindow */
+@@ -3956,63 +3896,6 @@ L_exit:
+   rc_set_pc(s, npc);
+ }
+ 
+-/* JNI_OnLoad */
+-void sdl_f_0002d0c4(rc_state *s) {
+-  RC_LOCALS(sdl_base);
+-  RC_SYNC_IN();
+-  RC_TICK();
+-  if (s->r[15] != B + 0x2d0c4u) switch (s->r[15] - B) {
+-    case 0x2d0deu: goto L_2d0de;
+-    case 0x2d0eau: goto L_2d0ea;
+-    case 0x2d0f0u: goto L_2d0f0;
+-    case 0x2d108u: goto L_2d108;
+-    default: rc_bad_entry(s); return;
+-  }
+-L_2d0c4: RC_BLOCK(0x2d0c4u);
+-  /*2d0c4*/ { uint32_t a_ = (r13 - 12u); uint32_t w_ = (r13 - 12u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r14); r13 = w_; }
+-  /*2d0c6*/ r13 = r13 - 0xcu;
+-  /*2d0c8*/ /* =2d110 */ r4 = 0x8d48eu;
+-  /*2d0ca*/ { uint32_t r_ = 0x4u; NZ(r_); r2 = r_; }
+-  /*2d0cc*/ r5 = LD32((r0 + 0x0u));
+-  /*2d0ce*/ r1 = r13 + r2;
+-  /*2d0d2*/ r4 = r4 + (B + 0x2d0d6u);
+-  /*2d0d4*/ r2 = (r2 & 0xffffu) | 0x10000u;
+-  /*2d0d8*/ r3 = LD32((r5 + 0x18u));
+-  /*2d0da*/ ST32((r4 + 0x0u), r0);
+-  /*2d0dc*/ { uint32_t t_ = r3; r14 = B + 0x2d0dfu; CALLX(t_, B + 0x2d0dfu); }
+-L_2d0de: RC_BLOCK(0x2d0deu);
+-  /*2d0de*/ if (r0 != 0) goto L_2d10a;
+-  /*2d0e0*/ /* =2d114 */ r1 = 0xfffff5a1u;
+-  /*2d0e2*/ r0 = ADDS(r4, 0x4u, 0);
+-  /*2d0e4*/ r1 = r1 + (B + 0x2d0e8u);
+-  /*2d0e6*/ r14 = B + 0x2d0ebu; CALL(sdl_f_0000f3d4, B + 0xf3d4u, B + 0x2d0ebu);
+-L_2d0ea: RC_BLOCK(0x2d0eau);
+-  /*2d0ea*/ if (r0 != 0) goto L_2d0fa;
+-L_2d0ec: RC_BLOCK(0x2d0ecu);
+-  /*2d0ec*/ r14 = B + 0x2d0f1u; CALL(sdl_f_0002d0b8, B + 0x2d0b9u, B + 0x2d0f1u);
+-L_2d0f0: RC_BLOCK(0x2d0f0u);
+-  /*2d0f0*/ { uint32_t r_ = 0x4u; NZ(r_); r0 = r_; }
+-  /*2d0f2*/ r0 = (r0 & 0xffffu) | 0x10000u;
+-L_2d0f6: RC_BLOCK(0x2d0f6u);
+-  /*2d0f6*/ r13 = r13 + 0xcu;
+-  /*2d0f8*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 12u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v15_ = LD32(a_ + 8u); r13 = w_; r4 = v4_; r5 = v5_; EXIT(v15_); }
+-L_2d0fa: RC_BLOCK(0x2d0fau);
+-  /*2d0fa*/ /* =2d118 */ r1 = 0x589fcu;
+-  /*2d0fc*/ { uint32_t r_ = 0x6u; NZ(r_); r0 = r_; }
+-  /*2d0fe*/ /* =2d11c */ r2 = 0x58d7au;
+-  /*2d100*/ r1 = r1 + (B + 0x2d104u);
+-  /*2d102*/ r2 = r2 + (B + 0x2d106u);
+-  /*2d104*/ r14 = B + 0x2d109u; CALL(sdl_f_0000f3a4, B + 0xf3a4u, B + 0x2d109u);
+-L_2d108: RC_BLOCK(0x2d108u);
+-  /*2d108*/ { RC_TICK(); goto L_2d0ec; }
+-L_2d10a: RC_BLOCK(0x2d10au);
+-  /*2d10a*/ r0 = 0xffffffffu;
+-  /*2d10e*/ { RC_TICK(); goto L_2d0f6; }
+-L_exit:
+-  RC_SYNC_OUT();
+-  rc_set_pc(s, npc);
+-}
+-
+ /* SDL_Android_Init */
+ void sdl_f_0002d120(rc_state *s) {
+   RC_LOCALS(sdl_base);
+diff --git a/sdl_table.c b/sdl_table.c
+index 21f5af0..3c2c8c1 100644
+--- a/sdl_table.c
++++ b/sdl_table.c
+@@ -1420,8 +1420,6 @@ static const rc_func funcs[] = {
+   {0x0002c664u, sdl_f_0002c654, 0},
+   {0x0002c66cu, sdl_f_0002c654, 0},
+   {0x0002c678u, sdl_f_0002c678, "SDL_AtomicUnlock"},
+-  {0x0002c689u, sdl_f_0002c688, "sub_2c688"},
+-  {0x0002c699u, sdl_f_0002c688, 0},
+   {0x0002c6adu, sdl_f_0002c6ac, "Java_com_softstar_swd3e_SDLActivity_onNativeResize"},
+   {0x0002c6b9u, sdl_f_0002c6b8, "Java_com_softstar_swd3e_SDLActivity_onNativePadDown"},
+   {0x0002c6c1u, sdl_f_0002c6c0, "Java_com_softstar_swd3e_SDLActivity_onNativePadUp"},
+@@ -1477,8 +1475,6 @@ static const rc_func funcs[] = {
+   {0x0002c975u, sdl_f_0002c940, 0},
+   {0x0002c979u, sdl_f_0002c978, "Android_JNI_GetAccelerometerValues"},
+   {0x0002c99du, sdl_f_0002c99c, "Android_JNI_GetEnv"},
+-  {0x0002c9b1u, sdl_f_0002c99c, 0},
+-  {0x0002c9bdu, sdl_f_0002c99c, 0},
+   {0x0002c9cdu, sdl_f_0002c9cc, "Android_JNI_GetNativeWindow"},
+   {0x0002c9d3u, sdl_f_0002c9cc, 0},
+   {0x0002c9e5u, sdl_f_0002c9cc, 0},
+@@ -1590,11 +1586,6 @@ static const rc_func funcs[] = {
+   {0x0002d035u, sdl_f_0002cc9c, 0},
+   {0x0002d0b9u, sdl_f_0002d0b8, "Android_JNI_SetupThread"},
+   {0x0002d0bfu, sdl_f_0002d0b8, 0},
+-  {0x0002d0c5u, sdl_f_0002d0c4, "JNI_OnLoad"},
+-  {0x0002d0dfu, sdl_f_0002d0c4, 0},
+-  {0x0002d0ebu, sdl_f_0002d0c4, 0},
+-  {0x0002d0f1u, sdl_f_0002d0c4, 0},
+-  {0x0002d109u, sdl_f_0002d0c4, 0},
+   {0x0002d121u, sdl_f_0002d120, "SDL_Android_Init"},
+   {0x0002d137u, sdl_f_0002d120, 0},
+   {0x0002d13du, sdl_f_0002d120, 0},

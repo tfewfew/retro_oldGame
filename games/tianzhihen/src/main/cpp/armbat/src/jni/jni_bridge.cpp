@@ -29,8 +29,6 @@
 #include <vector>
 
 #include "armbat/a32_machine.h"
-#include "armbat/dynamic_loader.h"
-#include "armbat/static_loader.h"
 #include "armbat/guest_arena.h"
 #include "armbat/guest_container.h"
 #include "armbat/guest_heap.h"
@@ -214,141 +212,6 @@ std::string BinaryName(const std::string& descriptor) {
     // Class.forName below.
     std::replace(name.begin(), name.end(), '/', '.');
     return name;
-}
-
-// `_0XXXX` names one UTF-16 code unit by its four hex digits. The name travels
-// in modified UTF-8, so a unit below U+0080 is one byte, below U+0800 two and
-// anything else three -- the encoding a surrogate half gets as well, which is
-// how the name is stored in the class file.
-bool DecodeUnitEscape(const std::string& text, std::size_t i, std::string* out,
-                      std::size_t* used) {
-    if (i + 6 > text.size() || text[i] != '_' || text[i + 1] != '0') {
-        return false;
-    }
-    std::uint32_t unit = 0;
-    for (std::size_t k = i + 2; k < i + 6; ++k) {
-        const char c = text[k];
-        unit <<= 4;
-        if (c >= '0' && c <= '9') {
-            unit |= static_cast<std::uint32_t>(c - '0');
-        } else if (c >= 'a' && c <= 'f') {
-            unit |= static_cast<std::uint32_t>(c - 'a' + 10);
-        } else if (c >= 'A' && c <= 'F') {
-            unit |= static_cast<std::uint32_t>(c - 'A' + 10);
-        } else {
-            return false;
-        }
-    }
-    if (unit == 0 || unit > 0xFFFFu) {
-        return false;
-    }
-    if (unit < 0x80) {
-        *out += static_cast<char>(unit);
-    } else if (unit < 0x800) {
-        *out += static_cast<char>(0xC0 | (unit >> 6));
-        *out += static_cast<char>(0x80 | (unit & 0x3F));
-    } else {
-        *out += static_cast<char>(0xE0 | (unit >> 12));
-        *out += static_cast<char>(0x80 | ((unit >> 6) & 0x3F));
-        *out += static_cast<char>(0x80 | (unit & 0x3F));
-    }
-    *used = 6;
-    return true;
-}
-
-std::string DecodeMangled(const std::string& text) {
-    std::string out;
-    for (std::size_t i = 0; i < text.size(); ++i) {
-        if (text[i] != '_') {
-            out += text[i];
-            continue;
-        }
-        std::size_t used = 0;
-        if (DecodeUnitEscape(text, i, &out, &used)) {
-            i += used - 1;   // the loop's ++i lands past the escape
-            continue;
-        }
-        if (i + 1 < text.size()) {
-            const char next = text[i + 1];
-            if (next == '1') {
-                out += '_';
-                i += 1;
-                continue;
-            }
-            if (next == '2') {
-                out += ';';
-                i += 1;
-                continue;
-            }
-            if (next == '3') {
-                out += '[';
-                i += 1;
-                continue;
-            }
-        }
-        out += '/';
-    }
-    return out;
-}
-
-// Splits a Java_* symbol into its package segments, the method name and, when the
-// method is overloaded, the mangled signature. `_1`, `_2` and `_3` are escapes,
-// a plain `_` separates names and `__` introduces the signature.
-bool SplitJavaSymbol(const std::string& symbol, std::vector<std::string>* segments,
-                     std::string* signature) {
-    if (symbol.rfind("Java_", 0) != 0) {
-        return false;
-    }
-    std::string current;
-    std::size_t i = 5;
-    while (i < symbol.size()) {
-        const char c = symbol[i];
-        if (c != '_') {
-            current += c;
-            ++i;
-            continue;
-        }
-        if (i + 1 < symbol.size()) {
-            std::size_t used = 0;
-            if (DecodeUnitEscape(symbol, i, &current, &used)) {
-                i += used;
-                continue;
-            }
-            const char next = symbol[i + 1];
-            if (next == '1') {
-                current += '_';
-                i += 2;
-                continue;
-            }
-            if (next == '2') {
-                current += ';';
-                i += 2;
-                continue;
-            }
-            if (next == '3') {
-                current += '[';
-                i += 2;
-                continue;
-            }
-            if (next == '_') {
-                // Overloaded method: the rest is the mangled signature.
-                if (!current.empty()) {
-                    segments->push_back(current);
-                }
-                *signature = DecodeMangled(symbol.substr(i + 2));
-                return !segments->empty();
-            }
-        }
-        if (!current.empty()) {
-            segments->push_back(current);
-        }
-        current.clear();
-        ++i;
-    }
-    if (!current.empty()) {
-        segments->push_back(current);
-    }
-    return segments->size() >= 2;
 }
 
 }  // namespace
@@ -571,12 +434,6 @@ struct JniBridge::Impl {
     std::atomic<std::size_t> mirror_count{0};
     bool mirror_refused = false;
 
-    // Re-entrant on one thread. RegisterExports binds Java_* symbols by asking
-    // the guest loader for their classes, and Class.forName runs static
-    // initializers: an app whose initializer calls System.loadLibrary comes back
-    // into the bridge from the same thread, through libraryLoaded and the
-    // library's own JNIEnv->RegisterNatives. A plain mutex parks that thread on
-    // itself, which is what a Marmalade title did at its first class initializer.
     std::recursive_mutex mutex;
 
     // Guest threads call JNI concurrently: the reference tables are shared, and
@@ -1351,18 +1208,6 @@ struct JniBridge::Impl {
         }
         vm_pointer = imports.AllocateData(4);
         *reinterpret_cast<std::uint32_t*>(arena.Ptr(vm_pointer)) = vm_table;
-
-        void* code = mmap(nullptr, kTrampolineStride * kTrampolineCount, PROT_READ | PROT_WRITE,
-                          MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-        if (code == MAP_FAILED) {
-            *error = "cannot reserve trampolines";
-            return false;
-        }
-        trampolines = static_cast<std::uint8_t*>(code);
-        ARMBAT_LOG_INFO("Armbat",
-                            "jni: trampolines at %p (%zu x %zu bytes)", code,
-                            static_cast<std::size_t>(kTrampolineCount),
-                            static_cast<std::size_t>(kTrampolineStride));
 
         InstallFunctions();
         return true;
@@ -2850,7 +2695,15 @@ struct JniBridge::Impl {
     // for the write and executable immediately after, so no other trampoline is
     // ever non-executable. Returns nullptr when the slots run out.
     void* MakeTrampoline(std::uint32_t id) {
-        if (trampolines == nullptr || trampolines_used >= kTrampolineCount) {
+        if (trampolines == nullptr) {
+            void* mapping = mmap(nullptr, kTrampolineStride * kTrampolineCount,
+                                 PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+            if (mapping == MAP_FAILED) {
+                return nullptr;
+            }
+            trampolines = static_cast<std::uint8_t*>(mapping);
+        }
+        if (trampolines_used >= kTrampolineCount) {
             return nullptr;
         }
         auto* slot = trampolines + trampolines_used * kTrampolineStride;
@@ -2913,6 +2766,24 @@ struct JniBridge::Impl {
     static std::uint64_t ArmBatNativeDispatch(std::uint64_t* frame, std::uint64_t* stack_args,
                                               std::uint32_t id);
     std::uint64_t Dispatch(std::uint64_t* frame, std::uint64_t* stack_args, std::uint32_t id);
+
+    std::uint64_t InvokeTranslated(std::uint32_t entry, const std::vector<std::uint32_t>& args,
+                                   char returns, const char* name);
+
+    struct NativeFrame {
+        Impl& bridge;
+        std::size_t base;
+
+        explicit NativeFrame(Impl& owner) : bridge(owner), base(g_local_frames.size()) {
+            bridge.RefreshDirectBuffers();
+            bridge.ReleaseRef(g_deferred_return.handle, g_deferred_return.guest_owned,
+                              g_deferred_return.generation);
+            g_deferred_return = PendingRef{};
+            g_local_frames.emplace_back();
+        }
+
+        ~NativeFrame() { bridge.ReleaseLocalFrame(base); }
+    };
 
     std::string SilenceLibraries(const std::vector<std::string>& libraries);
     bool AnswersInstead(NativeMethod& method);
@@ -3664,207 +3535,6 @@ struct JniBridge::Impl {
         return true;
     }
 
-    // ---- registration ------------------------------------------------------
-
-    std::string RegisterExports(JNIEnv* env, jobject class_loader) {
-        this->loader = env->NewGlobalRef(class_loader);
-        env->GetJavaVM(&g_vm);
-
-        jclass class_class = env->FindClass("java/lang/Class");
-        jclass method_class = env->FindClass("java/lang/reflect/Method");
-        jmethodID get_methods = env->GetMethodID(class_class, "getDeclaredMethods",
-                                                 "()[Ljava/lang/reflect/Method;");
-        jmethodID method_get_name =
-            env->GetMethodID(method_class, "getName", "()Ljava/lang/String;");
-        jmethodID method_modifiers = env->GetMethodID(method_class, "getModifiers", "()I");
-        jmethodID method_return = env->GetMethodID(method_class, "getReturnType", "()Ljava/lang/Class;");
-        jmethodID method_params =
-            env->GetMethodID(method_class, "getParameterTypes", "()[Ljava/lang/Class;");
-        jmethodID class_name = env->GetMethodID(class_class, "getName", "()Ljava/lang/String;");
-
-        std::string report;
-        std::size_t registered = 0;
-        std::size_t skipped = 0;
-
-        std::unordered_map<std::string, jclass> classes;
-        // One Java_* entry point. It can come from a library the HLE loader
-        // mapped or - on the bionic path - from a library the guest's own
-        // linker loaded, which is why the source is a plain (symbol, address).
-        auto consider = [&](const std::string& symbol, std::uint32_t address) {
-            if (symbol.rfind("Java_", 0) != 0) {
-                return;
-            }
-            std::vector<std::string> segments;
-            std::string wanted_signature;
-            if (!SplitJavaSymbol(symbol, &segments, &wanted_signature)) {
-                return;
-            }
-            if (segments.size() < 2) {
-                return;
-            }
-
-            // The class part may contain underscores, so try the longest split
-            // first and keep the first class the loader knows.
-            jclass type = nullptr;
-            std::string type_name;
-            std::string native_name;
-            for (std::size_t split = segments.size() - 1; split >= 1; --split) {
-                std::string candidate;
-                for (std::size_t i = 0; i < split; ++i) {
-                    if (i != 0) {
-                        candidate += '/';
-                    }
-                    candidate += segments[i];
-                }
-                const std::string descriptor = "L" + candidate + ";";
-                const auto known = classes.find(descriptor);
-                if (known != classes.end()) {
-                    type = known->second;
-                    type_name = descriptor;
-                } else {
-                    jclass found = GuestClass(descriptor, false);
-                    classes.emplace(descriptor, found);
-                    if (found != nullptr) {
-                        type = found;
-                        type_name = descriptor;
-                    }
-                }
-                if (type != nullptr) {
-                    native_name = segments[split];
-                    break;
-                }
-                if (split == 1) {
-                    break;
-                }
-            }
-            if (type == nullptr) {
-                ++skipped;
-                return;
-            }
-
-            // A name can cover several methods: one plain Java method and one
-            // native, or several native overloads. RegisterNatives only accepts
-            // native methods, so the candidates are filtered by ACC_NATIVE; a
-            // mangled argument signature in the symbol then selects the exact
-            // overload. A short name that still matches more than one native
-            // method binds all of them, which is what dlsym does per method.
-            std::vector<std::string> signatures;
-            jobjectArray methods =
-                static_cast<jobjectArray>(env->CallObjectMethod(type, get_methods));
-            const jsize count = methods != nullptr ? env->GetArrayLength(methods) : 0;
-            for (jsize i = 0; i < count; ++i) {
-                jobject item = env->GetObjectArrayElement(methods, i);
-                jstring name = static_cast<jstring>(env->CallObjectMethod(item, method_get_name));
-                const bool named = StringOf(env, name) == native_name;
-                env->DeleteLocalRef(name);
-                if (!named) {
-                    env->DeleteLocalRef(item);
-                    continue;
-                }
-                if ((env->CallIntMethod(item, method_modifiers) & 0x0100) == 0) {
-                    env->DeleteLocalRef(item);
-                    continue;
-                }
-                std::string found =
-                    SignatureOf(env, item, method_return, method_params, class_name);
-                env->DeleteLocalRef(item);
-                const std::size_t close = found.find(')');
-                if (!wanted_signature.empty() &&
-                    found.substr(1, close == std::string::npos ? 0 : close - 1) !=
-                        wanted_signature) {
-                    continue;
-                }
-                signatures.push_back(std::move(found));
-            }
-            if (methods != nullptr) {
-                env->DeleteLocalRef(methods);
-            }
-            if (signatures.empty()) {
-                ++skipped;
-                return;
-            }
-
-            for (const std::string& signature : signatures) {
-                natives.push_back(NativeMethod{address, signature, native_name});
-                const std::uint32_t id = static_cast<std::uint32_t>(natives.size() - 1);
-                void* trampoline = MakeTrampoline(id);
-                if (trampoline == nullptr) {
-                    report += "no trampoline for " + symbol + "\n";
-                    natives.pop_back();
-                    continue;
-                }
-                JNINativeMethod entry{const_cast<char*>(native_name.c_str()),
-                                      const_cast<char*>(signature.c_str()), trampoline};
-                if (env->RegisterNatives(type, &entry, 1) != JNI_OK) {
-                    env->ExceptionClear();
-                    natives.pop_back();
-                    ++skipped;
-                    continue;
-                }
-                // Registered with ART, so a call can arrive on any thread from
-                // now on: the entry has to be published before the pointer is.
-                natives_published.store(static_cast<std::uint32_t>(natives.size()),
-                                        std::memory_order_release);
-                ++registered;
-            }
-            (void)type_name;
-        };
-
-        for (const LoadedLibrary& library : container.Modules().Libraries()) {
-            for (const auto& [symbol, address] : container.Loader().Exports(library)) {
-                consider(symbol, address);
-            }
-        }
-        report += "natives: " + std::to_string(registered) + " registered, " +
-                  std::to_string(skipped) + " skipped\n";
-        return report;
-    }
-
-    static std::string SignatureOf(JNIEnv* env, jobject method, jmethodID method_return,
-                                   jmethodID method_params, jmethodID class_name) {
-        std::string signature = "(";
-        jobjectArray params =
-            static_cast<jobjectArray>(env->CallObjectMethod(method, method_params));
-        const jsize count = params != nullptr ? env->GetArrayLength(params) : 0;
-        for (jsize i = 0; i < count; ++i) {
-            jobject type = env->GetObjectArrayElement(params, i);
-            signature += DescriptorOf(env, type, class_name);
-            env->DeleteLocalRef(type);
-        }
-        if (params != nullptr) {
-            env->DeleteLocalRef(params);
-        }
-        signature += ")";
-        jobject result = env->CallObjectMethod(method, method_return);
-        signature += DescriptorOf(env, result, class_name);
-        if (result != nullptr) {
-            env->DeleteLocalRef(result);
-        }
-        return signature;
-    }
-
-    static std::string DescriptorOf(JNIEnv* env, jobject type, jmethodID class_name) {
-        jstring name = static_cast<jstring>(env->CallObjectMethod(type, class_name));
-        const std::string text = StringOf(env, name);
-        env->DeleteLocalRef(name);
-        if (text == "int") return "I";
-        if (text == "long") return "J";
-        if (text == "boolean") return "Z";
-        if (text == "byte") return "B";
-        if (text == "char") return "C";
-        if (text == "short") return "S";
-        if (text == "float") return "F";
-        if (text == "double") return "D";
-        if (text == "void") return "V";
-        if (!text.empty() && text[0] == '[') {
-            std::string array = text;
-            std::replace(array.begin(), array.end(), '.', '/');
-            return array;
-        }
-        std::string object = text;
-        std::replace(object.begin(), object.end(), '.', '/');
-        return "L" + object + ";";
-    }
 
 };
 
@@ -3941,29 +3611,9 @@ std::uint64_t JniBridge::Impl::Dispatch(std::uint64_t* frame, std::uint64_t* sta
         return 0;
     }
 
-    // Control is about to pass to the guest, so a direct buffer Java refilled
-    // since the last native call has to be in the arena copy before it runs.
-    RefreshDirectBuffers();
-
-    // ART reads a reference the native returns only after this function is gone,
-    // so that one handle is released by the next native call on this thread.
-    ReleaseRef(g_deferred_return.handle, g_deferred_return.guest_owned,
-               g_deferred_return.generation);
-    g_deferred_return = PendingRef{};
-
-    // Everything this call hands the guest lives for exactly this call.
-    const std::size_t frame_base = g_local_frames.size();
-    g_local_frames.emplace_back();
-    struct LocalFrame {
-        Impl* self;
-        std::size_t base;
-        ~LocalFrame() { self->ReleaseLocalFrame(base); }
-    } local_frame{this, frame_base};
-
-    std::vector<std::uint32_t> args;
-    args.push_back(env_pointer);
-    // The first argument is the receiver, a reference the Java frame owns.
-    args.push_back(Handle(env, reinterpret_cast<jobject>(frame[1]), 0, false));
+    NativeFrame native_frame(*this);
+    std::vector<std::uint32_t> args{env_pointer,
+                                   Handle(env, reinterpret_cast<jobject>(frame[1]), 0, false)};
 
     std::size_t x = 2;      // x0/x1 are env and this
     std::size_t d = 0;
@@ -4082,6 +3732,12 @@ std::uint64_t JniBridge::Impl::Dispatch(std::uint64_t* frame, std::uint64_t* sta
         }
     }
 
+    return InvokeTranslated(entry, args, returns, signature.c_str());
+}
+
+std::uint64_t JniBridge::Impl::InvokeTranslated(std::uint32_t entry,
+                                                const std::vector<std::uint32_t>& args,
+                                                char returns, const char* name) {
     // A platform thread -- every ART thread, the engine's own included -- holds
     // host registers, a host stack and host TLS, and none of them can carry an
     // ARM frame. Such a call gets a guest context on that same thread, so the
@@ -4109,7 +3765,7 @@ std::uint64_t JniBridge::Impl::Dispatch(std::uint64_t* frame, std::uint64_t* sta
         static std::atomic<int> refused{0};
         if (refused.fetch_add(1, std::memory_order_relaxed) < 8) {
             ARMBAT_LOG_ERROR("Armbat", "jni: no guest context for native 0x%08x %s", entry,
-                                signature.c_str());
+                                name);
         }
         r0 = 0;
         r1 = 0;
@@ -4137,7 +3793,7 @@ std::uint64_t JniBridge::Impl::Dispatch(std::uint64_t* frame, std::uint64_t* sta
                 if (r0 != 0 || reported.fetch_add(1) < 8) {
                     ARMBAT_LOG_WARN("Armbat",
                                         "jni: native 0x%08x %s returned r0=%u (null object)",
-                                        entry, signature.c_str(), r0);
+                                        entry, name, r0);
                 }
             } else {
                 DeferReturn(r0);
@@ -4208,12 +3864,38 @@ bool JniBridge::Prepare(std::string* error) {
     return true;
 }
 
-std::string JniBridge::RegisterExports(JNIEnv* env, jobject loader) {
-    if (env == nullptr) {
-        return "natives: no JNIEnv\n";
-    }
+bool JniBridge::SetClassLoader(JNIEnv* env, jobject loader) {
     const std::lock_guard lock(impl_->mutex);
-    return impl_->RegisterExports(env, loader);
+    if (loader == nullptr || env->GetJavaVM(&g_vm) != JNI_OK) {
+        return false;
+    }
+    auto global = env->NewGlobalRef(loader);
+    if (global == nullptr) {
+        return false;
+    }
+    if (impl_->loader != nullptr) {
+        env->DeleteGlobalRef(impl_->loader);
+    }
+    impl_->loader = global;
+    return true;
+}
+
+std::uint64_t JniBridge::CallTranslated(JNIEnv* env, jobject receiver, std::uint32_t entry,
+                                        NativeReturn result, const char* name,
+                                        std::initializer_list<NativeArgument> arguments) {
+    Impl::NativeFrame native_frame(*impl_);
+    std::vector<std::uint32_t> args;
+    args.reserve(2 + arguments.size());
+    args.push_back(impl_->env_pointer);
+    args.push_back(impl_->Handle(env, receiver, 0, false));
+    for (const auto& argument : arguments) {
+        if (auto reference = std::get_if<jobject>(&argument)) {
+            args.push_back(impl_->Handle(env, *reference, 0, false));
+        } else {
+            args.push_back(std::get<std::uint32_t>(argument));
+        }
+    }
+    return impl_->InvokeTranslated(entry, args, static_cast<char>(result), name);
 }
 
 std::string JniBridge::SilenceLibraries(const std::vector<std::string>& libraries) {
@@ -4221,7 +3903,5 @@ std::string JniBridge::SilenceLibraries(const std::vector<std::string>& librarie
 }
 
 std::uint32_t JniBridge::GuestEnv() const { return impl_->env_pointer; }
-
-std::uint32_t JniBridge::GuestVm() const { return impl_->vm_pointer; }
 
 }  // namespace armbat
