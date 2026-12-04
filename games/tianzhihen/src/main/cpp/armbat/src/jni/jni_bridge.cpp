@@ -8,7 +8,6 @@
 #include <unistd.h>
 
 #include <atomic>
-#include <sys/mman.h>
 #include <sys/stat.h>
 
 #include <algorithm>
@@ -18,7 +17,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <deque>
 #include <functional>
 #include <memory>
 #include <mutex>
@@ -43,21 +41,8 @@ namespace {
 // Trap numbers used by the guest-side JNI tables. The HLE registry owns the low
 // numbers; everything above this base is the bridge.
 constexpr std::uint32_t kJniEnvBase = 0x8000;
-constexpr std::uint32_t kJniVmBase = 0x9000;
 
 constexpr std::uint32_t kJniTableSize = 240;
-
-// One trampoline occupies a page of its own. A slot that shares a page with an
-// already registered one cannot be written without taking the execute
-// permission away from that neighbour, and a thread that calls it in that window
-// faults. One page per slot costs address space (the pool is never touched beyond
-// the slots that are used) and makes every publication a page of its own.
-constexpr std::size_t kTrampolineStride = 4096;
-// The pool does not grow, so it has to fit the greediest guest: the Google Play
-// Games C++ SDK alone registers about a thousand natives. Running out used to put
-// a null function pointer in the table, which the guest then called and faulted
-// at 0xdead100f; now it costs a line in the log and one unregistered method.
-constexpr std::size_t kTrampolineCount = 2048;
 
 JavaVM* g_vm = nullptr;
 
@@ -84,7 +69,6 @@ thread_local std::vector<std::vector<PendingRef>> g_local_frames;
 // The handle a native just returned. Its reference has to outlive the native
 // call itself -- ART turns it into a Java value after the call returns -- so it
 // is released when this thread enters the next native call.
-thread_local PendingRef g_deferred_return;
 
 // Handles this thread made on the guest's behalf. A guest thread that runs its
 // own native loop never enters Java, so no frame ever returns to release them,
@@ -200,7 +184,6 @@ jarray HostNewArray(JNIEnv* env, jsize length) {
 // JNI function index inside struct JNINativeInterface, computed from the header
 // so the table cannot drift from the ABI.
 #define JNI_IDX(name) (offsetof(struct JNINativeInterface, name) / sizeof(void*))
-#define JNI_VM_IDX(name) (offsetof(struct JNIInvokeInterface, name) / sizeof(void*))
 
 std::string BinaryName(const std::string& descriptor) {
     std::string name = descriptor;
@@ -240,17 +223,6 @@ struct JniBridge::Impl {
           arena(world.Arena()),
           imports(world.Imports()) {}
 
-    struct NativeMethod {
-        std::uint32_t entry = 0;
-        std::string signature;
-        std::string name;
-        // Whether this container answers the method instead of running it: -1
-        // until the first call decides (see AnswersInstead). The answer is
-        // derived from immutable data -- the configured list and the module
-        // table -- so two threads arriving at once compute the same byte.
-        std::int8_t answered = -1;
-    };
-
     struct MethodRef {
         jmethodID method = nullptr;
         std::string name;
@@ -264,9 +236,6 @@ struct JniBridge::Impl {
         bool is_static = false;
     };
 
-    // The bridge whose trampolines are executing. There is one guest world per
-    // process, so one instance.
-    static Impl* current;
 
     GuestContainer& container;
     A32Machine& machine;
@@ -351,7 +320,6 @@ struct JniBridge::Impl {
     jmethodID loader_load_class = nullptr;
 
     std::vector<std::function<void(HleCall&)>> jni_calls;
-    std::vector<std::function<void(HleCall&)>> vm_calls;
     // Guest threads reach these at the same time, and a vector<bool> packs eight
     // flags into one word: even writes to different indexes would race there.
     std::unique_ptr<std::atomic_bool[]> warned;
@@ -359,26 +327,6 @@ struct JniBridge::Impl {
     int main_calls = 0;
 
     std::uint32_t env_pointer = 0;
-    std::uint32_t vm_pointer = 0;
-
-    std::uint8_t* trampolines = nullptr;
-    std::size_t trampolines_used = 0;
-    // Appended to while the guest runs: libunity registers more natives the
-    // second time JNI_OnLoad runs, and another thread may be calling a method
-    // registered earlier at that moment. The storage is reserved for the whole
-    // pool up front, so an append never moves an entry a caller is reading, and
-    // the count is published after the entry is complete: a reader only ever
-    // indexes a slot the writer has finished. A deque would keep element
-    // addresses stable but not its own block map, which a concurrent read also
-    // walks.
-    std::vector<NativeMethod> natives;
-    std::atomic<std::uint32_t> natives_published{0};
-
-    // Libraries whose native methods are answered instead of run, and the flag
-    // that keeps the ordinary archive off the lookup: empty and false unless the
-    // user asked for it, and then one compare in Dispatch.
-    std::vector<std::string> silenced_libraries;
-    std::atomic<bool> silencing{false};
 
     // A direct buffer Java allocated lives in host memory that only the JVM can
     // address, while the guest can address nothing but the arena. The guest
@@ -947,27 +895,6 @@ struct JniBridge::Impl {
         }
     }
 
-    // Takes the returned handle out of the call's frame: it must stay valid one
-    // step longer than everything else this call created, because ART turns it
-    // into a Java value after the call returns.
-    void DeferReturn(std::uint32_t handle) {
-        if (handle == 0 || g_local_frames.empty()) {
-            return;
-        }
-        std::vector<PendingRef>& frame = g_local_frames.back();
-        bool found = false;
-        for (auto it = frame.begin(); it != frame.end();) {
-            if (it->handle == handle) {
-                g_deferred_return = *it;
-                it = frame.erase(it);
-                found = true;
-                continue;
-            }
-            ++it;
-        }
-        (void)found;
-    }
-
     jobject Resolve(std::uint32_t handle) const {
         const std::lock_guard lock(refs_mutex);
         if (handle == 0 || handle > refs.size()) {
@@ -1185,11 +1112,7 @@ struct JniBridge::Impl {
     bool Prepare(std::string* error) {
         jni_calls.assign(kJniTableSize, nullptr);
         seen = std::make_unique<std::atomic_bool[]>(kJniTableSize);
-        vm_calls.assign(8, nullptr);
         warned = std::make_unique<std::atomic_bool[]>(kJniTableSize);
-        // The native table's storage is fixed here: every entry the guest can call
-        // is then in place for good, and registration only fills the next slot.
-        natives.reserve(kTrampolineCount);
         method_slots = std::make_unique<std::atomic<MethodRef*>[]>(kMaxMethods);
         field_slots = std::make_unique<std::atomic<FieldRef*>[]>(kMaxFields);
 
@@ -1200,14 +1123,6 @@ struct JniBridge::Impl {
         }
         env_pointer = imports.AllocateData(4);
         *reinterpret_cast<std::uint32_t*>(arena.Ptr(env_pointer)) = env_table;
-
-        const std::uint32_t vm_table = BuildTable(kJniVmBase, vm_calls.size());
-        if (vm_table == 0) {
-            *error = "cannot build the guest JavaVM table";
-            return false;
-        }
-        vm_pointer = imports.AllocateData(4);
-        *reinterpret_cast<std::uint32_t*>(arena.Ptr(vm_pointer)) = vm_table;
 
         InstallFunctions();
         return true;
@@ -1221,12 +1136,6 @@ struct JniBridge::Impl {
                 jni_calls[index] = std::move(function);
             }
         };
-        const auto add_vm = [this](std::size_t index, std::function<void(HleCall&)> function) {
-            if (index < vm_calls.size()) {
-                vm_calls[index] = std::move(function);
-            }
-        };
-
         add(JNI_IDX(GetVersion), [](HleCall& call) { call.Return(JNI_VERSION_1_6); });
 
         add(JNI_IDX(FindClass), [this](HleCall& call) {
@@ -1854,10 +1763,10 @@ struct JniBridge::Impl {
                 env->ThrowNew(type, ArgString(call, call.Arg(2)).c_str())));
         });
 
-        add(JNI_IDX(GetJavaVM), [this](HleCall& call) {
-            const std::uint32_t value = vm_pointer;
-            call.CopyOut(call.Arg(1), &value, sizeof(value));
-            call.Return(0);
+        add(JNI_IDX(GetJavaVM), [](HleCall& call) {
+            const std::uint32_t null_vm = 0;
+            call.CopyOut(call.Arg(1), &null_vm, sizeof(null_vm));
+            call.Return(static_cast<std::uint32_t>(JNI_ERR));
         });
 
         add(JNI_IDX(MonitorEnter), [this](HleCall& call) {
@@ -1999,8 +1908,8 @@ struct JniBridge::Impl {
                                        static_cast<jsize>(call.Arg(2)), Resolve(call.Arg(3)));
         });
 
-        add(JNI_IDX(RegisterNatives), [this](HleCall& call) {
-            call.Return(RegisterGuestNatives(call));
+        add(JNI_IDX(RegisterNatives), [](HleCall& call) {
+            call.Return(static_cast<std::uint32_t>(JNI_ERR));
         });
         add(JNI_IDX(UnregisterNatives), [this](HleCall& call) {
             jclass type = static_cast<jclass>(Resolve(call.Arg(1)));
@@ -2040,61 +1949,6 @@ struct JniBridge::Impl {
             }
         }
 
-        add_vm(JNI_VM_IDX(AttachCurrentThread), [this](HleCall& call) {
-            const std::uint32_t value = env_pointer;
-            call.CopyOut(call.Arg(1), &value, sizeof(value));
-            call.Return(0);  // JNI_OK
-        });
-        add_vm(JNI_VM_IDX(AttachCurrentThreadAsDaemon), [this](HleCall& call) {
-            const std::uint32_t value = env_pointer;
-            call.CopyOut(call.Arg(1), &value, sizeof(value));
-            call.Return(0);
-        });
-        add_vm(JNI_VM_IDX(DetachCurrentThread), [](HleCall& call) { call.Return(0); });
-        add_vm(JNI_VM_IDX(GetEnv), [this](HleCall& call) {
-            const std::uint32_t value = env_pointer;
-            call.CopyOut(call.Arg(1), &value, sizeof(value));
-            call.Return(0);
-        });
-        add_vm(JNI_VM_IDX(DestroyJavaVM), [](HleCall& call) { call.Return(0); });
-
-        // The runtime image, reached by name: a native library that opens
-        // libart.so (or libdvm.so on a Dalvik image) asks for the VM the same
-        // way a framework component would, and gets the guest's own VM -- the
-        // one its JNI_OnLoad was handed. A library that only needs to know that
-        // the process has a Java runtime gets a truthful answer, and everything
-        // it then does with the VM lands in the tables above.
-        imports.Add("JNI_GetCreatedJavaVMs", [this](HleCall& call) {
-            const std::uint32_t buffer = call.Arg(0);
-            const std::int32_t capacity = static_cast<std::int32_t>(call.Arg(1));
-            const std::uint32_t count_pointer = call.Arg(2);
-            const std::uint32_t one = 1;
-            const std::uint32_t vm = vm_pointer;
-            if (count_pointer == 0 || !call.CopyOut(count_pointer, &one, sizeof(one))) {
-                call.Return(static_cast<std::uint32_t>(JNI_EINVAL));
-                return;
-            }
-            if (capacity > 0 && buffer != 0 && !call.CopyOut(buffer, &vm, sizeof(vm))) {
-                call.Return(static_cast<std::uint32_t>(JNI_EINVAL));
-                return;
-            }
-            call.Return(static_cast<std::uint32_t>(JNI_OK));
-        });
-        imports.Add("JNI_CreateJavaVM", [](HleCall& call) {
-            // The library is running inside a process that already has a VM;
-            // a device refuses a second one and so does the container.
-            call.Return(static_cast<std::uint32_t>(JNI_EEXIST));
-        });
-        imports.Add("JNI_GetDefaultJavaVMInitArgs", [](HleCall& call) {
-            std::int32_t version = 0;
-            if (!call.CopyIn(call.Arg(0), &version, sizeof(version))) {
-                call.Return(static_cast<std::uint32_t>(JNI_EINVAL));
-                return;
-            }
-            const bool known = version == JNI_VERSION_1_2 || version == JNI_VERSION_1_4 ||
-                               version == JNI_VERSION_1_6;
-            call.Return(static_cast<std::uint32_t>(known ? JNI_OK : JNI_EVERSION));
-        });
     }
 
     // The entry a guest handle names, or null when no such handle was ever
@@ -2626,149 +2480,8 @@ struct JniBridge::Impl {
         return static_cast<jclass>(type);
     }
 
-    // A native method registered by the library itself (JNI_OnLoad path): the
-    // array is a guest JNINativeMethod triple of guest pointers.
-    std::uint32_t RegisterGuestNatives(HleCall& call) {
-        JNIEnv* env = HostEnv();
-        // Registration happens from the guest's JNI_OnLoad, and several guest
-        // threads may do it at once: one registration at a time keeps the native
-        // table's numbering and the trampoline slots in step.
-        const std::lock_guard lock(mutex);
-        const jclass type = static_cast<jclass>(Resolve(call.Arg(1)));
-        const std::uint32_t count = call.Arg(3);
-        std::vector<JNINativeMethod> table;
-        std::vector<std::string> names;
-        std::vector<std::string> signatures;
-        table.reserve(count);
-        names.reserve(count);
-        signatures.reserve(count);
-        for (std::uint32_t i = 0; i < count; ++i) {
-            std::uint32_t entry[3] = {};
-            if (!call.CopyIn(call.Arg(2) + i * 12, entry, sizeof(entry))) {
-                return JNI_ERR;
-            }
-            names.push_back(ArgString(call, entry[0]));
-            signatures.push_back(ArgString(call, entry[1]));
-        }
-        for (std::uint32_t i = 0; i < count; ++i) {
-            std::uint32_t entry[3] = {};
-            call.CopyIn(call.Arg(2) + i * 12, entry, sizeof(entry));
-            natives.push_back(NativeMethod{entry[2], signatures[i], names[i]});
-            const std::uint32_t id = static_cast<std::uint32_t>(natives.size() - 1);
-            void* trampoline = MakeTrampoline(id);
-            if (trampoline == nullptr) {
-                // Out of stubs. A null function pointer in the table is a fault
-                // inside the guest's own call, so the method is left unregistered
-                // and the log says which one and that the pool is the reason.
-                static std::atomic<bool> reported{false};
-                if (!reported.exchange(true)) {
-                    ARMBAT_LOG_ERROR("Armbat", "jni: trampoline pool exhausted (%zu), dropped %s",
-                                     kTrampolineCount, names[i].c_str());
-                }
-                natives.pop_back();
-                continue;
-            }
-            // The trampoline exists and is executable, so the entry can now be
-            // reached: publish it before ART is given the pointer.
-            natives_published.store(static_cast<std::uint32_t>(natives.size()),
-                                    std::memory_order_release);
-            table.push_back(JNINativeMethod{const_cast<char*>(names[i].c_str()),
-                                            const_cast<char*>(signatures[i].c_str()), trampoline});
-        }
-        const jint result = env->RegisterNatives(type, table.data(), static_cast<jint>(table.size()));
-        return static_cast<std::uint32_t>(result);
-    }
-
-    // ---- trampolines -------------------------------------------------------
-
-    static std::uint32_t StpX(int rt, int rt2, int offset) {
-        return 0xA9000000u | (static_cast<std::uint32_t>(offset / 8) << 15) |
-               (static_cast<std::uint32_t>(rt2) << 10) | (31u << 5) | static_cast<std::uint32_t>(rt);
-    }
-
-    static std::uint32_t StpD(int rt, int rt2, int offset) {
-        return 0x6D000000u | (static_cast<std::uint32_t>(offset / 8) << 15) |
-               (static_cast<std::uint32_t>(rt2) << 10) | (31u << 5) | static_cast<std::uint32_t>(rt);
-    }
-
-    // Writes a dispatcher stub into the next free slot. The slot is made writable
-    // for the write and executable immediately after, so no other trampoline is
-    // ever non-executable. Returns nullptr when the slots run out.
-    void* MakeTrampoline(std::uint32_t id) {
-        if (trampolines == nullptr) {
-            void* mapping = mmap(nullptr, kTrampolineStride * kTrampolineCount,
-                                 PROT_NONE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-            if (mapping == MAP_FAILED) {
-                return nullptr;
-            }
-            trampolines = static_cast<std::uint8_t*>(mapping);
-        }
-        if (trampolines_used >= kTrampolineCount) {
-            return nullptr;
-        }
-        auto* slot = trampolines + trampolines_used * kTrampolineStride;
-        auto* code = reinterpret_cast<std::uint32_t*>(slot);
-        ++trampolines_used;
-        if (mprotect(slot, kTrampolineStride, PROT_READ | PROT_WRITE) != 0) {
-            ARMBAT_LOG_ERROR("Armbat", "jni: trampoline slot is not writable (%d)", errno);
-            return nullptr;
-        }
-
-        code[0] = 0xD10243FFu;  // sub sp, sp, #0x90
-        code[1] = StpX(0, 1, 0);
-        code[2] = StpX(2, 3, 16);
-        code[3] = StpX(4, 5, 32);
-        code[4] = StpX(6, 7, 48);
-        code[5] = StpD(0, 1, 64);
-        code[6] = StpD(2, 3, 80);
-        code[7] = StpD(4, 5, 96);
-        code[8] = StpD(6, 7, 112);
-        code[9] = 0x910003E0u;                       // mov x0, sp
-        code[10] = 0x910243E1u;                      // add x1, sp, #0x90
-        code[11] = 0x52800000u | (id << 5) | 2u;     // movz w2, #id
-
-        // The caller's link register lives in the frame: `blr` overwrites lr with
-        // the address of the instructions that follow it, so without saving it
-        // first the `ret` at the end would jump back into this same trampoline
-        // and spin there forever.
-        code[12] = 0xF90043FEu;                      // str x30, [sp, #128]
-
-        // The dispatcher address is materialised, not loaded from a literal: a
-        // literal after `blr` would sit on the return address and the trampoline
-        // would resume in the middle of it (SIGILL).
-        const std::uint64_t dispatcher = reinterpret_cast<std::uint64_t>(&ArmBatNativeDispatch);
-        code[13] = 0xD2800000u | (static_cast<std::uint32_t>(dispatcher & 0xFFFFu) << 5) | 16u;
-        code[14] = 0xF2800000u | (1u << 21) |
-                   (static_cast<std::uint32_t>((dispatcher >> 16) & 0xFFFFu) << 5) | 16u;
-        code[15] = 0xF2800000u | (2u << 21) |
-                   (static_cast<std::uint32_t>((dispatcher >> 32) & 0xFFFFu) << 5) | 16u;
-        code[16] = 0xF2800000u | (3u << 21) |
-                   (static_cast<std::uint32_t>((dispatcher >> 48) & 0xFFFFu) << 5) | 16u;
-        code[17] = 0xD63F0200u;                      // blr x16
-        // The dispatcher answers in x0. JNI returns a float or double in d0, so
-        // copy the (possibly 64-bit) result there as well: for ints ART ignores
-        // it, for floats the low half is already the softfp bit pattern.
-        code[18] = 0x9E670000u;                      // fmov d0, x0
-        code[19] = 0xF94043FEu;                      // ldr x30, [sp, #128]
-        code[20] = 0x910243FFu;                      // add sp, sp, #0x90
-        code[21] = 0xD65F03C0u;                      // ret
-        // The guest may call the slot as soon as ART has the address, which is
-        // before this function returns to the registration site.
-        __builtin___clear_cache(reinterpret_cast<char*>(slot),
-                                reinterpret_cast<char*>(slot) + kTrampolineStride);
-        if (mprotect(slot, kTrampolineStride, PROT_READ | PROT_EXEC) != 0) {
-            ARMBAT_LOG_ERROR("Armbat", "jni: trampoline slot is not executable (%d)", errno);
-            return nullptr;
-        }
-        return slot;
-    }
-
-    static std::uint64_t ArmBatNativeDispatch(std::uint64_t* frame, std::uint64_t* stack_args,
-                                              std::uint32_t id);
-    std::uint64_t Dispatch(std::uint64_t* frame, std::uint64_t* stack_args, std::uint32_t id);
-
-    std::uint64_t InvokeTranslated(std::uint32_t entry, const std::vector<std::uint32_t>& args,
-                                   char returns, const char* name);
+    std::uint32_t InvokeTranslated(std::uint32_t entry, const std::vector<std::uint32_t>& args,
+                                   const char* name);
 
     struct NativeFrame {
         Impl& bridge;
@@ -2776,17 +2489,11 @@ struct JniBridge::Impl {
 
         explicit NativeFrame(Impl& owner) : bridge(owner), base(g_local_frames.size()) {
             bridge.RefreshDirectBuffers();
-            bridge.ReleaseRef(g_deferred_return.handle, g_deferred_return.guest_owned,
-                              g_deferred_return.generation);
-            g_deferred_return = PendingRef{};
             g_local_frames.emplace_back();
         }
 
         ~NativeFrame() { bridge.ReleaseLocalFrame(base); }
     };
-
-    std::string SilenceLibraries(const std::vector<std::string>& libraries);
-    bool AnswersInstead(NativeMethod& method);
 
     // ---- guest calls into the framework ------------------------------------
 
@@ -3470,16 +3177,6 @@ struct JniBridge::Impl {
     }
 
     bool HandleSvc(std::uint32_t svc, A32Machine& machine_ref) {
-        if (svc >= kJniVmBase && svc < kJniVmBase + vm_calls.size()) {
-            HleCall call(machine_ref, arena);
-            const std::size_t index = svc - kJniVmBase;
-            if (vm_calls[index]) {
-                vm_calls[index](call);
-            } else {
-                call.Return(0);
-            }
-            return true;
-        }
         if (svc < kJniEnvBase || svc >= kJniEnvBase + kJniTableSize) {
             return false;
         }
@@ -3538,206 +3235,9 @@ struct JniBridge::Impl {
 
 };
 
-JniBridge::Impl* JniBridge::Impl::current = nullptr;
-
-std::uint64_t JniBridge::Impl::ArmBatNativeDispatch(std::uint64_t* frame,
-                                                    std::uint64_t* stack_args, std::uint32_t id) {
-    Impl* bridge = current;
-    if (bridge == nullptr) {
-        return 0;
-    }
-    return bridge->Dispatch(frame, stack_args, id);
-}
-
-// Whether this container answers `method` instead of calling it. Decided on the
-// first call and kept: a native method does not move between images, and the
-// list never changes once the guest runs.
-bool JniBridge::Impl::AnswersInstead(NativeMethod& method) {
-    if (method.answered < 0) {
-        const std::string where = DescribeGuestAddress(method.entry);
-        bool match = false;
-        for (const std::string& library : silenced_libraries) {
-            if (library.empty()) {
-                continue;
-            }
-            if (where.find(library) != std::string::npos ||
-                method.name.find(library) != std::string::npos) {
-                match = true;
-                break;
-            }
-        }
-        method.answered = match ? 1 : 0;
-        if (match) {
-            ARMBAT_LOG_INFO("Armbat", "jni: %s%s answered, not run (%s)", method.name.c_str(),
-                            method.signature.c_str(), where.c_str());
-        }
-    }
-    return method.answered == 1;
-}
-
-std::string JniBridge::Impl::SilenceLibraries(const std::vector<std::string>& libraries) {
-    silenced_libraries = libraries;
-    silencing.store(!libraries.empty(), std::memory_order_relaxed);
-    // A method registered before this call may carry a decision made against the
-    // old list -- an archive library's initializer runs before the launcher gets
-    // here -- so every entry is reconsidered on its next call.
-    for (NativeMethod& method : natives) {
-        method.answered = -1;
-    }
-    std::string report;
-    for (const std::string& library : libraries) {
-        if (!library.empty()) {
-            report += "silenced: " + library + "\n";
-        }
-    }
-    return report;
-}
-
-std::uint64_t JniBridge::Impl::Dispatch(std::uint64_t* frame, std::uint64_t* stack_args,
-                                        std::uint32_t id) {
-    if (id >= natives_published.load(std::memory_order_acquire)) {
-        return 0;
-    }
-    NativeMethod& method = natives[id];
-    if (silencing.load(std::memory_order_relaxed) && AnswersInstead(method)) {
-        // The method's caller gets a zero: an int or a boolean answer of "no",
-        // and a void one ignores it. Nothing else is done on its behalf -- in
-        // particular no JNIEnv is built and no direct buffer is refreshed, since
-        // no guest code runs.
-        return 0;
-    }
-    JNIEnv* env = HostEnv();
-    if (env == nullptr) {
-        return 0;
-    }
-
-    NativeFrame native_frame(*this);
-    std::vector<std::uint32_t> args{env_pointer,
-                                   Handle(env, reinterpret_cast<jobject>(frame[1]), 0, false)};
-
-    std::size_t x = 2;      // x0/x1 are env and this
-    std::size_t d = 0;
-    std::size_t stack = 0;
-
-    const auto next_int = [&]() -> std::uint32_t {
-        if (x < 8) {
-            return static_cast<std::uint32_t>(frame[x++]);
-        }
-        return static_cast<std::uint32_t>(stack_args[stack++]);
-    };
-    const auto next_pointer = [&]() -> std::uintptr_t {
-        if (x < 8) {
-            return static_cast<std::uintptr_t>(frame[x++]);
-        }
-        return static_cast<std::uintptr_t>(stack_args[stack++]);
-    };
-    const auto next_double_bits = [&]() -> std::uint64_t {
-        if (d < 8) {
-            return frame[8 + d++];
-        }
-        return stack_args[stack++];
-    };
-
-    const std::string& signature = method.signature;
-    // Everything read after the call has to be copied out first: the guest may
-    // add natives of its own while this one runs (see the deque above).
-    const std::uint32_t entry = method.entry;
-    const std::size_t close = signature.find(')');
-    const char returns = close != std::string::npos && close + 1 < signature.size()
-                             ? signature[close + 1]
-                             : 'V';
-    std::size_t i = 1;  // skip '('
-    while (i < signature.size() && signature[i] != ')') {
-        const char type = signature[i];
-        switch (type) {
-        case 'L':
-        case '[': {
-            // ART hands a native method its real references, not guest handles:
-            // an object argument has to be registered with Handle() so the
-            // 32-bit guest can name it. Resolve() here looked up the host pointer
-            // as if it were one of our handles and produced null, which is how
-            // setUpBreakpad(String) kept receiving a null path.
-            if (type == 'L') {
-                while (i < signature.size() && signature[i] != ';') {
-                    ++i;
-                }
-                ++i;
-            } else {
-                ++i;
-                while (i < signature.size() && signature[i] == '[') {
-                    ++i;
-                }
-                if (i < signature.size() && signature[i] == 'L') {
-                    while (i < signature.size() && signature[i] != ';') {
-                        ++i;
-                    }
-                    ++i;
-                } else if (i < signature.size()) {
-                    ++i;  // primitive element type of an array
-                }
-            }
-            // ART's own reference from the native method's frame: not ours to
-            // delete.
-            args.push_back(Handle(env, reinterpret_cast<jobject>(next_pointer()), 0, false));
-            break;
-        }
-        case 'F':
-            args.push_back(static_cast<std::uint32_t>(next_double_bits()));
-            ++i;
-            break;
-        case 'D': {
-            const std::uint64_t bits = next_double_bits();
-            if (args.size() % 2 != 0) {
-                args.push_back(0);
-            }
-            args.push_back(static_cast<std::uint32_t>(bits));
-            args.push_back(static_cast<std::uint32_t>(bits >> 32));
-            ++i;
-            break;
-        }
-        case 'J': {
-            // On arm64 a long is one 64-bit x register, not two 32-bit words.
-            const std::uint64_t value = next_pointer();
-            if (args.size() % 2 != 0) {
-                args.push_back(0);  // AAPCS wants 64-bit values on an even slot
-            }
-            args.push_back(static_cast<std::uint32_t>(value));
-            args.push_back(static_cast<std::uint32_t>(value >> 32));
-            ++i;
-            break;
-        }
-        case 'Z':
-            args.push_back(next_int() & 1u);
-            ++i;
-            break;
-        case 'B':
-            args.push_back(static_cast<std::uint32_t>(static_cast<std::int8_t>(next_int())));
-            ++i;
-            break;
-        case 'C':
-            args.push_back(next_int() & 0xFFFFu);
-            ++i;
-            break;
-        case 'S':
-            args.push_back(static_cast<std::uint32_t>(static_cast<std::int16_t>(next_int())));
-            ++i;
-            break;
-        case 'I':
-            args.push_back(next_int());
-            ++i;
-            break;
-        default:
-            ++i;
-            break;
-        }
-    }
-
-    return InvokeTranslated(entry, args, returns, signature.c_str());
-}
-
-std::uint64_t JniBridge::Impl::InvokeTranslated(std::uint32_t entry,
-                                                const std::vector<std::uint32_t>& args,
-                                                char returns, const char* name) {
+std::uint32_t JniBridge::Impl::InvokeTranslated(std::uint32_t entry,
+                                               const std::vector<std::uint32_t>& args,
+                                               const char* name) {
     // A platform thread -- every ART thread, the engine's own included -- holds
     // host registers, a host stack and host TLS, and none of them can carry an
     // ARM frame. Such a call gets a guest context on that same thread, so the
@@ -3755,7 +3255,6 @@ std::uint64_t JniBridge::Impl::InvokeTranslated(std::uint32_t entry,
             current->CallFunction(entry, args);
         }
         r0 = current->Reg(0);
-        r1 = current->Reg(1);
     } else if (!container.RunOnGuestThread(entry, args, &r0, &r1)) {
         // Every context is lent to a live platform thread. The engine's own
         // machine is not an alternative: a second thread inside one Jit is what
@@ -3768,7 +3267,6 @@ std::uint64_t JniBridge::Impl::InvokeTranslated(std::uint32_t entry,
                                 name);
         }
         r0 = 0;
-        r1 = 0;
     }
 
     // Java reads a direct buffer as soon as this method returns, so anything the
@@ -3777,39 +3275,7 @@ std::uint64_t JniBridge::Impl::InvokeTranslated(std::uint32_t entry,
     // ...and the guest reads it after this call returns, so what Java wrote in
     // the meantime has to be in the arena copy.
     RefreshDirectBuffers();
-
-    // The guest answered in its own ABI: int in r0, long/double in r0:r1, an
-    // object as one of our handles. ART, on the other side, wants a host jobject
-    // in x0 and floating point in d0. Returning the raw r0 handed ART a small
-    // handle where it expected a pointer.
-    switch (returns) {
-        case 'V':
-            return 0;
-        case 'L':
-        case '[': {
-            jobject result = Resolve(r0);
-            if (result == nullptr) {
-                static std::atomic<int> reported{0};
-                if (r0 != 0 || reported.fetch_add(1) < 8) {
-                    ARMBAT_LOG_WARN("Armbat",
-                                        "jni: native 0x%08x %s returned r0=%u (null object)",
-                                        entry, name, r0);
-                }
-            } else {
-                DeferReturn(r0);
-            }
-            return static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(result));
-        }
-        case 'Z':
-            return r0 & 1u;
-        case 'J':
-        case 'D':
-            return (static_cast<std::uint64_t>(r1) << 32) | r0;
-        case 'F':
-            return r0;  // the trampoline moves these bits into s0
-        default:
-            return r0;
-    }
+    return r0;
 }
 
 JniBridge::JniBridge(GuestContainer& container) : impl_(std::make_unique<Impl>(container)) {
@@ -3820,14 +3286,7 @@ JniBridge::~JniBridge() {
     if (g_bridge.load(std::memory_order_acquire) == this) {
         g_bridge.store(nullptr, std::memory_order_release);
     }
-    // A trampoline reaches the bridge through this pointer, and a pointer to a
-    // destroyed bridge is what ART would call if a native method outlives it.
-    if (Impl::current == impl_.get()) {
-        Impl::current = nullptr;
-    }
-    if (impl_->trampolines != nullptr) {
-        munmap(impl_->trampolines, kTrampolineStride * kTrampolineCount);
-    }
+
 }
 
 JNIEnv* JniBridge::HostEnvironment() const { return HostEnv(); }
@@ -3860,7 +3319,6 @@ bool JniBridge::Prepare(std::string* error) {
     machine.AddSvcHandler(
         [self](std::uint32_t svc, A32Machine& target) { return self->HandleSvc(svc, target); });
     (void)env;
-    Impl::current = impl_.get();
     return true;
 }
 
@@ -3880,8 +3338,8 @@ bool JniBridge::SetClassLoader(JNIEnv* env, jobject loader) {
     return true;
 }
 
-std::uint64_t JniBridge::CallTranslated(JNIEnv* env, jobject receiver, std::uint32_t entry,
-                                        NativeReturn result, const char* name,
+std::uint32_t JniBridge::CallTranslated(JNIEnv* env, jobject receiver, std::uint32_t entry,
+                                        const char* name,
                                         std::initializer_list<NativeArgument> arguments) {
     Impl::NativeFrame native_frame(*impl_);
     std::vector<std::uint32_t> args;
@@ -3895,11 +3353,7 @@ std::uint64_t JniBridge::CallTranslated(JNIEnv* env, jobject receiver, std::uint
             args.push_back(std::get<std::uint32_t>(argument));
         }
     }
-    return impl_->InvokeTranslated(entry, args, static_cast<char>(result), name);
-}
-
-std::string JniBridge::SilenceLibraries(const std::vector<std::string>& libraries) {
-    return impl_->SilenceLibraries(libraries);
+    return impl_->InvokeTranslated(entry, args, name);
 }
 
 std::uint32_t JniBridge::GuestEnv() const { return impl_->env_pointer; }

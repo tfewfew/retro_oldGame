@@ -7,7 +7,6 @@
 #include <memory>
 #include <string>
 #include <variant>
-#include <vector>
 
 namespace armbat {
 
@@ -27,38 +26,16 @@ public:
     JniBridge(const JniBridge&) = delete;
     JniBridge& operator=(const JniBridge&) = delete;
 
-    // Builds the guest-side JNIEnv and JavaVM tables and hooks the trap handler.
+    // Builds the guest-side JNIEnv table and hooks the trap handler.
     bool Prepare(std::string* error);
 
     bool SetClassLoader(JNIEnv* env, jobject loader);
 
     using NativeArgument = std::variant<std::uint32_t, jobject>;
-    enum class NativeReturn : char { Void = 'V', Integer = 'I', Object = 'L' };
 
     // Invokes a lifted entry from a method with a compiled Android JNI signature.
-    std::uint64_t CallTranslated(JNIEnv* env, jobject receiver, std::uint32_t entry,
-                                 NativeReturn result, const char* name,
+    std::uint32_t CallTranslated(JNIEnv* env, jobject receiver, std::uint32_t entry, const char* name,
                                  std::initializer_list<NativeArgument> arguments);
-
-    // Answers, instead of running, every native method that lives in a library
-    // whose path -- or whose method name -- contains one of `libraries`, and
-    // reports what it answered.
-    //
-    // A few archives ship a protection SDK that decides inside its own guest
-    // code whether the process is the device it expects and ends the process
-    // from there when it is not. Nothing in the container is broken then: an
-    // emulated device is exactly what such an SDK refuses. Its Java half,
-    // however, sends every decision through a handful of native methods, and the
-    // application's own callers cannot tell "the engine ran and found nothing"
-    // from "the engine never ran" -- neither produces an event to report. Being
-    // answered with zero leaves the SDK's Java half working and its engine out
-    // of the picture.
-    //
-    // Explicit and per archive, never a default: the library names come from the
-    // user (see the marker file the launcher reads). This is not emulation of
-    // the SDK -- nothing is faked -- it is the container declining to run code
-    // whose only product is the death of the process.
-    std::string SilenceLibraries(const std::vector<std::string>& libraries);
 
     // The JNIEnv handle a lifted native method sees.
     std::uint32_t GuestEnv() const;

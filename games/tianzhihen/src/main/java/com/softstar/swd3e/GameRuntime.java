@@ -27,5 +27,17 @@ final class GameRuntime {
     private static native String initialize(ClassLoader loader, String files, String obb,
             String sharedStorage);
 
-    static native int playerScreenPosition();
+    static int gameMode() {
+        return (int) (inputState() >> 32);
+    }
+
+    static int playerScreenPosition() {
+        return (int) inputState();
+    }
+
+    private static native long inputState();
+
+    static native void requestBack();
+
+    static native void publishAcceleration(float x, float y, float z);
 }

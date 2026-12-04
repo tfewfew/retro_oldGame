@@ -150,7 +150,7 @@ bool AotAuditImports(const GuestArena& arena) {
     return invalid == 0;
 }
 
-// Called on the guest game thread through SetGameMode after a gameplay tick.
+// Called on the game thread when publishing an input snapshot.
 int AotPlayerScreenPosition() {
     const auto* arena = arena_owner.load(std::memory_order_acquire);
     const auto module = std::find_if(std::begin(modules), std::end(modules),

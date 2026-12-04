@@ -10,6 +10,7 @@ set_target_properties(swd3e_lifted PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 add_library(swd3e_aot SHARED
     swd_jni.cpp
+    swd_input.cpp
     swd_aot.cpp
     static_images.cpp
     android64_bridges.cpp

@@ -64,21 +64,11 @@ public class SDLActivity extends Activity {
     protected final int[] messageboxSelection = new int[1];
     protected int dialogs = 0;
 
-    public static native void BackPressed();
-
     public static native void SetSoundVolume(int i);
-
-    public static native int SoundVolumeCtrlDown();
-
-    public static native int SoundVolumeCtrlUp();
-
-    public static native void definit(Context context);
 
     public static native int nativeAddJoystick(int i, String str, int i2, int i3, int i4, int i5, int i6);
 
     public static native void nativeFlipBuffers();
-
-    public static native String nativeGetHint(String str);
 
     public static native int nativeInit(Object obj);
 
@@ -91,8 +81,6 @@ public class SDLActivity extends Activity {
     public static native int nativeRemoveJoystick(int i);
 
     public static native void nativeResume();
-
-    public static native void onNativeAccel(float f, float f2, float f3);
 
     public static native void onNativeHat(int i, int i2, int i3, int i4);
 
@@ -306,13 +294,18 @@ public class SDLActivity extends Activity {
     public void onBackPressed() {
         Log.v(TAG, "onBackPressed()");
         if (!mBrokenLibraries) {
-            if (jnihelp.lastGameMode == 0 || jnihelp.lastGameMode == 1) {
-                openExitDialog(0);
-            } else if ((jnihelp.lastGameMode >= 5 && jnihelp.lastGameMode <= 7) || jnihelp.lastGameMode >= 9) {
-                openExitDialog(1);
-            } else {
-                BackPressed();
-            }
+            handleGameBack();
+        }
+    }
+
+    static void handleGameBack() {
+        int mode = GameRuntime.gameMode();
+        if (mode == 0 || mode == 1) {
+            openExitDialog(0);
+        } else if ((mode >= 5 && mode <= 7) || mode >= 9) {
+            openExitDialog(1);
+        } else {
+            GameRuntime.requestBack();
         }
     }
 

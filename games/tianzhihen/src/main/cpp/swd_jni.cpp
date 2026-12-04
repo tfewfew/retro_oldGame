@@ -41,24 +41,10 @@ template <typename Result>
 Result Call(JNIEnv* env, jobject receiver, const Entry& entry,
             std::initializer_list<armbat::JniBridge::NativeArgument> arguments) {
     auto* bridge = active_bridge.load(std::memory_order_acquire);
-    if constexpr (std::is_void_v<Result>) {
-        if (bridge) {
-            bridge->CallTranslated(env, receiver, entry.Address(), armbat::JniBridge::NativeReturn::Void,
-                                   entry.name, arguments);
-        }
-    } else {
-        if (!bridge) {
-            return {};
-        }
-        constexpr auto type = std::is_same_v<Result, jstring> ? armbat::JniBridge::NativeReturn::Object
-                                                            : armbat::JniBridge::NativeReturn::Integer;
-        const auto value = bridge->CallTranslated(env, receiver, entry.Address(), type, entry.name, arguments);
-        if constexpr (std::is_same_v<Result, jstring>) {
-            return reinterpret_cast<jstring>(value);
-        } else {
-            static_assert(std::is_same_v<Result, jint>);
-            return std::bit_cast<jint>(static_cast<std::uint32_t>(value));
-        }
+    const auto value = bridge ? bridge->CallTranslated(env, receiver, entry.Address(), entry.name, arguments) : 0u;
+    if constexpr (!std::is_void_v<Result>) {
+        static_assert(std::is_same_v<Result, jint>);
+        return std::bit_cast<jint>(value);
     }
 }
 
@@ -105,7 +91,7 @@ std::string Start(JNIEnv* env, jobject loader, const std::string& files, const s
         }
     }
     active_bridge.store(&guest->Jni(), std::memory_order_release);
-    ARMBAT_LOG_INFO("SwdAot", "natives: %zu compiled JNI exports", std::size(entries));
+    ARMBAT_LOG_INFO("SwdAot", "natives: %zu JNI methods still call lifted entries", std::size(entries));
     return {};
 }
 }  // namespace
@@ -150,9 +136,4 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_softstar_swd3e_GameRuntime_initial
         return nullptr;
     }
     return env->NewStringUTF(error.c_str());
-}
-
-extern "C" JNIEXPORT jint JNICALL Java_com_softstar_swd3e_GameRuntime_playerScreenPosition(
-    JNIEnv*, jclass) {
-    return armbat::AotPlayerScreenPosition();
 }

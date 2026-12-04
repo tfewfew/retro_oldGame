@@ -11,6 +11,14 @@ ORDER = ("libSDL2.so", "libSDL2_image.so", "libSDL2_ttf.so",
          "libsmpeg2.so", "libSDL2_mixer.so", "libSWD3E.so")
 ELF_TABLES = {".interp", ".dynsym", ".dynstr", ".hash", ".gnu.hash", ".dynamic",
               ".gnu.version", ".gnu.version_d", ".gnu.version_r", ".plt"}
+RETIRED_EXPORTS = {
+    "libSDL2.so": {"JNI_OnLoad", "Java_com_softstar_swd3e_SDLActivity_nativeGetHint",
+                   "Java_com_softstar_swd3e_SDLActivity_onNativeAccel"},
+    "libSWD3E.so": {"AC_BACK", "Java_com_softstar_swd3e_SDLActivity_BackPressed",
+                    "Java_com_softstar_swd3e_SDLActivity_SoundVolumeCtrlDown",
+                    "Java_com_softstar_swd3e_SDLActivity_SoundVolumeCtrlUp",
+                    "Java_com_softstar_swd3e_SDLActivity_definit"},
+}
 
 
 def extract(soname, base, elf, lifted):
@@ -79,8 +87,7 @@ def extract(soname, base, elf, lifted):
     for sym_name, address, size, info, visibility, defined in symbols:
         if sym_name and defined and info >> 4 in (1, 2):
             label = name(strings, sym_name)
-            if soname == "libSDL2.so" and label == "JNI_OnLoad":
-                # The APK registers the native ARM64 JNI_OnLoad with ART.
+            if label in RETIRED_EXPORTS.get(soname, ()):
                 continue
             exports.setdefault(label, (address if defined == 0xfff1 else base + address, info & 15 == 2))
             if label.startswith("__gnu_Unwind_") and "WMMX" in label:

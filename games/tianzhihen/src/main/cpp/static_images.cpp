@@ -14370,13 +14370,11 @@ constexpr StaticExport sdl_exports[] = {
     {"GetClock", 0x607e8e5, true},
     {"Java_com_softstar_swd3e_SDLActivity_nativeAddJoystick", 0x602c6e1, true},
     {"Java_com_softstar_swd3e_SDLActivity_nativeFlipBuffers", 0x602c779, true},
-    {"Java_com_softstar_swd3e_SDLActivity_nativeGetHint", 0x602c941, true},
     {"Java_com_softstar_swd3e_SDLActivity_nativeLowMemory", 0x602c7d5, true},
     {"Java_com_softstar_swd3e_SDLActivity_nativePause", 0x602c815, true},
     {"Java_com_softstar_swd3e_SDLActivity_nativeQuit", 0x602c7dd, true},
     {"Java_com_softstar_swd3e_SDLActivity_nativeRemoveJoystick", 0x602c735, true},
     {"Java_com_softstar_swd3e_SDLActivity_nativeResume", 0x602c881, true},
-    {"Java_com_softstar_swd3e_SDLActivity_onNativeAccel", 0x602c7b9, true},
     {"Java_com_softstar_swd3e_SDLActivity_onNativeHat", 0x602c6d5, true},
     {"Java_com_softstar_swd3e_SDLActivity_onNativeJoy", 0x602c6c9, true},
     {"Java_com_softstar_swd3e_SDLActivity_onNativeKeyDown", 0x602c789, true},
@@ -42967,7 +42965,6 @@ constexpr StaticImport swd_imports[] = {
 };
 
 constexpr StaticExport swd_exports[] = {
-    {"AC_BACK", 0x6629b70, false},
     {"APKXs", 0x66945e8, false},
     {"AbortProp", 0x6693ad4, false},
     {"ActHost", 0x6614e34, false},
@@ -43256,11 +43253,7 @@ constexpr StaticExport swd_exports[] = {
     {"ItemType", 0x65e6380, false},
     {"ItemTypeName", 0x6638090, false},
     {"ItemTypeSelectDown", 0x65e6374, false},
-    {"Java_com_softstar_swd3e_SDLActivity_BackPressed", 0x652c411, true},
     {"Java_com_softstar_swd3e_SDLActivity_SetSoundVolume", 0x652c3c9, true},
-    {"Java_com_softstar_swd3e_SDLActivity_SoundVolumeCtrlDown", 0x652c375, true},
-    {"Java_com_softstar_swd3e_SDLActivity_SoundVolumeCtrlUp", 0x652c31d, true},
-    {"Java_com_softstar_swd3e_SDLActivity_definit", 0x652c421, true},
     {"Java_com_softstar_swd3e_SDLActivity_nativeInit", 0x652b8b9, true},
     {"K", 0x65eb48c, false},
     {"KBUsing", 0x6691c34, false},

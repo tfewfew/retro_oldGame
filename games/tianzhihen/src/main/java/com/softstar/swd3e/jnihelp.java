@@ -35,8 +35,6 @@ public class jnihelp {
     public static int dataPlace = 0;
     public static String dataLocation = null;
     public static int savePlace = 0;
-    public static volatile int lastGameMode = 0;
-    static volatile int playerScreenPosition = -1;
     private static HashMap<Integer, AssetFileDescriptor> filepool = new HashMap<>();
     private static boolean runninginit = false;
     private static int OptionChecks = -1;
@@ -340,13 +338,6 @@ public class jnihelp {
 
     public static String getDownloadDir() {
         return Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath().toString();
-    }
-
-    public static void SetGameMode(int stat) {
-        if (stat != -1) {
-            playerScreenPosition = stat == TianInput.FIELD_MODE ? GameRuntime.playerScreenPosition() : -1;
-            lastGameMode = stat;
-        }
     }
 
     public static boolean isExists(String path) {

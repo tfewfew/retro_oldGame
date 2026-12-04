@@ -1,23 +1,16 @@
 // Java class, method, lifted module and Thumb entry, JNI return and receiver, parameters, arguments.
-SWD_JNI(SDLActivity, BackPressed, swd, 0x2c411, void, jclass, (), ())
 SWD_JNI(SDLActivity, SetSoundVolume, swd, 0x2c3c9, void, jclass, (jint volume), (Word(volume)))
-SWD_JNI(SDLActivity, SoundVolumeCtrlDown, swd, 0x2c375, jint, jclass, (), ())
-SWD_JNI(SDLActivity, SoundVolumeCtrlUp, swd, 0x2c31d, jint, jclass, (), ())
-SWD_JNI(SDLActivity, definit, swd, 0x2c421, void, jclass, (jobject context), (context))
 SWD_JNI(SDLActivity, nativeInit, swd, 0x2b8b9, jint, jclass, (jobject arguments), (arguments))
 
 SWD_JNI(SDLActivity, nativeAddJoystick, sdl, 0x2c6e1, jint, jclass,
         (jint device, jstring name, jint accelerator, jint buttons, jint axes, jint hats, jint balls),
         (Word(device), name, Word(accelerator), Word(buttons), Word(axes), Word(hats), Word(balls)))
 SWD_JNI(SDLActivity, nativeFlipBuffers, sdl, 0x2c779, void, jclass, (), ())
-SWD_JNI(SDLActivity, nativeGetHint, sdl, 0x2c941, jstring, jclass, (jstring name), (name))
 SWD_JNI(SDLActivity, nativeLowMemory, sdl, 0x2c7d5, void, jclass, (), ())
 SWD_JNI(SDLActivity, nativePause, sdl, 0x2c815, void, jclass, (), ())
 SWD_JNI(SDLActivity, nativeQuit, sdl, 0x2c7dd, void, jclass, (), ())
 SWD_JNI(SDLActivity, nativeRemoveJoystick, sdl, 0x2c735, jint, jclass, (jint device), (Word(device)))
 SWD_JNI(SDLActivity, nativeResume, sdl, 0x2c881, void, jclass, (), ())
-SWD_JNI(SDLActivity, onNativeAccel, sdl, 0x2c7b9, void, jclass,
-        (jfloat x, jfloat y, jfloat z), (Word(x), Word(y), Word(z)))
 SWD_JNI(SDLActivity, onNativeHat, sdl, 0x2c6d5, void, jclass,
         (jint device, jint hat, jint x, jint y), (Word(device), Word(hat), Word(x), Word(y)))
 SWD_JNI(SDLActivity, onNativeJoy, sdl, 0x2c6c9, void, jclass,
