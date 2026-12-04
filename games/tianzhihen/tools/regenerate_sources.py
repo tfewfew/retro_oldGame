@@ -5,8 +5,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from source_inputs import HERE, LIBRARIES, inputs, run, upstream, write_changed
-from elf_imports import audit_table
-from extract_static import generate_static
+from bind_imports import finalize_imports
+from extract_static import BASES, generate_static
+from port_android import port_android
 
 DROIDLIFT = ("https://github.com/thedankest/droidlift.git", "71df8d4157b5ebb17cffc14230bff2dea5eb4a64")
 
@@ -35,15 +36,12 @@ def build_recompiler(droidlift, scratch, zig):
     return tool
 
 
-def copy_sources(staged, droidlift, output, libraries):
+def copy_sources(staged, droidlift, output):
     output.mkdir(parents=True, exist_ok=True)
     for file in staged.iterdir():
-        if file.suffix in (".c", ".h", ".txt"):
+        if file.suffix in (".c", ".cpp", ".h", ".txt"):
             source = file.read_bytes().replace(b"\r\n", b"\n")
-            source = source.replace(b"Derived from the game binary: never commit.",
-                                    b"Derived from the pinned ARMv7 ELF.", 1)
             write_changed(output / file.name, source.rstrip(b"\n") + b"\n")
-    write_changed(output / "swd-imports.inc", audit_table(libraries).encode("ascii"))
 
     runtime = output / "runtime"
     runtime.mkdir(exist_ok=True)
@@ -71,15 +69,25 @@ def main():
         staged = scratch / "lifted"
         staged.mkdir()
         for name, (prefix, shards, _) in LIBRARIES.items():
+            if name not in BASES:
+                continue
             elf = scratch / name
             elf.write_bytes(libraries[name])
             run(tool, "--elf", elf, "--out", staged, "--prefix", prefix,
                 "--soname", name, "--all", "--shards", shards)
         # The memory image masks bytes using the original translator's instruction census.
         generate_static(libraries, staged, args.static_output)
+        for source in staged.iterdir():
+            if source.suffix in (".c", ".h", ".txt"):
+                data = source.read_bytes().replace(b"Derived from the game binary: never commit.",
+                                                   b"Derived from the pinned ARMv7 ELF.", 1)
+                write_changed(source, data)
         fixes = Path(__file__).with_name("lifted-fixes.patch").resolve()
-        run("git", "-C", staged, "apply", "--ignore-space-change", fixes)
-        copy_sources(staged, droidlift, args.output, libraries)
+        run("git", "-C", staged, "apply", "--ignore-space-change",
+            "--exclude=image_*", "--exclude=mixer_*", "--exclude=smpeg_*", "--exclude=ttf_*", fixes)
+        port_android(staged, args.static_output)
+        finalize_imports(staged, args.static_output)
+        copy_sources(staged, droidlift, args.output)
 
 
 if __name__ == "__main__":

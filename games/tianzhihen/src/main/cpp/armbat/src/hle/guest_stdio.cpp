@@ -127,6 +127,20 @@ struct GuestStdio::State {
         return -1;
     }
 
+    std::uint32_t OpenStream(const char* path, const char* mode) {
+        auto* stream = std::fopen(path, mode);
+        if (!stream) {
+            return 0;
+        }
+        const int index = AllocateStream(stream);
+        if (index < 0) {
+            std::fclose(stream);
+            errno = EMFILE;
+            return 0;
+        }
+        return HandleFor(index);
+    }
+
     void Fail(HleCall& call, int error) const {
         const std::uint32_t cell = call.ErrnoCell();
         if (cell == 0) {
@@ -189,20 +203,11 @@ void GuestStdio::State::Register() {
             call.Return(0);
             return;
         }
-        std::FILE* stream = std::fopen(path.c_str(), mode.c_str());
-        if (stream == nullptr) {
+        const auto handle = self.OpenStream(path.c_str(), mode.c_str());
+        if (!handle) {
             self.Fail(call, errno);
-            call.Return(0);
-            return;
         }
-        const int index = self.AllocateStream(stream);
-        if (index < 0) {
-            std::fclose(stream);
-            self.Fail(call, EMFILE);
-            call.Return(0);
-            return;
-        }
-        call.Return(self.HandleFor(index));
+        call.Return(handle);
     });
 
     registry.Add("fclose", [&self](HleCall& call) {
@@ -640,7 +645,7 @@ void GuestStdio::State::Register() {
             return;
         }
         const std::string text =
-            detail::RenderFormat(detail::MakeVaListReader(call, call.Arg(2)), format);
+            detail::RenderFormat(detail::MakeVaListReader(self.registry.Arena(), call.Arg(2)), format);
         if (index == kStdoutIndex || index == kStderrIndex) {
             self.Emit(index, text);
         } else {
@@ -750,6 +755,10 @@ void GuestStdio::State::Register() {
 GuestStdio::GuestStdio(HleRegistry& registry) : state_(std::make_unique<State>(registry)) {}
 
 GuestStdio::~GuestStdio() = default;
+
+std::uint32_t GuestStdio::OpenStream(const char* path, const char* mode) {
+    return state_->OpenStream(path, mode);
+}
 
 bool GuestStdio::Install(std::string* error) {
     State& self = *state_;

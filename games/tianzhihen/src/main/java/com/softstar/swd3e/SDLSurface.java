@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.util.Log;
 import android.view.Display;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
@@ -145,9 +146,7 @@ class SDLSurface extends SurfaceView implements SurfaceHolder.Callback, View.OnK
                         sdlThread.join();
                     } catch (Exception e) {
                     } finally {
-                        if (!SDLActivity.mExitCalledFromJava) {
-                            SDLActivity.handleNativeExit();
-                        }
+                        SDLActivity.handleNativeExit();
                     }
                 }
             }, "SDLThreadListener");
@@ -170,13 +169,7 @@ class SDLSurface extends SurfaceView implements SurfaceHolder.Callback, View.OnK
                     return true;
                 }
                 if (keyCode == 4) {
-                    if (jnihelp.lastGameMode == 0 || jnihelp.lastGameMode == 1) {
-                        SDLActivity.openExitDialog(0);
-                    } else if ((jnihelp.lastGameMode >= 5 && jnihelp.lastGameMode <= 7) || jnihelp.lastGameMode >= 9) {
-                        SDLActivity.openExitDialog(1);
-                    } else {
-                        SDLActivity.BackPressed();
-                    }
+                    SDLActivity.handleGameBack();
                 }
             } else if (event.getAction() == 1 && SDLActivity.onNativePadUp(event.getDeviceId(), keyCode) == 0) {
                 return true;
@@ -200,6 +193,10 @@ class SDLSurface extends SurfaceView implements SurfaceHolder.Callback, View.OnK
         int touchDevId = event.getDeviceId();
         int pointerCount = event.getPointerCount();
         int action = event.getActionMasked();
+        if (SDLActivity.mSeparateMouseAndTouch && event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+            SDLActivity.onNativeMouse(event.getButtonState(), action, event.getX(), event.getY());
+            return true;
+        }
         gameInput.onTouch(action);
         int i = -1;
         switch (action) {
@@ -278,7 +275,7 @@ class SDLSurface extends SurfaceView implements SurfaceHolder.Callback, View.OnK
                     y = event.values[1];
                     break;
             }
-            SDLActivity.onNativeAccel((-x) / 9.80665f, y / 9.80665f, (event.values[2] / 9.80665f) - 1.0f);
+            GameRuntime.publishAcceleration((-x) / 9.80665f, y / 9.80665f, (event.values[2] / 9.80665f) - 1.0f);
         }
     }
 }

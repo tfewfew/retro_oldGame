@@ -55,6 +55,7 @@ def main():
         "Armbat-LICENSE.txt": CPP / "armbat/LICENSE",
         "Armbat-NOTICE.txt": CPP / "armbat/NOTICE",
         "droidlift-LICENSE.txt": CPP / "lifted/runtime/LICENSE",
+        "SDL2-LICENSE.txt": CPP / "third_party/sdl2/LICENSE.txt",
     }.items():
         write_changed(notices / filename, source.read_bytes())
 

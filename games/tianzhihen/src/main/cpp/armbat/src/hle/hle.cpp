@@ -24,6 +24,7 @@
 
 #include "armbat/a32_machine.h"
 #include "armbat/guest_arena.h"
+#include "armbat/guest_heap.h"
 #include "hle_format.h"
 
 namespace armbat {
@@ -57,25 +58,6 @@ constexpr std::uint32_t kDataRegionSize = 0x1000000;
 // The trap page sits one megabyte above the stub page and ends the stub region;
 // the data area begins above it.
 constexpr std::uint32_t kStubRegionLimit = 0x100000;
-
-// Guest wchar_t is 4 bytes on ARM32. %ls and %lc hand over UTF-32.
-void AppendUtf8(std::string& out, std::uint32_t code) {
-    if (code < 0x80) {
-        out.push_back(static_cast<char>(code));
-    } else if (code < 0x800) {
-        out.push_back(static_cast<char>(0xC0 | (code >> 6)));
-        out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
-    } else if (code < 0x10000) {
-        out.push_back(static_cast<char>(0xE0 | (code >> 12)));
-        out.push_back(static_cast<char>(0x80 | ((code >> 6) & 0x3F)));
-        out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
-    } else {
-        out.push_back(static_cast<char>(0xF0 | (code >> 18)));
-        out.push_back(static_cast<char>(0x80 | ((code >> 12) & 0x3F)));
-        out.push_back(static_cast<char>(0x80 | ((code >> 6) & 0x3F)));
-        out.push_back(static_cast<char>(0x80 | (code & 0x3F)));
-    }
-}
 
 // A guest pointer that is not mapped is a bug in the guest. Ignoring it makes the
 // symptom appear far away from the cause, so name the import and the arguments.
@@ -191,34 +173,7 @@ bool HleCall::Zero(std::uint32_t address, std::size_t length) {
 
 bool HleCall::ReadString(std::uint32_t address, std::size_t max_length, bool require_terminator,
                          std::string& out) const {
-    out.clear();
-    out.reserve(std::min<std::size_t>(max_length, 256));
-
-    // Ask about one contiguous mapping at a time and let memchr scan inside it.
-    // Checking every byte separately took a shared lock and a range lookup per
-    // character, which made strlen the most expensive import in the runtime.
-    std::uint64_t cursor = address;
-    std::size_t left = max_length;
-    while (left != 0) {
-        if (cursor > std::numeric_limits<std::uint32_t>::max()) {
-            return false;
-        }
-        const std::uint64_t run_end = arena_.MappedEnd(static_cast<std::uint32_t>(cursor));
-        if (run_end == 0 || run_end <= cursor) {
-            return false;
-        }
-        const std::size_t take =
-            static_cast<std::size_t>(std::min<std::uint64_t>(run_end - cursor, left));
-        const char* chunk = reinterpret_cast<const char*>(arena_.Ptr(static_cast<std::uint32_t>(cursor)));
-        if (const void* terminator = std::memchr(chunk, '\0', take)) {
-            out.append(chunk, static_cast<const char*>(terminator) - chunk);
-            return true;
-        }
-        out.append(chunk, take);
-        cursor += take;
-        left -= take;
-    }
-    return !require_terminator;
+    return detail::ReadArenaString(arena_, address, max_length, require_terminator, out);
 }
 
 bool HleCall::ReadCString(std::uint32_t address, std::string& out, std::size_t max_length) const {
@@ -260,6 +215,13 @@ std::byte* HleCall::Mapped(std::uint32_t address, std::size_t length) {
 
 HleRegistry::HleRegistry(A32Machine& machine, GuestArena& arena, std::uint32_t stub_base)
     : machine_(machine), arena_(arena), stub_base_(stub_base) {}
+
+void HleRegistry::AddAlias(std::string name, std::string_view existing) {
+    if (const auto found = by_name_.find(std::string(existing)); found != by_name_.end()) {
+        const auto index = found->second;
+        by_name_.insert_or_assign(std::move(name), index);
+    }
+}
 
 void HleRegistry::Add(std::string name, HleFunction function) {
     const auto existing = by_name_.find(name);
@@ -420,25 +382,18 @@ bool HleRegistry::Prepare(std::string* error) {
     return true;
 }
 
-void HleRegistry::Record(std::uint32_t index, std::uint32_t pc, bool jni) const {
+void HleRegistry::Record(std::uint32_t index, std::uint32_t pc) const {
     static thread_local const std::int32_t thread = ::gettid();
     const std::uint64_t slot = recent_index_.fetch_add(1, std::memory_order_relaxed);
     RecentCall& entry = recent_[slot % kRecentCount];
     entry.thread = thread;
     entry.pc = pc;
     entry.index = index;
-    entry.jni = jni;
-}
-
-void HleRegistry::RecordJniCall(std::uint32_t index, std::uint32_t pc) {
-    Record(index, pc, true);
 }
 
 std::string HleRegistry::DescribeRecent(const RecentCall& entry) const {
     char text[128];
-    if (entry.jni) {
-        std::snprintf(text, sizeof(text), "jni#%u@0x%08x", entry.index, entry.pc);
-    } else if (entry.index < names_.size()) {
+    if (entry.index < names_.size()) {
         std::snprintf(text, sizeof(text), "%s@0x%08x", names_[entry.index].c_str(), entry.pc);
     } else {
         std::snprintf(text, sizeof(text), "#%u@0x%08x", entry.index, entry.pc);
@@ -611,7 +566,7 @@ bool HleRegistry::DispatchIndex(std::uint32_t index, A32Machine& machine) {
     for (std::size_t i = 0; i < 4; ++i) {
         last_args_[i].store(call.Arg(i), std::memory_order_relaxed);
     }
-    Record(index, machine.Reg(14), false);
+    Record(index, machine.Reg(14));
     machine.SetHleCall(names_[index].c_str());
     CensusCall(index);
     functions_[index](call);
@@ -691,219 +646,6 @@ void StoreErrno(HleCall& call, std::uint32_t cell, std::int32_t value) {
     }
 }
 
-// Renders a guest printf-style format. Arguments arrive in r0-r3 and then on the
-// stack, so they are read as words instead of a host va_list. Each conversion is
-// handed to the host snprintf with the value already extracted, which keeps
-// width, precision and flags correct without reimplementing padding.
-std::string RenderFormat(const ArgumentReader& arguments, const std::string& format) {
-    std::string out;
-
-    const auto next32 = [&]() { return arguments.next32(); };
-    const auto next64 = [&]() -> std::uint64_t { return arguments.next64(); };
-    const auto is_digit = [](char value) {
-        return std::isdigit(static_cast<unsigned char>(value)) != 0;
-    };
-
-    for (std::size_t i = 0; i < format.size(); ++i) {
-        if (format[i] != '%') {
-            out.push_back(format[i]);
-            continue;
-        }
-        if (i + 1 >= format.size()) {
-            out.push_back('%');
-            break;
-        }
-        if (format[i + 1] == '%') {
-            out.push_back('%');
-            ++i;
-            continue;
-        }
-
-        const std::size_t start = i;
-        ++i;
-
-        std::string spec = "%";
-        bool left_aligned = false;
-        while (i < format.size() && std::strchr("-+ #0", format[i]) != nullptr) {
-            left_aligned = left_aligned || format[i] == '-';
-            spec.push_back(format[i]);
-            ++i;
-        }
-
-        // Width and precision written as '*' are arguments. They have to be
-        // folded into the spec text: the host snprintf has no vararg for the star
-        // and would take the next conversion's value instead.
-        long long width = 0;
-        if (i < format.size() && format[i] == '*') {
-            width = static_cast<std::int32_t>(next32());
-            ++i;
-        } else {
-            while (i < format.size() && is_digit(format[i])) {
-                width = std::min<long long>(width * 10 + (format[i] - '0'), 1 << 20);
-                ++i;
-            }
-        }
-        if (width < 0) {
-            if (!left_aligned) {
-                spec.insert(1, "-");  // a negative width is a '-' flag plus a width
-            }
-            width = -width;
-        }
-        if (width != 0) {
-            spec += std::to_string(width);
-        }
-
-        bool has_precision = false;
-        long long precision = 0;
-        if (i < format.size() && format[i] == '.') {
-            ++i;
-            has_precision = true;
-            if (i < format.size() && format[i] == '*') {
-                precision = static_cast<std::int32_t>(next32());
-                if (precision < 0) {
-                    has_precision = false;  // a negative precision counts as absent
-                }
-                ++i;
-            } else {
-                precision = 0;
-                while (i < format.size() && is_digit(format[i])) {
-                    precision = std::min<long long>(precision * 10 + (format[i] - '0'), 1 << 20);
-                    ++i;
-                }
-            }
-        }
-        if (has_precision) {
-            spec.push_back('.');
-            spec += std::to_string(precision);
-        }
-
-        int longs = 0;
-        bool intmax = false;
-        while (i < format.size()) {
-            const char modifier = format[i];
-            if (modifier == 'l') {
-                ++longs;
-                ++i;
-                continue;
-            }
-            if (modifier == 'j' || modifier == 'q') {
-                intmax = true;  // ARM32 intmax_t is 64-bit, unlike the host's long
-                ++i;
-                continue;
-            }
-            if (modifier == 'z' || modifier == 't') {
-                ++i;  // 32-bit in the guest ABI: the host sees a plain int
-                continue;
-            }
-            if (modifier == 'h') {
-                ++i;
-                continue;
-            }
-            if (modifier == 'L') {
-                ++i;  // guest long double is 8 bytes, so it is rendered as a double
-                continue;
-            }
-            break;
-        }
-        if (i >= format.size()) {
-            out.append(format, start, std::string::npos);
-            break;
-        }
-
-        const char conversion = format[i];
-        const bool wide = longs >= 1;  // %ls and %lc
-        const bool sixty_four = intmax || longs >= 2;
-        if (sixty_four && conversion != 's' && conversion != 'c') {
-            spec += "ll";
-        }
-        spec += conversion;
-
-        // Render this one conversion into a buffer sized from snprintf's own
-        // answer. The fixed 1024-byte buffer used to clip a long %s silently and
-        // report the clipped length as the result.
-        const auto emit = [&out](const char* spec_text, auto... values) {
-            char stack[256];
-            const int needed = std::snprintf(stack, sizeof(stack), spec_text, values...);
-            if (needed <= 0) {
-                return;
-            }
-            if (static_cast<std::size_t>(needed) < sizeof(stack)) {
-                out.append(stack, static_cast<std::size_t>(needed));
-                return;
-            }
-            std::string heap(static_cast<std::size_t>(needed) + 1, '\0');
-            std::snprintf(heap.data(), heap.size(), spec_text, values...);
-            out.append(heap.data(), static_cast<std::size_t>(needed));
-        };
-
-        switch (conversion) {
-        case 'd':
-        case 'i':
-            if (sixty_four) {
-                emit(spec.c_str(), static_cast<long long>(static_cast<std::int64_t>(next64())));
-            } else {
-                emit(spec.c_str(), static_cast<int>(static_cast<std::int32_t>(next32())));
-            }
-            break;
-        case 'u':
-        case 'o':
-        case 'x':
-        case 'X':
-            if (sixty_four) {
-                emit(spec.c_str(), static_cast<unsigned long long>(next64()));
-            } else {
-                emit(spec.c_str(), static_cast<unsigned>(next32()));
-            }
-            break;
-        case 'c':
-            if (wide) {
-                std::string utf8;
-                AppendUtf8(utf8, next32());
-                spec.back() = 's';
-                emit(spec.c_str(), utf8.c_str());
-            } else {
-                emit(spec.c_str(), static_cast<int>(static_cast<std::int32_t>(next32())));
-            }
-            break;
-        case 's': {
-            std::string text;
-            const std::uint32_t address = next32();
-            const bool ok = wide ? arguments.read_wide(address, text)
-                                 : arguments.read_string(address, text);
-            if (!ok) {
-                text = "<fault>";
-            }
-            emit(spec.c_str(), text.c_str());
-            break;
-        }
-        case 'p':
-            emit(spec.c_str(),
-                 reinterpret_cast<void*>(static_cast<std::uintptr_t>(next32())));
-            break;
-        case 'f':
-        case 'F':
-        case 'e':
-        case 'E':
-        case 'g':
-        case 'G': {
-            const std::uint64_t bits = next64();
-            double value = 0.0;
-            std::memcpy(&value, &bits, sizeof(value));
-            emit(spec.c_str(), value);
-            break;
-        }
-        case 'n':
-            next32();  // %n is not implemented; still consume its pointer
-            break;
-        default:
-            out.append(format, start, i - start + 1);
-            continue;
-        }
-    }
-
-    return out;
-}
-
 ArgumentReader MakeCallReader(HleCall& call, std::size_t first_argument) {
     // Arguments arrive in r0-r3 and then on the stack; 64-bit values are 8-byte
     // aligned relative to the start of the argument list.
@@ -917,51 +659,6 @@ ArgumentReader MakeCallReader(HleCall& call, std::size_t first_argument) {
         const std::uint64_t low = call.Arg((*index)++);
         const std::uint64_t high = call.Arg((*index)++);
         return low | (high << 32);
-    };
-    reader.read_string = [&call](std::uint32_t address, std::string& out) {
-        return call.ReadCString(address, out, 1u << 20);
-    };
-    reader.read_wide = [&call](std::uint32_t address, std::string& out) {
-        out.clear();
-        for (std::size_t i = 0; i < (1u << 18); ++i) {
-            const std::uint64_t at = static_cast<std::uint64_t>(address) + i * 4;
-            if (at + sizeof(std::uint32_t) > (1ull << 32)) {
-                return false;
-            }
-            std::uint32_t code = 0;
-            if (!call.CopyIn(static_cast<std::uint32_t>(at), &code, sizeof(code))) {
-                return false;
-            }
-            if (code == 0) {
-                return true;
-            }
-            AppendUtf8(out, code);
-        }
-        return false;
-    };
-    return reader;
-}
-
-// Arguments of a guest va_list. In the ARM AAPCS a va_list is passed by value as
-// the address of the argument block: the prologue spilled r0-r3 there and the
-// caller's stack arguments follow, so reading words in order and aligning 64-bit
-// values is the whole algorithm.
-ArgumentReader MakeVaListReader(HleCall& call, std::uint32_t va_list) {
-    auto cursor = std::make_shared<std::uint32_t>(va_list);
-
-    ArgumentReader reader;
-    reader.next32 = [&call, cursor]() {
-        std::uint32_t value = 0;
-        call.CopyIn(*cursor, &value, sizeof(value));
-        *cursor += 4;
-        return value;
-    };
-    reader.next64 = [&call, cursor]() -> std::uint64_t {
-        *cursor = (*cursor + 7u) & ~7u;  // doubles sit on an 8-byte boundary
-        std::uint64_t value = 0;
-        call.CopyIn(*cursor, &value, sizeof(value));
-        *cursor += 8;
-        return value;
     };
     reader.read_string = [&call](std::uint32_t address, std::string& out) {
         return call.ReadCString(address, out, 1u << 20);
@@ -1001,9 +698,6 @@ void RegisterExtraFunctions(HleRegistry& registry);
 void RegisterStandardFunctions(HleRegistry& registry) {
     // --- errno and C++ runtime bookkeeping ----------------------------------
     registry.Add("__errno", [](HleCall& call) { call.Return(call.ErrnoCell()); });
-    registry.Add("__cxa_atexit", [](HleCall& call) { call.Return(0); });
-    registry.Add("__cxa_finalize", [](HleCall& call) { call.Return(0); });
-    registry.Add("atexit", [](HleCall& call) { call.Return(0); });
 
     // Function-local statics. Guest threads can reach the guard concurrently, so
     // the claim is a compare-exchange: exactly one thread runs the initializer.
@@ -1062,7 +756,7 @@ void RegisterStandardFunctions(HleRegistry& registry) {
 
     // The va_list variant: the guest passes a pointer to the AAPCS argument block
     // instead of registers, so the reader walks that memory.
-    registry.Add("vsnprintf", [](HleCall& call) {
+    registry.Add("vsnprintf", [&arena = registry.Arena()](HleCall& call) {
         const std::uint32_t destination = call.Arg(0);
         const std::uint32_t capacity = call.Arg(1);
         std::string format;
@@ -1072,7 +766,7 @@ void RegisterStandardFunctions(HleRegistry& registry) {
         }
 
         const std::string rendered =
-            detail::RenderFormat(detail::MakeVaListReader(call, call.Arg(3)), format);
+            detail::RenderFormat(detail::MakeVaListReader(arena, call.Arg(3)), format);
         const std::size_t written =
             capacity == 0 ? 0 : std::min<std::size_t>(rendered.size(), capacity - 1);
         if (written != 0) {
@@ -1309,112 +1003,129 @@ void RegisterStandardFunctions(HleRegistry& registry) {
         });
     }
 
-    // C++ runtime leftovers that compiled ARMv7 images reference but that only
-    // make sense against a real unwinder. Unwinding cannot cross an HLE frame:
-    // the guest frames between the archive and the host do not exist in the
-    // DWARF tables, so the personality routines report "no handler" instead of
-    // walking into the host.
     registry.Add("__cxa_pure_virtual", [](HleCall& call) { call.Machine().Stop(); });
     registry.Add("__cxa_deleted_virtual", [](HleCall& call) { call.Machine().Stop(); });
-    registry.Add("__cxa_begin_cleanup", [](HleCall& call) { call.Return(1); });
-    registry.Add("__cxa_end_cleanup", [](HleCall&) {});
-    registry.Add("__cxa_call_unexpected", [](HleCall& call) { call.Return(0); });
-    registry.Add("__cxa_type_match", [](HleCall& call) { call.Return(0); });
-    registry.Add("__gnu_Unwind_Find_exidx", [](HleCall& call) { call.Return(0); });
-    registry.Add("_Unwind_Complete", [](HleCall&) {});
-    registry.Add("_Unwind_VRS_Get", [](HleCall& call) { call.Return(0); });
-    registry.Add("_Unwind_VRS_Set", [](HleCall& call) { call.Return(0); });
-    registry.Add("__stack_chk_fail", [](HleCall& call) { call.Machine().Stop(); });
-    for (const char* name : {"_Unwind_Resume", "_Unwind_Backtrace"}) {
-        registry.Add(name, [](HleCall& call) { call.Machine().Stop(); });
-    }
+    RegisterExtraFunctions(registry);
+}
 
-    registry.Add("__aeabi_idiv", [](HleCall& call) {
-        const auto numerator = static_cast<std::int32_t>(call.Arg(0));
-        const auto denominator = static_cast<std::int32_t>(call.Arg(1));
-        if (denominator == 0) {
+void GuestHeap::RegisterFunctions(HleRegistry& registry) {
+    registry.Add("malloc", [this](HleCall& call) { call.Return(Allocate(call.Arg(0))); });
+
+    registry.Add("free", [this](HleCall& call) {
+        const std::uint32_t address = call.Arg(0);
+        if (address != 0 && !Release(address)) {
+            const std::uint32_t caller = call.Machine().Reg(14);
+            static std::atomic<int> reported{0};
+            if (reported.fetch_add(1) < 24) {
+                ARMBAT_LOG_ERROR("Armbat",
+                                    "heap: free(0x%08x) rejected, caller lr=0x%08x", address,
+                                    caller);
+            }
+        }
+        call.Return(0);
+    });
+
+    registry.Add("calloc", [this](HleCall& call) {
+        const std::uint64_t total = static_cast<std::uint64_t>(call.Arg(0)) * call.Arg(1);
+        if (total > 0xFFFFFFFFull) {
             call.Return(0);
             return;
         }
-        if (numerator == std::numeric_limits<std::int32_t>::min() && denominator == -1) {
-            call.Return(static_cast<std::uint32_t>(numerator));
-            return;
+        const std::uint32_t address = Allocate(static_cast<std::uint32_t>(total));
+        if (address != 0) {
+            call.Zero(address, static_cast<std::uint32_t>(total));
         }
-        call.Return(static_cast<std::uint32_t>(numerator / denominator));
+        call.Return(address);
     });
 
-    registry.Add("__aeabi_uidiv", [](HleCall& call) {
-        const std::uint32_t numerator = call.Arg(0);
-        const std::uint32_t denominator = call.Arg(1);
-        call.Return(denominator == 0 ? 0u : numerator / denominator);
+    registry.Add("realloc", [this](HleCall& call) {
+        call.Return(Reallocate(call.Arg(0), call.Arg(1)));
     });
 
-    registry.Add("__aeabi_idivmod", [](HleCall& call) {
-        const auto numerator = static_cast<std::int32_t>(call.Arg(0));
-        const auto denominator = static_cast<std::int32_t>(call.Arg(1));
-        if (denominator == 0) {
-            call.ReturnPair(0, 0);
+    registry.Add("reallocarray", [this](HleCall& call) {
+        const std::uint64_t total = static_cast<std::uint64_t>(call.Arg(1)) * call.Arg(2);
+        if (total > 0xFFFFFFFFull) {
+            call.Return(0);
             return;
         }
-        if (numerator == std::numeric_limits<std::int32_t>::min() && denominator == -1) {
-            call.ReturnPair(static_cast<std::uint32_t>(numerator), 0);
-            return;
-        }
-        call.ReturnPair(static_cast<std::uint32_t>(numerator / denominator),
-                        static_cast<std::uint32_t>(numerator % denominator));
+        call.Return(Reallocate(call.Arg(0), static_cast<std::uint32_t>(total)));
     });
 
-    registry.Add("__aeabi_uidivmod", [](HleCall& call) {
-        const std::uint32_t numerator = call.Arg(0);
-        const std::uint32_t denominator = call.Arg(1);
-        if (denominator == 0) {
-            call.ReturnPair(0, 0);
+    registry.Add("memalign", [this](HleCall& call) {
+        call.Return(AllocateAligned(call.Arg(0), call.Arg(1)));
+    });
+    registry.Add("aligned_alloc", [this](HleCall& call) {
+        call.Return(AllocateAligned(call.Arg(0), call.Arg(1)));
+    });
+    registry.Add("posix_memalign", [this](HleCall& call) {
+        const std::uint32_t alignment = call.Arg(0);
+        const std::uint32_t size = call.Arg(1);
+        const std::uint32_t output = call.Arg(2);
+        if (alignment < sizeof(std::uint32_t) || (alignment & (alignment - 1)) != 0) {
+            call.Return(22);  // EINVAL
             return;
         }
-        call.ReturnPair(numerator / denominator, numerator % denominator);
+        const std::uint32_t address = AllocateAligned(alignment, size);
+        if (address == 0) {
+            call.Return(12);  // ENOMEM
+            return;
+        }
+        if (output == 0 || !call.CopyOut(output, &address, sizeof(address))) {
+            Release(address);
+            call.Return(14);  // EFAULT
+            return;
+        }
+        call.Return(0);
+    });
+    registry.Add("malloc_usable_size", [this](HleCall& call) {
+        call.Return(UsableSize(call.Arg(0)));
     });
 
-    registry.Add("__aeabi_ldivmod", [](HleCall& call) {
-        const auto numerator = static_cast<std::int64_t>(
-            static_cast<std::uint64_t>(call.Arg(0)) |
-            (static_cast<std::uint64_t>(call.Arg(1)) << 32));
-        const auto denominator = static_cast<std::int64_t>(
-            static_cast<std::uint64_t>(call.Arg(2)) |
-            (static_cast<std::uint64_t>(call.Arg(3)) << 32));
-        if (denominator == 0) {
-            call.ReturnQuad(0, 0, 0, 0);
-            return;
+    // C++ allocation operators. We do not run libc++ itself; these are the only
+    // symbols a game's own C++ code needs before it pulls in the standard
+    // library (std::string, containers, iostreams are not covered yet).
+    registry.Add("_Znwj", [this](HleCall& call) {
+        const std::uint32_t address = Allocate(call.Arg(0));
+        if (address == 0) {
+            static std::atomic<int> reported{0};
+            if (reported.fetch_add(1) < 8) {
+                ARMBAT_LOG_ERROR("Armbat",
+                                    "heap: operator new(%u) failed, caller lr=0x%08x",
+                                    call.Arg(0), call.Machine().Reg(14));
+            }
         }
-        if (numerator == std::numeric_limits<std::int64_t>::min() && denominator == -1) {
-            call.ReturnQuad(0, 0x80000000u, 0, 0);
-            return;
-        }
-        const auto quotient = static_cast<std::uint64_t>(numerator / denominator);
-        const auto remainder = static_cast<std::uint64_t>(numerator % denominator);
-        call.ReturnQuad(static_cast<std::uint32_t>(quotient & 0xFFFFFFFFu),
-                        static_cast<std::uint32_t>(quotient >> 32),
-                        static_cast<std::uint32_t>(remainder & 0xFFFFFFFFu),
-                        static_cast<std::uint32_t>(remainder >> 32));
+        call.Return(address);
     });
-
-    registry.Add("__aeabi_uldivmod", [](HleCall& call) {
-        const auto numerator = static_cast<std::uint64_t>(call.Arg(0)) |
-                               (static_cast<std::uint64_t>(call.Arg(1)) << 32);
-        const auto denominator = static_cast<std::uint64_t>(call.Arg(2)) |
-                                 (static_cast<std::uint64_t>(call.Arg(3)) << 32);
-        if (denominator == 0) {
-            call.ReturnQuad(0, 0, 0, 0);
-            return;
-        }
-        const std::uint64_t quotient = numerator / denominator;
-        const std::uint64_t remainder = numerator % denominator;
-        call.ReturnQuad(static_cast<std::uint32_t>(quotient & 0xFFFFFFFFu),
-                        static_cast<std::uint32_t>(quotient >> 32),
-                        static_cast<std::uint32_t>(remainder & 0xFFFFFFFFu),
-                        static_cast<std::uint32_t>(remainder >> 32));
+    registry.Add("_Znaj", [this](HleCall& call) { call.Return(Allocate(call.Arg(0))); });
+    registry.Add("_ZdlPv", [this](HleCall& call) {
+        Release(call.Arg(0));
+        call.Return(0);
     });
-
-    RegisterExtraFunctions(registry);
+    registry.Add("_ZdaPv", [this](HleCall& call) {
+        Release(call.Arg(0));
+        call.Return(0);
+    });
+    // Not-throwing forms: a null result is the contract, not a fault.
+    registry.Add("_ZnwjRKSt9nothrow_t", [this](HleCall& call) { call.Return(Allocate(call.Arg(0))); });
+    registry.Add("_ZnajRKSt9nothrow_t", [this](HleCall& call) { call.Return(Allocate(call.Arg(0))); });
+    registry.Add("_ZdlPvRKSt9nothrow_t", [this](HleCall& call) {
+        Release(call.Arg(0));
+        call.Return(0);
+    });
+    registry.Add("_ZdaPvRKSt9nothrow_t", [this](HleCall& call) {
+        Release(call.Arg(0));
+        call.Return(0);
+    });
+    // Sized delete: clang emits these by default from C++14 on. The size is
+    // ignored, but the symbol has to resolve.
+    registry.Add("_ZdlPvj", [this](HleCall& call) {
+        Release(call.Arg(0));
+        call.Return(0);
+    });
+    registry.Add("_ZdaPvj", [this](HleCall& call) {
+        Release(call.Arg(0));
+        call.Return(0);
+    });
 }
 
 }  // namespace armbat

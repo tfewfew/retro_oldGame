@@ -42,6 +42,14 @@ void* LookupHostHandle(std::uint32_t guest) {
     return g_hosts[guest - 1];
 }
 
+void UnregisterHostHandle(std::uint32_t guest) {
+    const std::lock_guard lock(g_mutex);
+    if (guest && guest <= g_hosts.size() && g_hosts[guest - 1]) {
+        g_handles.erase(g_hosts[guest - 1]);
+        g_hosts[guest - 1] = nullptr;
+    }
+}
+
 std::uint32_t FindHostHandle(void* host) {
     if (host == nullptr) {
         return 0;

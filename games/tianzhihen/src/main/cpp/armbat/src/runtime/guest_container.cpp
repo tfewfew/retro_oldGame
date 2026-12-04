@@ -13,7 +13,6 @@
 
 #include "armbat/log.h"
 #include "armbat/kernel_helpers.h"
-#include "armbat/swd_aot.h"
 #include "static_images.h"
 #include <unistd.h>
 #include <array>
@@ -36,8 +35,6 @@
 #include "armbat/guest_stdio.h"
 #include "armbat/crash_handler.h"
 #include "armbat/hle.h"
-#include "android64_bridges.h"
-#include "armbat/jni_bridge.h"
 
 namespace armbat {
 namespace {
@@ -52,6 +49,8 @@ constexpr std::uint32_t kMainStackAddr = 0x00800000;
 constexpr std::uint32_t kMainStackSize = 0x00040000;
 constexpr std::uint32_t kHeapBase = 0x02000000;
 constexpr std::uint32_t kHeapSize = 0x04000000;      // 64 MiB
+constexpr std::uint32_t kSurfaceHeapBase = 0x10000000;
+constexpr std::uint32_t kSurfaceHeapSize = 0x08000000;  // 128 MiB, mapped on demand
 // A 32-bit guest is meant to have the whole 4 GiB to spend, and a modern game
 // spends it: the linker maps each library's whole reservation, jemalloc keeps
 // arenas of hundreds of megabytes, and every thread stack is two. A 256 MiB
@@ -69,15 +68,6 @@ constexpr std::uint64_t kUnlimitedTicks = 1ull << 60;
 // Initializers run with a budget: a library that spins in its constructor must
 // return control instead of freezing the caller.
 constexpr std::uint64_t kInitializerTicks = 4'000'000'000ull;
-
-// A library whose JNI_OnLoad has not run yet. The file name is what
-// System.loadLibrary asks for; the soname is what the image calls itself and
-// the two differ (the archive's libunity.so names itself libunity_proxy.so).
-struct PendingOnLoad {
-    std::string file;
-    std::string soname;
-    std::uint32_t entry = 0;
-};
 
 }  // namespace
 
@@ -118,6 +108,11 @@ struct GuestContainer::Impl {
         std::string heap_error;
         if (!heap->Init(&heap_error)) {
             *error = "heap: " + heap_error;
+            return false;
+        }
+        surface_pixels = std::make_unique<GuestHeap>(arena, kSurfaceHeapBase, kSurfaceHeapSize);
+        if (!surface_pixels->Init(&heap_error)) {
+            *error = "SDL surface storage: " + heap_error;
             return false;
         }
 
@@ -163,9 +158,9 @@ struct GuestContainer::Impl {
 
         loader = std::make_unique<StaticLoader>(arena);
         AddSystemLibraries(*loader);
+        loader->AddHostLibrary("libSDL2.so");
         dynamic = std::make_unique<DynamicLoader>(*machine, arena, *loader);
         dynamic->RegisterFunctions(*hle);
-        RegisterAndroid64Bridges(*hle);
 
         std::string hle_error;
         if (!hle->Prepare(&hle_error)) {
@@ -178,15 +173,6 @@ struct GuestContainer::Impl {
         std::string kernel_error;
         if (!kernel->Prepare(&kernel_error)) {
             *error = "kernel: " + kernel_error;
-            return false;
-        }
-        SetGuestHeap(heap.get());
-        SetGuestMemory(&kernel->Memory());
-        SetGuestKernel(kernel.get());
-        jni = std::make_unique<JniBridge>(*owner);
-        std::string jni_error;
-        if (!jni->Prepare(&jni_error)) {
-            *error = "jni: " + jni_error;
             return false;
         }
 
@@ -312,6 +298,7 @@ struct GuestContainer::Impl {
     GuestArena arena{GuestArena::kDefaultSize};
     std::unique_ptr<A32Machine> machine;
     std::unique_ptr<GuestHeap> heap;
+    std::unique_ptr<GuestHeap> surface_pixels;
     std::unique_ptr<HleRegistry> hle;
     std::unique_ptr<GuestStdio> stdio;
     std::unique_ptr<GuestPthread> threads;
@@ -320,8 +307,6 @@ struct GuestContainer::Impl {
     std::unique_ptr<DynamicLoader> dynamic;
     GuestContainer* owner = nullptr;
     std::unique_ptr<GuestKernel> kernel;
-    std::unique_ptr<JniBridge> jni;
-    std::vector<PendingOnLoad> on_load;
     // Where /data/data/<package> lands on the host. Created once, before the
     // guest can write anything. Set from the shell when the guest's tree lives
     // on the shared storage, otherwise derived from the cache directory.
@@ -355,7 +340,6 @@ GuestContainer::~GuestContainer() {
     // The sensor handles point into that same arena; stop the pump that feeds
     // them first.
     StopGuestSensors();
-	SetGuestKernel(nullptr);
 }
 
 bool GuestContainer::Start(std::string* error) {
@@ -378,10 +362,11 @@ void GuestContainer::SetGuestStorage(const std::string& data_root, const std::st
 A32Machine& GuestContainer::Machine() { return *impl_->machine; }
 GuestArena& GuestContainer::Arena() { return impl_->arena; }
 GuestHeap& GuestContainer::Heap() { return *impl_->heap; }
+GuestMemory& GuestContainer::Memory() { return impl_->kernel->Memory(); }
+GuestHeap& GuestContainer::SurfacePixels() { return *impl_->surface_pixels; }
 HleRegistry& GuestContainer::Imports() { return *impl_->hle; }
 DynamicLoader& GuestContainer::Modules() { return *impl_->dynamic; }
 StaticLoader& GuestContainer::Loader() { return *impl_->loader; }
-JniBridge& GuestContainer::Jni() { return *impl_->jni; }
 
 bool GuestContainer::RunOnGuestThread(std::uint32_t entry, const std::vector<std::uint32_t>& args,
                                       std::uint32_t* result, std::uint32_t* result_high) {
@@ -423,95 +408,18 @@ std::string GuestContainer::DescribeAddress(std::uint32_t address) const {
     return "outside the loaded images";
 }
 
-bool GuestContainer::CallOnLoad(const std::string& library, std::uint32_t* version) {
-    // System.loadLibrary takes the name without prefix and suffix; the mapped
-    // images are known by their file name. A native caller may hand over either
-    // form, and the soname is a third.
-    std::string file = library;
-    const std::size_t slash = file.find_last_of('/');
-    if (slash != std::string::npos) {
-        file = file.substr(slash + 1);
-    }
-    if (file.compare(0, 3, "lib") != 0) {
-        file = "lib" + file;
-    }
-    if (file.size() < 3 || file.compare(file.size() - 3, 3, ".so") != 0) {
-        file += ".so";
-    }
-    // The entry is taken out of the list before it runs. It is guest code, and
-    // an archive loads libraries from it: a protector's JNI_OnLoad calls
-    // System.loadLibrary for the next stage, and a stub the archive unpacked
-    // goes through System.load. Either appends to this very list, which
-    // reallocates it; an iterator taken before the guest ran would then move
-    // elements out of freed memory. Removing it first also means a nested load
-    // of the same library cannot run the entry twice.
-    PendingOnLoad pending;
-    bool found = false;
-    for (auto entry = impl_->on_load.begin(); entry != impl_->on_load.end(); ++entry) {
-        if (entry->file != file && entry->soname != file && entry->soname != library) {
-            continue;
-        }
-        pending = *entry;
-        impl_->on_load.erase(entry);
-        found = true;
-        break;
-    }
-    if (!found) {
-        return false;
-    }
-    // The entry runs on the thread that is loading the library, the way an
-    // imported native does: JNI_OnLoad is guest code reached from Java, and a
-    // platform thread has no ARM stack or TLS of its own. The boot machine
-    // cannot stand in for it -- that thread may still be parked in the boot
-    // program, and its registers and TLS belong to it alone.
-    const std::uint32_t vm = impl_->jni->GuestVm();
-    std::uint32_t value = 0;
-    if (A32Machine* current = CurrentGuestMachine(); current != nullptr) {
-        // A load issued by guest code that this call already runs: it nests
-        // on that thread's machine, where the Java frame above it lives.
-        if (current->Executing()) {
-            current->CallNested(pending.entry, {vm, 0});
-        } else {
-            current->CallFunction(pending.entry, {vm, 0});
-        }
-        value = current->Reg(0);
-    } else {
-        std::uint32_t high = 0;
-        if (!RunOnGuestThread(pending.entry, {vm, 0}, &value, &high)) {
-            impl_->on_load.push_back(pending);
-            return false;
-        }
-    }
-    // A refusing entry leaves the library unloaded on the platform, and the
-    // next load tries it again: a caller that has set up the state the entry
-    // reads by then gets a different answer. A successful one never runs a
-    // second time.
-    if (value == 0) {
-        impl_->on_load.push_back(pending);
-    }
-    if (version != nullptr) {
-        *version = value;
-    }
-    return true;
-}
-
 std::string GuestContainer::LoadStatic(std::string* error) {
     std::string report = "Static ARM64 payload\n";
     impl_->machine->SetTickBudget(kInitializerTicks);
     for (const StaticImage& image : SwdStaticImages()) {
-        const auto base = impl_->dynamic->OpenStatic(image, *impl_->hle, error);
+        const auto base = impl_->dynamic->OpenStatic(image, error);
         if (!base) {
             report += std::string(image.soname) + ": " + *error + "\n";
             return report;
         }
-        const auto entry = image.Symbol("JNI_OnLoad");
-        if (entry) {
-            impl_->on_load.push_back(PendingOnLoad{image.soname, image.soname, entry});
-        }
         char line[192];
-        std::snprintf(line, sizeof(line), "  %-28s %08x, %u constructors%s\n",
-                      image.soname, base, image.init_array_size / 4,
-                      entry ? ", JNI_OnLoad" : "");
+        std::snprintf(line, sizeof(line), "  %-28s %08x, %u constructors\n",
+                      image.soname, base, image.init_array_size / 4);
         report += line;
     }
     impl_->machine->SetTickBudget(kUnlimitedTicks);

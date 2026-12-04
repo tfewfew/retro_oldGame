@@ -5,6 +5,7 @@
 #include <sys/syscall.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cerrno>
 #include <chrono>
@@ -19,6 +20,7 @@
 #include <unistd.h>
 #include <ctime>
 #include <mutex>
+#include <optional>
 #include <thread>
 #include <unordered_map>
 #include <vector>
@@ -29,7 +31,6 @@
 #include "armbat/guest_modules.h"
 #include "armbat/guest_signal.h"
 #include "armbat/hle.h"
-#include "armbat/jni_bridge.h"
 
 namespace armbat {
 namespace {
@@ -41,6 +42,7 @@ constexpr std::uint32_t kTlsBlockSize = 256;
 constexpr std::uint32_t kTlsSlotSelf = 0;
 constexpr std::uint32_t kTlsSlotThreadId = 1;
 constexpr std::uint32_t kMaxKeys = 128;
+constexpr int kDestructorIterations = 4;
 
 constexpr int kSuccess = 0;
 constexpr int kEsrch = 3;
@@ -141,7 +143,7 @@ struct GuestPthread::State {
 
     std::mutex mutex;
     std::unordered_map<const A32Machine*, std::shared_ptr<Thread>> by_machine;
-    std::vector<bool> key_used;
+    std::vector<std::optional<std::uint32_t>> key_destructors;
     std::uint32_t next_thread_id = 1;
     std::uint32_t main_tls = 0;
     A32Machine* main_machine = nullptr;
@@ -151,7 +153,6 @@ struct GuestPthread::State {
     // Who owns each stack slot. A slot is only handed out again when its owner
     // is gone, so a stale release can never wipe the stack of a live thread.
     std::vector<std::weak_ptr<Thread>> stack_owner;
-    std::size_t next_processor_id = 1;
 
     void Register();
     bool CreateMainThread(std::string* error);
@@ -162,6 +163,7 @@ struct GuestPthread::State {
     // range or the arena is exhausted.
     std::shared_ptr<Thread> CreateThread(std::string* error);
     void Run(std::shared_ptr<Thread> thread, std::uint32_t entry, std::uint32_t argument);
+    void RunKeyDestructors(Thread& thread);
     void Finish(Thread& thread, std::uint32_t result);
     // Returns a thread's stack slot to the pool. Only the owner may do it: a
     // join of a stale handle must not recycle somebody else's stack.
@@ -510,10 +512,20 @@ std::shared_ptr<GuestPthread::State::Thread> GuestPthread::State::CreateThread(
         stack_base = config.stack_base + stack_index * config.stack_size;
     }
 
+    const auto release_slot = [this, stack_index] {
+        const std::lock_guard lock(mutex);
+        stack_used[stack_index] = false;
+    };
+    if (stack_index + 1 >= A32Machine::Config::kProcessorLimit) {
+        release_slot();
+        *error = "no exclusive monitor slot left for another guest thread";
+        return nullptr;
+    }
     ARMBAT_LOG_INFO("Armbat",
                         "thread stack index=%u base=0x%08x size=0x%08x", stack_index, stack_base,
                         config.stack_size);
     if (!arena.Map(stack_base, config.stack_size)) {
+        release_slot();
         if (error) *error = "cannot map a guest thread stack";
         return nullptr;
     }
@@ -521,6 +533,7 @@ std::shared_ptr<GuestPthread::State::Thread> GuestPthread::State::CreateThread(
 
     const std::uint32_t tls = registry.AllocateData(kTlsBlockSize);
     if (tls == 0) {
+        release_slot();
         if (error) *error = "cannot map the guest thread block";
         return nullptr;
     }
@@ -530,12 +543,8 @@ std::shared_ptr<GuestPthread::State::Thread> GuestPthread::State::CreateThread(
     slots[kTlsSlotThreadId] = tls;
     std::memcpy(arena.Ptr(tls), slots, sizeof(slots));
 
-    if (next_processor_id >= A32Machine::Config::kProcessorLimit) {
-        *error = "no exclusive monitor slot left for another guest thread";
-        return nullptr;
-    }
     A32Machine::Config settings = config.main_machine->Settings();
-    settings.processor_id = next_processor_id++;
+    settings.processor_id = stack_index + 1;
     auto machine = std::make_unique<A32Machine>(arena, settings);
     machine->CopySvcHandlersFrom(*config.main_machine);
     machine->CopySafePointHandlerFrom(*config.main_machine);
@@ -564,6 +573,9 @@ void GuestPthread::State::Run(std::shared_ptr<Thread> thread, std::uint32_t entr
     ARMBAT_LOG_INFO("Armbat", "run start entry=0x%08x arg=0x%08x tid=%d",
                         entry, argument, ::gettid());
     const std::uint32_t result = thread->machine->CallFunction(entry, {argument});
+    if (thread->machine->LastError().empty()) {
+        RunKeyDestructors(*thread);
+    }
     ARMBAT_LOG_INFO("Armbat", "run finished entry=0x%08x result=0x%08x tid=%d",
                         entry, result, ::gettid());
     UnregisterLiveGuestThread(*thread->machine);
@@ -586,7 +598,37 @@ void GuestPthread::State::Run(std::shared_ptr<Thread> thread, std::uint32_t entr
     ReleaseStack(*thread);
     // Whatever this thread handed the guest through the bridge dies with it, as
     // the platform's own local references do at thread exit.
-    DetachHostThread();
+}
+
+void GuestPthread::State::RunKeyDestructors(Thread& thread) {
+    for (int pass = 0; pass < kDestructorIterations; ++pass) {
+        bool invoked = false;
+        for (std::uint32_t key = 0; key < kMaxKeys; ++key) {
+            std::uint32_t callback, value;
+            {
+                const std::lock_guard lock(mutex);
+                if (key >= key_destructors.size()) {
+                    break;
+                }
+                callback = key_destructors[key].value_or(0);
+                const auto found = thread.key_values.find(key);
+                if (!callback || found == thread.key_values.end() || !found->second) {
+                    continue;
+                }
+                value = found->second;
+                thread.key_values.erase(found);
+            }
+            // The callback may set a new value for this key or delete a key.
+            thread.machine->CallFunction(callback, {value});
+            if (!thread.machine->LastError().empty()) {
+                return;
+            }
+            invoked = true;
+        }
+        if (!invoked) {
+            return;
+        }
+    }
 }
 
 void GuestPthread::State::Finish(Thread& thread, std::uint32_t result) {
@@ -938,38 +980,36 @@ void GuestPthread::State::Register() {
     // --- thread-specific data ----------------------------------------------
     registry.Add("pthread_key_create", [&self](HleCall& call) {
         const std::lock_guard lock(self.mutex);
-        int index = -1;
-        for (int candidate = 0; candidate < static_cast<int>(self.key_used.size()); ++candidate) {
-            if (!self.key_used[candidate]) {
-                index = candidate;
-                break;
-            }
+        const auto free = std::find(self.key_destructors.begin(), self.key_destructors.end(), std::nullopt);
+        const auto key = static_cast<std::uint32_t>(free - self.key_destructors.begin());
+        if (key == kMaxKeys) {
+            call.Return(kEagain);
+            return;
         }
-        if (index < 0) {
-            if (static_cast<int>(self.key_used.size()) >= static_cast<int>(kMaxKeys)) {
-                call.Return(kEagain);
-                return;
-            }
-            self.key_used.push_back(true);
-            index = static_cast<int>(self.key_used.size()) - 1;
+        if (!call.CopyOut(call.Arg(0), &key, sizeof(key))) {
+            call.Return(kEinval);
+            return;
+        }
+        if (free == self.key_destructors.end()) {
+            self.key_destructors.emplace_back(call.Arg(1));
         } else {
-            self.key_used[index] = true;
+            *free = call.Arg(1);
         }
-        const std::uint32_t value = static_cast<std::uint32_t>(index);
-        call.CopyOut(call.Arg(0), &value, sizeof(value));
         call.Return(kSuccess);
     });
 
     registry.Add("pthread_key_delete", [&self](HleCall& call) {
         const std::lock_guard lock(self.mutex);
         const std::uint32_t key = call.Arg(0);
-        if (key >= self.key_used.size()) {
+        if (key >= self.key_destructors.size() || !self.key_destructors[key]) {
+            call.Return(kEinval);
             return;
         }
-        self.key_used[key] = false;
+        self.key_destructors[key].reset();
         for (auto& [machine, thread] : self.by_machine) {
             thread->key_values.erase(static_cast<int>(key));
         }
+        call.Return(kSuccess);
     });
 
     registry.Add("pthread_setspecific", [&self](HleCall& call) {
@@ -981,7 +1021,7 @@ void GuestPthread::State::Register() {
         }
         {
             const std::lock_guard lock(self.mutex);
-            if (key >= self.key_used.size() || !self.key_used[key]) {
+            if (key >= self.key_destructors.size() || !self.key_destructors[key]) {
                 call.Return(kEinval);
                 return;
             }
@@ -1164,19 +1204,42 @@ std::vector<std::string> GuestThreadLocations() {
 
 
 armbat::A32Machine* armbat::GuestPthread::AttachCurrent() {
-    static thread_local A32Machine* attached = nullptr;
-    if (!attached) {
+    // Platform threads can be recreated during one game session. Their guest
+    // stack, TLS and diagnostics have the same lifetime as the host thread.
+    struct Attachment {
+        State* owner = nullptr;
+        std::shared_ptr<State::Thread> thread;
+
+        ~Attachment() {
+            if (!thread) {
+                return;
+            }
+            owner->RunKeyDestructors(*thread);
+            UnregisterLiveGuestThread(*thread->machine);
+            SetCrashMachine(nullptr);
+            owner->Finish(*thread, 0);
+            owner->registry.ReleaseData(thread->tls);
+            owner->ReleaseStack(*thread);
+        }
+    };
+    static thread_local Attachment attached;
+    if (!attached.thread) {
         std::string error;
-        const auto context = state_->CreateThread(&error);
+        auto context = state_->CreateThread(&error);
         if (!context) {
             ARMBAT_LOG_ERROR("SwdAot", "native thread attach failed: %s", error.c_str());
             return nullptr;
         }
-        attached = context->machine.get();
-        attached->SetTlsBase(context->tls);
-        attached->SetSp(context->stack_top);
-        SetCrashMachine(attached);
-        RegisterLiveGuestThread(*attached);
+        context->machine->SetTlsBase(context->tls);
+        context->machine->SetSp(context->stack_top);
+        {
+            const std::lock_guard lock(state_->mutex);
+            context->detached = true;
+        }
+        SetCrashMachine(context->machine.get());
+        RegisterLiveGuestThread(*context->machine);
+        attached.owner = state_.get();
+        attached.thread = std::move(context);
     }
-    return attached;
+    return attached.thread->machine.get();
 }

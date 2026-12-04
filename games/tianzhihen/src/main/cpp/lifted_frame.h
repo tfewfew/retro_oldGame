@@ -67,7 +67,6 @@ private:
 
 inline std::shared_mutex lifted_thunk_mutex;
 inline std::unordered_map<std::uint32_t, std::uint32_t> lifted_thunks;
-inline std::uint32_t lifted_setjmp, lifted_longjmp;
 
 inline void RegisterLiftedThunk(std::uint32_t address, std::uint32_t svc) {
     const std::unique_lock lock(lifted_thunk_mutex);

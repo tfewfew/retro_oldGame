@@ -15,7 +15,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Scanner;
 
@@ -29,32 +28,15 @@ public class jnihelp {
     static String Inter_BASE_PATH = "";
     static String GAMESAVE_PATH = "";
     static int InstalledAPKX = 0;
-    public static long APKXfilelen = 0;
-    public static long APKXfileoff = 0;
-    public static String APKXreadpath = "";
     public static int dataPlace = 0;
     public static String dataLocation = null;
     public static int savePlace = 0;
-    public static volatile int lastGameMode = 0;
-    static volatile int playerScreenPosition = -1;
-    private static HashMap<Integer, AssetFileDescriptor> filepool = new HashMap<>();
     private static boolean runninginit = false;
     private static int OptionChecks = -1;
 
-    public class filectrl {
-        public AssetFileDescriptor file;
-
-        public filectrl() {
-        }
-    }
 
     public static void init(Context c) {
         context = c;
-    }
-
-    // BannerClass::update returns early for 0. Returning 2 activates the offline OBB banners.
-    public static int ADCheck() {
-        return 0;
     }
 
     public static void APKX_Open() throws IOException {
@@ -81,61 +63,9 @@ public class jnihelp {
         return archive.openStream(filename);
     }
 
-    public static int APKX_OPEN(String filename) {
-        AssetFileDescriptor fd = getAPKXfd(filename);
-        int i = 0;
-        while (i < 3000 && filepool.containsKey(Integer.valueOf(i))) {
-            i++;
-        }
-        filepool.put(Integer.valueOf(i), fd);
-        return i;
-    }
-
-    public static void APKX_CLOSE(int id) {
-        filepool.remove(Integer.valueOf(id));
-    }
-
-    public static AssetFileDescriptor getAPKXfd(String filename) {
+    static AssetFileDescriptor openStoredEntry(String name) {
         ObbArchive archive = expansionFile;
-        AssetFileDescriptor afd = archive == null ? null : archive.getAssetFileDescriptor(filename);
-        if (afd == null) {
-            Log.e("getAPKXfd", filename);
-        }
-        return afd;
-    }
-
-    public static int APKX_SetFile(String dir, String filename) {
-        if (dir.equals("")) {
-            APKXreadpath = filename.trim();
-            Log.v("APKX_SetFile", filename);
-            return 1;
-        }
-        APKXreadpath = String.valueOf(dir) + "/" + filename.trim();
-        Log.v("APKX_SetFile", String.valueOf(dir) + "/" + filename);
-        return 1;
-    }
-
-    public static String GetAPKXreadpath() {
-        return APKXreadpath;
-    }
-
-    public static long GetAPKXFileLen() {
-        return APKXfilelen;
-    }
-
-    public static long GetAPKXFileOffset() {
-        return APKXfileoff;
-    }
-
-    public static String GetAPKXpath() {
-        return APKX;
-    }
-
-    // Compatibility callbacks called by the compiled engine's menu.
-    public static void CallChartboostMoreApp() {
-    }
-
-    public static void CallWebBrowser() {
+        return archive == null ? null : archive.getAssetFileDescriptor(name);
     }
 
     public static void showAleartDialog(int title, int msg) {
@@ -340,27 +270,6 @@ public class jnihelp {
 
     public static String getDownloadDir() {
         return Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath().toString();
-    }
-
-    public static void SetGameMode(int stat) {
-        if (stat != -1) {
-            playerScreenPosition = stat == TianInput.FIELD_MODE ? GameRuntime.playerScreenPosition() : -1;
-            lastGameMode = stat;
-        }
-    }
-
-    public static boolean isExists(String path) {
-        File file = new File(path);
-        boolean ret = file.exists();
-        return ret;
-    }
-
-    public static long GetFileLastWriteTime(String path) {
-        File file = new File(path);
-        if (file.exists()) {
-            return file.lastModified();
-        }
-        return 0L;
     }
 
     public static String nativeGetGAMESAVEPath() {

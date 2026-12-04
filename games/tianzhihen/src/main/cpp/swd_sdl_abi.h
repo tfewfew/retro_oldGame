@@ -1,0 +1,92 @@
+#pragma once
+
+#include <SDL.h>
+
+#include <algorithm>
+#include <bit>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <type_traits>
+
+#include "swd_allocator.h"
+#include "swd_aot.h"
+
+namespace swd::sdl {
+
+template<class T>
+bool Read(Address address, T& value) {
+    const auto* bytes = Mapped(address, sizeof(value));
+    if (!bytes) {
+        return false;
+    }
+    std::memcpy(&value, bytes, sizeof(value));
+    return true;
+}
+
+template<class T>
+bool Write(Address address, const T& value) {
+    auto* bytes = Mapped(address, sizeof(value), true);
+    if (!bytes) {
+        return false;
+    }
+    std::memcpy(bytes, &value, sizeof(value));
+    return true;
+}
+
+template<class T>
+T* Memory(Address address, std::size_t count = 1) {
+    if (count > UINT32_MAX / sizeof(T)) {
+        return nullptr;
+    }
+    return reinterpret_cast<T*>(Mapped(address, count * sizeof(T), !std::is_const_v<T>));
+}
+
+inline int Int(Address word) {
+    return std::bit_cast<int>(word);
+}
+
+class Allocation {
+public:
+    ~Allocation() { Reset(); }
+    explicit Allocation(GameAllocator* heap = nullptr) : heap_(heap) {}
+    Allocation(const Allocation&) = delete;
+    Allocation& operator=(const Allocation&) = delete;
+
+    bool Resize(std::size_t size) {
+        if (size > UINT32_MAX) {
+            return false;
+        }
+        if (size <= capacity_) {
+            return true;
+        }
+        auto& heap = heap_ ? *heap_ : GameHeap();
+        const auto next = address_ ? heap.Reallocate(address_, size) : heap.Allocate(size);
+        if (!next) {
+            return false;
+        }
+        address_ = next;
+        capacity_ = size;
+        return true;
+    }
+    Address Get() const { return address_; }
+    Address Take() {
+        const auto address = address_;
+        address_ = 0;
+        capacity_ = 0;
+        return address;
+    }
+    void Reset() {
+        if (address_) {
+            auto& heap = heap_ ? *heap_ : GameHeap();
+            heap.Release(Take());
+        }
+    }
+private:
+    GameAllocator* heap_;
+    Address address_ = 0;
+    std::size_t capacity_ = 0;
+};
+
+Address AdoptSurface(SDL_Surface* surface, Address pixels = 0);
+}  // namespace swd::sdl

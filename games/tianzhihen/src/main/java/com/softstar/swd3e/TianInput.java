@@ -9,7 +9,6 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 
 final class TianInput {
-    static final int FIELD_MODE = 7;
     private static final int ROOT_MODE = 0;
     private static final int WIDTH = 640;
     private static final int HEIGHT = 480;
@@ -55,7 +54,7 @@ final class TianInput {
         }
         if (key == confirm.code || key == cancel.code) {
             if (down && event.getRepeatCount() == 0) {
-                if (jnihelp.lastGameMode == ROOT_MODE) {
+                if (GameRuntime.gameMode() == ROOT_MODE) {
                     // RootDialog's first button is centered at (320, 298) in game pixels.
                     if (key == confirm.code) {
                         if (!touching) {
@@ -121,7 +120,7 @@ final class TianInput {
             endWalk();
             return;
         }
-        int xy = jnihelp.playerScreenPosition;
+        int xy = GameRuntime.playerScreenPosition();
         int dx = component(directions, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_LEFT);
         int dy = component(directions, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_UP);
         if (xy < 0 || touching || (dx == 0 && dy == 0)) {

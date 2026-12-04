@@ -8,6 +8,6 @@ class SDLMain implements Runnable {
 
     @Override // java.lang.Runnable
     public void run() {
-        SDLActivity.nativeInit(SDLActivity.mSingleton.getArguments());
+        SDLActivity.nativeInit();
     }
 }

@@ -8,8 +8,11 @@
 namespace armbat {
 
 class HleCall;
+class GuestArena;
 
 namespace detail {
+
+void AppendUtf8(std::string& out, std::uint32_t code);
 
 // Pulls arguments for a printf-style format. Two sources exist: an SVC call
 // (arguments in r0-r3 and then the stack) and a guest va_list (a pointer to the
@@ -34,7 +37,9 @@ ArgumentReader MakeCallReader(HleCall& call, std::size_t first_argument);
 // argument block: r0-r3 were spilled there by the prologue and the caller's
 // stack arguments follow, so reading words in order and aligning 64-bit values
 // is the whole algorithm.
-ArgumentReader MakeVaListReader(HleCall& call, std::uint32_t va_list);
+ArgumentReader MakeVaListReader(const GuestArena& arena, std::uint32_t va_list);
+bool ReadArenaString(const GuestArena& arena, std::uint32_t address, std::size_t max_length,
+                     bool require_terminator, std::string& out);
 
 }  // namespace detail
 }  // namespace armbat

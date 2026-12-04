@@ -43,14 +43,15 @@ public class SDLActivity extends Activity {
     protected static final int COMMAND_USER = 32768;
     private static final String GameID = "SWD3E";
     private static final String TAG = "SDL";
+    private static final long EXIT_GRACE_MS = 2000;
     public static Activity activity;
     public static AudioManager audioManager;
     protected static AudioTrack mAudioTrack;
     public static boolean mBrokenLibraries;
-    public static boolean mExitCalledFromJava;
     public static boolean mHasFocus;
     public static boolean mIsPaused;
     public static boolean mIsSurfaceReady;
+    public static volatile boolean mSeparateMouseAndTouch;
     protected static SDLJoystickHandler mJoystickHandler;
     protected static ViewGroup mLayout;
     protected static Thread mSDLThread;
@@ -61,26 +62,16 @@ public class SDLActivity extends Activity {
     public static int volume;
     public int ringerMode;
     Handler commandHandler = new SDLCommandHandler();
+    private boolean exitRequested;
+    private final Runnable finishAfterExit = this::finish;
     protected final int[] messageboxSelection = new int[1];
     protected int dialogs = 0;
 
-    public static native void BackPressed();
-
     public static native void SetSoundVolume(int i);
-
-    public static native int SoundVolumeCtrlDown();
-
-    public static native int SoundVolumeCtrlUp();
-
-    public static native void definit(Context context);
 
     public static native int nativeAddJoystick(int i, String str, int i2, int i3, int i4, int i5, int i6);
 
-    public static native void nativeFlipBuffers();
-
-    public static native String nativeGetHint(String str);
-
-    public static native int nativeInit(Object obj);
+    public static native int nativeInit();
 
     public static native void nativeLowMemory();
 
@@ -92,8 +83,6 @@ public class SDLActivity extends Activity {
 
     public static native void nativeResume();
 
-    public static native void onNativeAccel(float f, float f2, float f3);
-
     public static native void onNativeHat(int i, int i2, int i3, int i4);
 
     public static native void onNativeJoy(int i, int i2, float f);
@@ -103,6 +92,8 @@ public class SDLActivity extends Activity {
     public static native void onNativeKeyUp(int i);
 
     public static native void onNativeKeyboardFocusLost();
+
+    public static native void onNativeMouse(int buttons, int action, float x, float y);
 
     public static native int onNativePadDown(int i, int i2);
 
@@ -117,12 +108,9 @@ public class SDLActivity extends Activity {
     public static native void onNativeTouch(int i, int i2, int i3, float f, float f2, float f3);
 
     public void loadLibraries() {
-        GameRuntime.load(this);
+        GameRuntime.load();
     }
 
-    protected String[] getArguments() {
-        return new String[0];
-    }
 
     public static void initialize() {
         mSingleton = null;
@@ -132,7 +120,6 @@ public class SDLActivity extends Activity {
         mJoystickHandler = null;
         mSDLThread = null;
         mAudioTrack = null;
-        mExitCalledFromJava = false;
         mBrokenLibraries = false;
         mIsPaused = false;
         mIsSurfaceReady = false;
@@ -142,7 +129,6 @@ public class SDLActivity extends Activity {
     @Override // android.app.Activity
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        ActivityStackControlUtil.add(this);
         initialize();
         mSingleton = this;
         activity = this;
@@ -263,23 +249,8 @@ public class SDLActivity extends Activity {
             } else if (typ == 1) {
                 alertDialog.setMessage(getContext().getResources().getString(R.string.text_Quit2));
             }
-            if (typ == 1) {
-                alertDialog.setButton(-1, getContext().getResources().getString(android.R.string.yes), new DialogInterface.OnClickListener() { // from class: com.softstar.swd3e.SDLActivity.3
-                    @Override // android.content.DialogInterface.OnClickListener
-                    public void onClick(DialogInterface dialog, int id) {
-                        dialog.dismiss();
-                        ActivityStackControlUtil.finishProgram();
-                    }
-                });
-            } else if (typ == 0) {
-                alertDialog.setButton(-1, getContext().getResources().getString(android.R.string.yes), new DialogInterface.OnClickListener() { // from class: com.softstar.swd3e.SDLActivity.4
-                    @Override // android.content.DialogInterface.OnClickListener
-                    public void onClick(DialogInterface dialog, int id) {
-                        dialog.dismiss();
-                        ActivityStackControlUtil.finishProgram();
-                    }
-                });
-            }
+            alertDialog.setButton(DialogInterface.BUTTON_POSITIVE, getContext().getString(android.R.string.yes),
+                    (dialog, which) -> mSingleton.requestGameExit());
             alertDialog.setButton(-2, getContext().getResources().getString(android.R.string.no), new DialogInterface.OnClickListener() { // from class: com.softstar.swd3e.SDLActivity.5
                 @Override // android.content.DialogInterface.OnClickListener
                 public void onClick(DialogInterface dialog, int id) {
@@ -306,31 +277,48 @@ public class SDLActivity extends Activity {
     public void onBackPressed() {
         Log.v(TAG, "onBackPressed()");
         if (!mBrokenLibraries) {
-            if (jnihelp.lastGameMode == 0 || jnihelp.lastGameMode == 1) {
-                openExitDialog(0);
-            } else if ((jnihelp.lastGameMode >= 5 && jnihelp.lastGameMode <= 7) || jnihelp.lastGameMode >= 9) {
-                openExitDialog(1);
-            } else {
-                BackPressed();
-            }
+            handleGameBack();
         }
+    }
+
+    static void handleGameBack() {
+        int mode = GameRuntime.gameMode();
+        if (mode == 0 || mode == 1) {
+            openExitDialog(0);
+        } else if ((mode >= 5 && mode <= 7) || mode >= 9) {
+            openExitDialog(1);
+        } else {
+            GameRuntime.requestBack();
+        }
+    }
+
+    private void requestGameExit() {
+        if (exitRequested) {
+            return;
+        }
+        if (mSDLThread == null) {
+            finish();
+            return;
+        }
+        exitRequested = true;
+        // Let SDL process the quit event while the game surface is still attached.
+        nativeQuit();
+        commandHandler.postDelayed(finishAfterExit, EXIT_GRACE_MS);
     }
 
     @Override // android.app.Activity
     protected void onDestroy() {
         Log.v(TAG, "onDestroy()");
-        ActivityStackControlUtil.remove(this);
-        if (!mBrokenLibraries) {
-            mExitCalledFromJava = true;
-            nativeQuit();
-            if (mSDLThread != null) {
-                try {
-                    mSDLThread.join();
-                } catch (InterruptedException error) {
-                    Thread.currentThread().interrupt();
-                    Log.w(TAG, "Interrupted while stopping the game thread", error);
-                }
-                mSDLThread = null;
+        commandHandler.removeCallbacks(finishAfterExit);
+        if (!mBrokenLibraries && mSDLThread != null) {
+            if (!exitRequested) {
+                nativeQuit();
+            }
+            try {
+                mSDLThread.join();
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                Log.w(TAG, "Interrupted while stopping the game thread", error);
             }
         }
         jnihelp.APKX_Close();
@@ -365,8 +353,15 @@ public class SDLActivity extends Activity {
     }
 
     public static void handleNativeExit() {
-        mSDLThread = null;
-        mSingleton.finish();
+        SDLActivity current = mSingleton;
+        if (current != null) {
+            current.runOnUiThread(() -> {
+                if (mSingleton == current) {
+                    mSDLThread = null;
+                    current.finish();
+                }
+            });
+        }
     }
 
     protected boolean onUnhandledMessage(int command, Object param) {
@@ -425,10 +420,6 @@ public class SDLActivity extends Activity {
         msg.arg1 = command;
         msg.obj = data;
         return this.commandHandler.sendMessage(msg);
-    }
-
-    public static void flipBuffers() {
-        nativeFlipBuffers();
     }
 
     public static boolean setActivityTitle(String title) {

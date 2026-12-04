@@ -1,82 +1,74 @@
-#include <jni.h>
+#include "swd_android.h"
+#include "swd_native_sdl.h"
 
+#include <atomic>
 #include <exception>
 #include <mutex>
-#include <string>
 
-#include "armbat/guest_container.h"
-#include "armbat/jni_bridge.h"
 #include "armbat/log.h"
-#include "armbat/swd_aot.h"
+#include "swd_aot.h"
 
+namespace swd {
 namespace {
-constexpr std::size_t kNativeMethods = 28;
 std::mutex initialization;
+std::atomic<bool> game_started{false};
 
-std::string FromJava(JNIEnv* env, jstring input) {
-    const char* chars = env->GetStringUTFChars(input, nullptr);
-    if (!chars) {
-        return {};
-    }
-    const std::string result(chars);
-    env->ReleaseStringUTFChars(input, chars);
-    return result;
-}
-
-std::string Start(JNIEnv* env, jobject loader, const std::string& files, const std::string& obb, const std::string& shared) {
-    // Native state belongs to the dedicated Tianzhihen process.
-    // SDL shuts down before the activity ends that process.
-    static auto* guest = new armbat::GuestContainer();
-    guest->SetGuestStorage(files, obb, "com.softstar.swd3e", shared);
-    std::string error;
-    if (!guest->Start(&error)) {
-        return error;
-    }
-    const std::string report = guest->LoadStatic(&error);
-    ARMBAT_LOG_TEXT(armbat::LogLevel::Info, "SwdAot", report);
-    if (!error.empty()) {
-        return error;
-    }
-    if (!armbat::AotAuditImports(guest->Arena())) {
-        return "Game native library verification failed";
-    }
-    const auto registrations = guest->Jni().RegisterExports(env, loader);
-    ARMBAT_LOG_TEXT(armbat::LogLevel::Info, "SwdAot", registrations);
-    guest->Jni().DropGuestException("registering SWD3E native methods");
-    if (registrations.find("natives: " + std::to_string(kNativeMethods) +
-                           " registered, 0 skipped") == std::string::npos) {
-        return "Game native methods could not be registered";
-    }
-    std::uint32_t version = 0;
-    if (!guest->CallOnLoad("SDL2", &version) || version != JNI_VERSION_1_4) {
-        return "JNI_OnLoad failed: SDL2";
-    }
-    ARMBAT_LOG_INFO("SwdAot", "JNI_OnLoad SDL2: %08x", version);
-    return {};
-}
 }  // namespace
 
+std::string JavaString(JNIEnv* env, jstring text) {
+    if (!text) {
+        return {};
+    }
+    const char* data = env->GetStringUTFChars(text, nullptr);
+    if (!data) {
+        return {};
+    }
+    const std::string utf(data);
+    env->ReleaseStringUTFChars(text, data);
+    return utf;
+}
+}  // namespace swd
+
+using namespace swd;
+
+extern "C" JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
+    void* env = nullptr;
+    return vm->GetEnv(&env, JNI_VERSION_1_6) == JNI_OK ? JNI_VERSION_1_6 : JNI_ERR;
+}
+
 extern "C" JNIEXPORT jstring JNICALL Java_com_softstar_swd3e_GameRuntime_initialize(
-    JNIEnv* env, jclass, jobject loader, jstring files, jstring obb,
-    jstring shared) {
+        JNIEnv* env, jclass, jclass callbacks) {
     const std::lock_guard held(initialization);
     static bool started;
     static std::string error;
     if (!started) {
         started = true;
         try {
-            error = Start(env, loader, FromJava(env, files), FromJava(env, obb), FromJava(env, shared));
+            if (!InitializeAndroid(env, callbacks) || !InitializeNativeSdl(env)) {
+                error = "Android game services could not be initialized";
+            }
         } catch (const std::exception& failure) {
             error = failure.what();
         }
     }
-    if (env->ExceptionCheck() || error.empty()) {
-        return nullptr;
-    }
-    return env->NewStringUTF(error.c_str());
+    return env->ExceptionCheck() || error.empty() ? nullptr : env->NewStringUTF(error.c_str());
 }
 
-extern "C" JNIEXPORT jint JNICALL Java_com_softstar_swd3e_GameRuntime_playerScreenPosition(
-    JNIEnv*, jclass) {
-    return armbat::AotPlayerScreenPosition();
+extern "C" JNIEXPORT jint JNICALL Java_com_softstar_swd3e_SDLActivity_nativeInit(
+        JNIEnv*, jclass) {
+    if (game_started.exchange(true)) {
+        ARMBAT_LOG_ERROR("SwdAot", "The game has already run in this process");
+        return -1;
+    }
+    try {
+        return RunGame();
+    } catch (const std::exception& failure) {
+        ARMBAT_LOG_ERROR("SwdAot", "%s", failure.what());
+        return -1;
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_softstar_swd3e_SDLActivity_SetSoundVolume(
+        JNIEnv*, jclass, jint volume) {
+    QueueVolume(volume);
 }

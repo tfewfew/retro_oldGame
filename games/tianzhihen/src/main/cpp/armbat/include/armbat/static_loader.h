@@ -26,10 +26,6 @@ struct LoadedLibrary {
     std::uint32_t entry = 0;
     std::uint32_t init_array = 0;
     std::uint32_t init_array_size = 0;
-    // .ARM.exidx (PT_ARM_EXIDX): the unwinder table C++ exceptions need,
-    // as a guest address plus a count of 8-byte entries.
-    std::uint32_t exidx = 0;
-    std::uint32_t exidx_count = 0;
 };
 
 // Looks up static exports and runs the image's translated constructors.

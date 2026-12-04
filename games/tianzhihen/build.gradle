@@ -45,6 +45,7 @@ dependencies {
 
 def buildGame = tasks.register('buildSwd3eAot') {
     inputs.files(fileTree('src/main/cpp'))
+    inputs.file('src/main/jniLibs/arm64-v8a/libSDL2_tianzhihen.so')
     inputs.file('tools/build.py')
     tools.each { name, value -> inputs.property("tool.${name}", value) }
     outputs.dir(nativeAssets)

@@ -11,12 +11,6 @@ struct StaticBytes {
     std::span<const std::uint8_t> data;
 };
 
-struct StaticImport {
-    std::uint32_t offset, addend;
-    const char* name;
-    bool weak;
-};
-
 struct StaticExport {
     const char* name;
     std::uint32_t address;
@@ -25,9 +19,8 @@ struct StaticExport {
 
 struct StaticImage {
     const char* soname;
-    std::uint32_t base, size, init, init_array, init_array_size, exidx, exidx_count;
+    std::uint32_t base, size, init, init_array, init_array_size;
     std::span<const StaticBytes> contents;
-    std::span<const StaticImport> imports;
     std::span<const StaticExport> exports;
     std::span<const char* const> dependencies;
 

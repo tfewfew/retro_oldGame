@@ -12,9 +12,9 @@ class A32Machine;
 class StaticLoader;
 class GuestArena;
 class GuestHeap;
+class GuestMemory;
 class HleRegistry;
 class DynamicLoader;
-class JniBridge;
 
 // One guest world for one application: the arena, the machine and the HLE
 // subsystems that its libraries can reach while being mapped and initialized.
@@ -39,25 +39,15 @@ public:
     // An initialization failure is returned in error.
     std::string LoadStatic(std::string* error);
 
-    // The guest world, for the JNI bridge: it has to call into the mapped
-    // libraries, resolve their exported JNI entry points and use the same HLE
-    // table and heap the guest does.
+    // Components of the lifted game runtime.
     A32Machine& Machine();
     GuestArena& Arena();
     GuestHeap& Heap();
+    GuestMemory& Memory();
+    GuestHeap& SurfacePixels();
     HleRegistry& Imports();
     DynamicLoader& Modules();
-    // Runs the JNI_OnLoad of the mapped library the archive's Java side is
-    // loading, named as System.loadLibrary names it ("unity") or as the file
-    // does ("libunity.so"). The platform calls the entry at that point, not at
-    // map time: a library reads the Java state its own caller has set up by
-    // then. Answers false when no entry is pending -- the library has none, or
-    // it already ran -- and stores the version the entry returned otherwise.
-    // It needs the archive's class loader, so it must follow RegisterExports.
-    bool CallOnLoad(const std::string& library, std::uint32_t* version);
-
     StaticLoader& Loader();
-    JniBridge& Jni();
 
     // The guest's own folders on the shared storage: the stand-ins for
     // /data/data/<package> and /sdcard/Android/obb/<package>, the package the
