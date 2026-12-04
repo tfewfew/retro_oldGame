@@ -36,7 +36,7 @@ ZIP 的根目录包含 `manifest.json` 和 `games/`。清单记录文件格式�
 
 ## 构建
 
-使用 JDK 21、Android API 36 和 Build Tools 36.1.0。初始化钉定的 Winlator 源码子模块，并按 [《天之痕》源码构建](games/tianzhihen/README.md) 准备本地 APK 和 NDK 后构建。
+使用 JDK 21、Android API 36 和 Build Tools 36.1.0。初始化钉定的 Winlator 源码子模块，并按 [《天之痕》源码构建](games/tianzhihen/README.md) 配置 NDK 后构建。
 
 ```powershell
 git submodule update --init

@@ -15,7 +15,6 @@ def executable = windows ? '.exe' : ''
 def sdk = androidComponents.sdkComponents.sdkDirectory
 def tools = [
     python: setting('retro.swdPython', windows ? 'python' : 'python3'),
-    apk: setting('retro.swdApk', '.local/tianzhihen/source.apk'),
     ndk: setting('retro.swdNdk', ''),
     cmake: setting('retro.swdCmake', ''),
     ninja: setting('retro.swdNinja', '')
@@ -45,23 +44,18 @@ dependencies {
 }
 
 def buildGame = tasks.register('buildSwd3eAot') {
-    inputs.files(fileTree('native') { exclude '**/__pycache__/**' })
+    inputs.files(fileTree('src/main/cpp'))
+    inputs.file('tools/build.py')
     tools.each { name, value -> inputs.property("tool.${name}", value) }
-    inputs.files(tools.apk.map { rootProject.file(it) })
     outputs.dir(nativeAssets)
     outputs.dir(nativeLibraries)
     doLast {
-        File apk = rootProject.file(tools.apk.get())
-        if (!apk.isFile()) {
-            throw new GradleException("The supported Tianzhihen APK is required at ${apk}. See games/tianzhihen/README.md.")
-        }
         File sdkDir = sdk.get().asFile
         def tool = { String key, File fallback ->
             tools[key].get() ? rootProject.file(tools[key].get()) : fallback
         }
         File cmakeBin = new File(sdkDir, 'cmake/3.31.6/bin')
-        def command = [tools.python.get(), '-B', file('native/build.py'),
-            '--apk', apk, '--upstream', rootProject.file('.local/tianzhihen/upstream'),
+        def command = [tools.python.get(), '-B', file('tools/build.py'),
             '--work', nativeWork.get().asFile, '--assets', nativeAssets.get().asFile,
             '--jni', nativeLibraries.get().asFile,
             '--ndk', tool('ndk', new File(sdkDir, 'ndk/29.0.14206865')),

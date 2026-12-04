@@ -15,7 +15,7 @@
 | 《轩辕剑壹》《轩辕剑贰》《金庸群侠传》 | 共用一份 WhereQ-DOSBox 原生库、SDL2 桥和 DOS 启动配置。每款游戏各自导入数据，由 `PLAY.BAT` 启动。 |
 | 《仙剑奇侠传》 | 将 ARM64 SDLPAL 接入应用进程体系，复用其 SDL3 和读取原版数据的能力。其 JNI 入口库改名为 `libpal1.so`，避免通用库名冲突。 |
 | 《仙剑奇侠传三》 | 从固定版本 Pal3.Unity 的发布包提取 ARM64 库、Unity 桥和必要资源。将 Unity 用的 C++ 运行库改名为 `libc++_pal3__.so`，同步调整原生引用，以和其他版本的 C++ 运行库共存。 |
-| 《天之痕》 | 直接编译仓库中的转译 C 源码，生成 ARM64 引擎，借助兼容层处理 ARM32 Bionic 和回退指令。 [构建说明](../games/tianzhihen/README.md) |
+| 《天之痕》 | 编译仓库中的转译 C、静态数据和 Android 兼容层，生成 ARM64 引擎。 [构建说明](../games/tianzhihen/README.md) |
 | Windows 游戏 | 共用一套内置 Winlator 11.2、Wine、Box64 及图形和音频组件。菜单向运行器传入本地 EXE 路径，运行器使用对应的游戏目录作为工作目录。 |
 
 构建从固定上游版本取用 Unity 和 Winlator 组件并校验 SHA-256。Winlator 的在线组件下载、在线手柄配置、推广入口和前台保活服务已裁剪。合并后的 Android 清单只允许存储与网络权限。网络权限供 Wine 控制和 MIDI 使用本机回环连接。

@@ -1,0 +1,170 @@
+"""One-time conversion of the pinned ARMv7 build into C++ initialized data."""
+import json
+import re
+import struct
+
+
+from source_inputs import LIBRARIES
+from elf_imports import content, entries, name, sections
+
+ORDER = ("libSDL2.so", "libSDL2_image.so", "libSDL2_ttf.so",
+         "libsmpeg2.so", "libSDL2_mixer.so", "libSWD3E.so")
+ELF_TABLES = {".interp", ".dynsym", ".dynstr", ".hash", ".gnu.hash", ".dynamic",
+              ".gnu.version", ".gnu.version_d", ".gnu.version_r", ".plt"}
+
+
+def extract(soname, base, elf, lifted):
+    assert elf[:5] == b"\x7fELF\x01"
+    prefix = LIBRARIES[soname][0]
+    ph_offset = struct.unpack_from("<I", elf, 28)[0]
+    ph_size, ph_count, _, _, sh_strings = struct.unpack_from("<5H", elf, 42)
+    assert ph_size == 32
+    segments = list(entries(elf[ph_offset:ph_offset + ph_count * ph_size], "8I"))
+    image_size = max(s[2] + s[5] for s in segments if s[0] == 1)
+    original = bytearray(image_size)
+    for kind, offset, vaddr, _, file_size, mem_size, *_ in segments:
+        if kind == 1:
+            assert file_size <= mem_size
+            original[vaddr:vaddr + file_size] = elf[offset:offset + file_size]
+
+    headers = sections(elf)
+    sh_names = content(elf, headers[sh_strings])
+    image = bytearray(image_size)
+    for header in headers:
+        sym_name, kind, flags, address, _, size, *_ = header
+        if not flags & 2 or kind in (8, 9, 4):
+            continue
+        section_name = name(sh_names, sym_name)
+        if section_name not in ELF_TABLES:
+            image[address:address + size] = original[address:address + size]
+    assert len(image) == image_size
+
+    # Explicitly translated instructions are never read by the translated code.
+    # Preserve literal pools, jump tables, and unidentified bytes in .text.
+    instructions = set()
+    table = (lifted / f"{prefix}_table.c").read_text(encoding="utf-8")
+    modes = {}
+    for item in re.finditer(rf"\{{0x([0-9a-f]+)u, ({prefix}_f_[0-9a-f]+),", table):
+        address, function = int(item[1], 16), item[2]
+        modes.setdefault(function, address & 1)
+    for path in sorted(lifted.glob(f"{prefix}_funcs_*.c")):
+        for match in re.finditer(
+                rf"void ({prefix}_f_[0-9a-f]+)\(rc_state \*s\) \{{(.*?)\n\}}",
+                path.read_text(encoding="utf-8"), re.S):
+            thumb = modes.get(match[1])
+            if thumb is None:
+                continue
+            for entry in re.finditer(r"/\*([0-9a-f]+)\*/", match[2]):
+                address = int(entry[1], 16)
+                width = 4
+                if thumb:
+                    first = struct.unpack_from("<H", original, address)[0]
+                    width = 4 if first & 0xf800 >= 0xe800 else 2
+                instructions.update(range(address, address + width))
+    for offset in instructions:
+        image[offset] = 0
+
+    dynsym = next(header for header in headers if header[1] == 11)
+    strings = content(elf, headers[dynsym[6]])
+    symbols = list(entries(content(elf, dynsym), "IIIBBH"))
+    dynamic = next(header for header in headers if header[1] == 6)
+    tags = list(entries(content(elf, dynamic), "II"))
+    init, init_array, init_size = (dict(tags).get(tag, 0) for tag in (12, 25, 27))
+    needed = [name(strings, value) for tag, value in tags if tag == 1]
+    exidx = next(s for s in segments if s[0] == 0x70000001)
+    assert exidx[4] % 8 == 0
+    imports = []
+    exports = {}
+    relocated = 0
+    for sym_name, address, size, info, visibility, defined in symbols:
+        if sym_name and defined and info >> 4 in (1, 2):
+            label = name(strings, sym_name)
+            exports.setdefault(label, (address if defined == 0xfff1 else base + address, info & 15 == 2))
+            if label.startswith("__gnu_Unwind_") and "WMMX" in label:
+                start = address & ~1
+                image[start:start + size] = bytes(size)
+    for header in headers:
+        if header[1] != 9 or headers[header[6]][1] != 11:
+            continue
+        for offset, info in entries(content(elf, header), "II"):
+            kind, index = info & 255, info >> 8
+            if kind == 0:
+                continue
+            addend = struct.unpack_from("<I", original, offset)[0]
+            relocated += 1
+            if kind == 23:
+                assert not index
+                target = base + addend
+            elif kind in (2, 21, 22):
+                sym_name, value, _, binding, _, defined = symbols[index]
+                if kind != 2:
+                    addend = 0
+                if not defined:
+                    imports.append((offset, addend, name(strings, sym_name), binding >> 4 == 2))
+                    continue
+                target = value + addend if defined == 0xfff1 else base + value + addend
+            else:
+                raise ValueError(f"{soname} has relocation type {kind} at {offset:#x}")
+            struct.pack_into("<I", image, offset, target & 0xffffffff)
+
+    runs = []
+    nonzero = re.finditer(rb"[^\x00]+(?:\x00{1,63}[^\x00]+)*", image)
+    for match in nonzero:
+        runs.append((match.start(), match.group()))
+    print(f"{soname} {base:#010x}: {len(instructions)} instruction bytes removed,"
+          f" {sum(len(data) for _, data in runs)} initialized bytes,"
+          f" {relocated - len(imports)} fixed relocations, {len(imports)} imports,"
+          f" {len(exports)} exports, {init_size // 4} constructors")
+
+    def str_literal(value):
+        return json.dumps(value, ensure_ascii=True)
+
+    output = []
+    for index, (_, data) in enumerate(runs):
+        array = ",\n".join(", ".join(f"0x{b:02x}" for b in data[i:i + 24])
+                            for i in range(0, len(data), 24))
+        output.append(f"constexpr std::uint8_t {prefix}_data_{index}[] = {{\n{array}\n}};")
+    output.extend([
+        f"constexpr StaticBytes {prefix}_contents[] = {{\n" +
+        "\n".join(f"    {{{addr:#x}, {prefix}_data_{index}}}," for index, (addr, _) in enumerate(runs)) +
+        "\n};",
+        f"constexpr StaticImport {prefix}_imports[] = {{\n" +
+        "\n".join(f"    {{{addr:#x}, {addend:#x}, {str_literal(label)}, {str(weak).lower()}}},"
+                  for addr, addend, label, weak in imports) + "\n};",
+        f"constexpr StaticExport {prefix}_exports[] = {{\n" +
+        "\n".join(f"    {{{str_literal(label)}, {address:#x}, {str(function).lower()}}},"
+                  for label, (address, function) in sorted(exports.items())) + "\n};",
+        f"constexpr const char* {prefix}_needed[] = {{{', '.join(map(str_literal, needed))}}};",
+    ])
+    metadata = (f'    {{"{soname}", {base:#x}, {image_size:#x}, {init:#x}, {init_array:#x}, '
+                f'{init_size:#x}, {exidx[2]:#x}, {exidx[4] // 8}, {prefix}_contents, '
+                f'{prefix}_imports, {prefix}_exports, {prefix}_needed}},')
+    return "\n\n".join(output), metadata, image_size
+
+
+def generate_static(libraries, lifted, destination):
+    base = 0x06000000
+    bodies, images = [], []
+    for soname in ORDER:
+        declarations, image, size = extract(soname, base, libraries[soname], lifted)
+        bodies.append(declarations)
+        images.append(image)
+        base += (size + 0xfffff) & ~0xfffff
+    output = """// Generated by extract_static.py from the six pinned release images.
+#include "static_images.h"
+#include <algorithm>
+namespace armbat {
+namespace {
+"""
+    output += "\n\n".join(bodies) + "\n\nconstexpr StaticImage images[] = {\n"
+    output += "\n".join(images) + "\n};\n}  // namespace\n"
+    output += """std::span<const StaticImage> SwdStaticImages() { return images; }
+
+std::uint32_t StaticImage::Symbol(std::string_view name) const {
+    const auto it = std::lower_bound(exports.begin(), exports.end(), name,
+        [](const StaticExport& symbol, std::string_view key) { return symbol.name < key; });
+    return it != exports.end() && it->name == name ? it->address : 0;
+}
+}  // namespace armbat
+"""
+    destination.write_text(output, encoding="utf-8", newline="\n")

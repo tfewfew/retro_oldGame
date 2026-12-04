@@ -1,0 +1,80 @@
+--- a/image_funcs_004.c
++++ b/image_funcs_004.c
+@@ -3839,7 +3839,6 @@
+   RC_SYNC_IN();
+   RC_TICK();
+   if (s->r[15] != B + 0x23c34u) switch (s->r[15] - B) {
+-    case 0x23c6cu: goto L_23c6c;
+     case 0x23c74u: goto L_23c74;
+     case 0x23c90u: goto L_23c90;
+     case 0x23c94u: goto L_23c94;
+@@ -3881,13 +3880,9 @@
+   /*23c66*/ { uint32_t c_ = ((r3 >> 3) & 1); uint32_t r_ = (r3 << 29); NZ(r_); fc = c_; r2 = r_; }
+   /*23c68*/ ;
+   /*23c6a*/ if (fn) { r3 = r3 | 0x8u; }
+-  EXIT(B + 0x23c6fu);
+-L_23c6c: RC_BLOCK(0x23c6cu);
+-  /*23c6c*/ { uint32_t c_ = ((r1 >> 20) & 1); uint32_t r_ = (r1 << 12); NZ(r_); fc = c_; r0 = r_; }
+   /*23c6e*/ r4 = r5 + 0x1u;
+-  /*23c72*/ ;
+ L_23c74: RC_BLOCK(0x23c74u);
+-  /*23c74*/ ST32((r7 + 0x134u), r3);
++  /*23c74*/ if (fn) { ST32((r7 + 0x134u), r3); }
+   /*23c78*/ (void)ADDS(r8, 0xffffffffu, 1);
+   /*23c7c*/ if (fz) { goto L_23d04; }
+   /*23c7e*/ r3 = LD32((r7 + 0x37cu));
+--- a/image_table.c
++++ b/image_table.c
+@@ -2388,7 +2388,6 @@
+   {0x00023bfbu, image_f_00023a94, 0},
+   {0x00023c0fu, image_f_00023a94, 0},
+   {0x00023c35u, image_f_00023c34, "png_handle_iTXt"},
+-  {0x00023c6du, image_f_00023c34, 0},
+   {0x00023c75u, image_f_00023c34, 0},
+   {0x00023c91u, image_f_00023c34, 0},
+   {0x00023c95u, image_f_00023c34, 0},
+--- a/smpeg_funcs_000.c
++++ b/smpeg_funcs_000.c
+@@ -2384,7 +2384,6 @@
+     case 0x7cd4u: goto L_7cd4;
+     case 0x7ce4u: goto L_7ce4;
+     case 0x7cecu: goto L_7cec;
+-    case 0x7ceeu: goto L_7cee;
+     case 0x7cfcu: goto L_7cfc;
+     case 0x7d06u: goto L_7d06;
+     case 0x7d22u: goto L_7d22;
+@@ -2462,9 +2461,6 @@
+   /*7cea*/ { uint32_t t_ = r4; r14 = B + 0x7cedu; CALLX(t_, B + 0x7cedu); }
+ L_7cec: RC_BLOCK(0x7cecu);
+   /*7cec*/ { uint32_t a_ = r13; s->ext[16] = LD32(a_ + 0u); s->ext[17] = LD32(a_ + 4u); r13 = r13 + 8u; }
+-  EXIT(B + 0x7cf1u);
+-L_7cee: RC_BLOCK(0x7ceeu);
+-  /*7cee*/ r2 = LD16((r0 + 0x18u));
+   /*7cf0*/ r0 = r5;
+   /*7cf2*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 24u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v6_ = LD32(a_ + 12u); uint32_t v7_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; EXIT(v15_); }
+ L_7cf4: RC_BLOCK(0x7cf4u);
+@@ -4361,12 +4357,13 @@
+   /*8754*/ (void)ADDS(r3, ~r2, 1);
+   /*8756*/ if (fc) { goto L_8766; }
+ L_8758: RC_BLOCK(0x8758u);
++  if (r3 == 0) goto L_8774; /* No packet data. */
+   /*8758*/ r2 = LD32((r4 + 0x0u));
+   /*875a*/ r1 = ADDS(r3, 0x1u, 0);
+   /*875c*/ ST32((r4 + 0x8u), r1);
+   /*875e*/ r2 = ADDS(r2, 0x1u, 0);
+   /*8760*/ ST32((r4 + 0x0u), r2);
+-  /*8762*/ r0 = LD8((r3 + 0x0u));
++  /*8762*/ r0 = LD8(r3);
+   /*8764*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 8u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); r13 = w_; r4 = v4_; EXIT(v15_); }
+ L_8766: RC_BLOCK(0x8766u);
+   /*8766*/ { uint32_t r_ = 0x1u; NZ(r_); r1 = r_; }
+--- a/smpeg_table.c
++++ b/smpeg_table.c
+@@ -201,7 +201,6 @@
+   {0x00007cd5u, smpeg_f_00007c58, 0},
+   {0x00007ce5u, smpeg_f_00007c58, 0},
+   {0x00007cedu, smpeg_f_00007c58, 0},
+-  {0x00007cefu, smpeg_f_00007c58, 0},
+   {0x00007cfdu, smpeg_f_00007c58, 0},
+   {0x00007d07u, smpeg_f_00007c58, 0},
+   {0x00007d23u, smpeg_f_00007c58, 0},
