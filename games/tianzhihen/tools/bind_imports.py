@@ -6,6 +6,7 @@ import re
 import sqlite3
 
 from layout_ir import COMMENT, OPERATION, split_arguments
+from port_globals import port_game_globals
 from scan_layouts import BYTES, CPP, SCHEMA, SECTION, scan
 
 
@@ -99,7 +100,8 @@ def finalize_imports(lifted, image_path):
         # The old GOT entry becomes the canary word itself. The generated
         # address loads refer to the word directly and require no binding.
         rewritten = rewrite_guard_loads(db, lifted)
-        clear_image_slots(image_path, {STACK_GUARD_SLOT})
+        retired_globals = port_game_globals(db, lifted, image_path)
+        clear_image_slots(image_path, {STACK_GUARD_SLOT, *retired_globals})
         source = image_path.read_text(encoding="utf-8")
         declaration = ('[[maybe_unused]] constexpr StaticImport swd_imports[] = {\n'
                        '    {0xdf494, 0x0, "__stack_chk_guard", false},\n};\n\n')

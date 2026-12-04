@@ -45,7 +45,7 @@ ORDER BY offset;
 | 结构或全局对象 | 原布局与字段 | 证据 |
 | --- | --- | --- |
 | `Role[300]` | SWD `+0xf7748`，步长 `0xd8`。`+0x04/+0x08` 为 32 位坐标，`+0x10` 有一个 32 位状态字 | `PlayConsole` 在 `0x53c4a–0x53ca6` 计算索引并读取坐标，在 `0x53fec–0x53ff6` 修改状态位。下一命名对象 `sLayerHead` 位于 `+0x107468`，间距正好容纳 300 项。 |
-| `MainActor`、`gView` | SWD `+0x1093ac` 为 32 位玩家索引。`gView` 在 SWD `+0xece28`，`+0x00/+0x04` 是视口原点，`+0x08/+0x0c` 还有两个 32 位值 | `PlayConsole` 在 `0x53a74`、`0x53c64` 取静态槽。它在 `0x53c72` 和 `0x53ca6` 用角色坐标减去原点。 |
+| `MainActor`、`gView` | 原玩家索引在 SWD `+0x1093ac`。原视口边界在 `+0xece28`，依次是左、上、右、下四个 32 位值 | `PlayConsole` 和原生输入快照直接读取 `SwdGameState` 的索引与视口原点。地图渲染和场景脚本读写同一份原生边界。 |
 | `ROLE` 坐标前缀 | `+0xeea/+0xeec` 和 `+0xf06/+0xf08` 各有一对 16 位坐标，`+0x29d6` 是 16 位选择字段 | `ROLE::GetAbsXy` (`0x89808`) 选择坐标组。`AddPos`、`SetPos` 写入第一组，`SetPos` 还从 `+0xed4` 复制 28 字节到 `+0xef0`。类总大小待确认。 |
 | `SDL_Rect` | `x/y/w/h` 在 `+0x00/+0x04/+0x08/+0x0c`，各 32 位 | 两种 ABI 的布局一致，直接交给 ARM64 SDL2。 |
 | `SDL_Surface` | 原分配大小 `0x3c`。`+0x04` 是格式指针，`+0x08/+0x0c/+0x10` 是宽、高和行跨度，`+0x14` 是像素指针 | 旧调用者和 SDL 表面读写同一块像素内存。表面标志、格式和调色板仍经旧布局同步。[`swd_sdl_surface.cpp`](src/main/cpp/swd_sdl_surface.cpp) |
@@ -53,6 +53,8 @@ ORDER BY offset;
 | `cBinker` | 原分配大小 `0x4b8`，`SMPEG_Info` 从 `+0x410` 开始，帧、解码器、纹理和互斥锁字段曾使用 32 位引用 | 原生视频对象直接持有 `SMPEG_Info`、`SMPEG_Frame*`、`SMPEG*`、SDL 纹理和互斥锁。解码和纹理上传共享原生帧，关闭时卸载音轨并释放解码器和 SDL 对象。 |
 
 [`playfield.h`](src/main/cpp/playfield.h) 将角色位置和视口原点作为原生结构体传给投影函数，再由 JNI 调用方按原格式接收屏幕坐标。[`role_positions.h`](src/main/cpp/role_positions.h) 将 `ROLE` 两组坐标落成带 `offsetof` 断言的部分布局。`GetPos/GetPos1` 的分派入口只负责将旧地址转换为 ARM64 指针，实际复制由 C 函数接收源和目标结构体完成。复制保持先读写 x、再读写 y 的顺序，覆盖了输出与原字段重叠的情况。坐标数据仍按原字段宽度读写。
+
+玩家索引、视口边界、界面模式、输入锁、字体选项、前后台、暂停及存读档相关状态共 11 个全局对象，已移到原生 `SwdGameState`。转译代码与原生运行器通过同一份字段读写这些值。生成脚本清除原静态指针槽和数据导出。角色数组、其他对象及转译栈和堆仍由游戏地址空间持有。 [原生状态](src/main/cpp/swd_game_state.h) · [生成规则](tools/port_globals.py)
 
 ## JNI 和系统 API
 

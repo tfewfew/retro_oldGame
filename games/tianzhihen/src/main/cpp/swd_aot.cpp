@@ -18,6 +18,7 @@
 #include "armbat/log.h"
 #include "playfield.h"
 #include "swd_files.h"
+#include "swd_game_state.h"
 
 extern "C" {
 extern const rc_module swd_module;
@@ -75,12 +76,8 @@ std::string_view TrimArchiveFilename(std::string_view filename) {
 
 // libSWD3E.so globals from the fingerprinted Android release. PlayConsole
 // projects Role[MainActor].x/y to the 640x480 playfield by subtracting gView.x/y.
-constexpr std::uint32_t kMainActor = 0x1093ac;
 constexpr std::uint32_t kRoles = 0xf7748;
-constexpr int kRoleCount = 300;
-constexpr std::uint32_t kView = 0xece28;
-constexpr std::uint32_t kInputLocked = 0xeb698;
-constexpr std::uint32_t kUiMode = 0x1080ac;
+constexpr std::uint32_t kRoleCount = 300;
 constexpr std::uint32_t kStackGuard = 0xdf494;
 
 Module* FindModule(std::uint32_t pc) {
@@ -171,13 +168,15 @@ int AotPlayerScreenPosition() {
         std::memcpy(&value, arena->Ptr(address), sizeof(value));
         return true;
     };
-    std::int32_t input_locked, ui_mode, actor;
-    swd::Viewport viewport;
-    if (!read(kInputLocked, input_locked) || input_locked != 0 ||
-        !read(kUiMode, ui_mode) || ui_mode != 0 ||
-        !read(kMainActor, actor) || actor < 0 || actor >= kRoleCount || !read(kView, viewport)) {
+    if (SWD_GAME_READ(input_lock) != 0 || SWD_GAME_READ(ui_mode) != 0) {
         return -1;
     }
+    const auto actor = SWD_GAME_READ(main_actor);
+    if (actor >= kRoleCount) {
+        return -1;
+    }
+    const swd::Viewport viewport{{static_cast<std::int32_t>(SWD_GAME_READ(viewport.left)),
+                                 static_cast<std::int32_t>(SWD_GAME_READ(viewport.top))}};
     const auto role_position = kRoles + actor * sizeof(swd::RoleRecordLayout) +
         offsetof(swd::RoleRecordLayout, position);
     swd::WorldPosition position;

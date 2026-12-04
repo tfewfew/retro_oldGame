@@ -1,5 +1,6 @@
 #include "swd_android.h"
 #include "swd_font.h"
+#include "swd_game_state.h"
 #include "swd_random.h"
 
 #define SDL_MAIN_HANDLED
@@ -12,10 +13,13 @@
 
 #include <android/log.h>
 
+extern "C" {
+SwdGameState swd_game_state{};
+}
+
 namespace swd {
 namespace {
 enum class GameFunction : Address {
-    DebugLog = 0x2baed,
     SetGameMode = 0x2c0cd,
     Big5Init = 0x2fcd5,
     StringDbInit = 0x305ed,
@@ -68,7 +72,6 @@ enum class GameFunction : Address {
 
 // Locations in the pinned game data still accessed by translated callers.
 constexpr Address kFileIO = 0x194a08;
-constexpr Address kUseGbFont = 0x194a04;
 constexpr Address kDefaultFont = 0xe1a48;
 constexpr Address kBigFont = 0x11373c;
 constexpr Address kCgFont = 0x1136cc;
@@ -77,25 +80,9 @@ constexpr Address kNormalFont = 0x1135ec;
 constexpr Address kGhost = 0x12b198;
 constexpr Address kDisplay = 0x114754;
 constexpr Address kMusic = 0x1137bc;
-constexpr Address kExtPause = 0x129b81;
-constexpr Address kInBackground = 0x129b80;
-constexpr Address kSaveLoadMode = 0x191d18;
-constexpr Address kUiMode = 0x1080ac;
-constexpr Address kExtendMode = 0xeb688;
-constexpr Address kExtFunc = 0xeb67c;
-constexpr Address kExec = 0xeb678;
 constexpr Address kEnvironmentPath = 0xd8d1c;
 constexpr Address kChineseFont = 0xdbd04;
 constexpr Address kTitleMusic = 0xdbd44;
-
-constexpr Address kInitLog = 0xdbcf0;
-constexpr Address kMainInitLog = 0xdbcf8;
-constexpr Address kOtherInitLog = 0xdbd0c;
-constexpr Address kExitLog = 0xdbd18;
-constexpr Address kDisplayLog = 0xdbd20;
-constexpr Address kMainLog = 0xdbd2c;
-constexpr Address kSystemEntryLog = 0xdbd34;
-constexpr Address kRootDialogLog = 0xdbd50;
 
 enum class RootChoice : Address { NewGame = 1, LoadGame = 2, Exit = 5 };
 
@@ -128,8 +115,8 @@ void WriteField(Address offset, T value) {
     std::memcpy(GameField<T>(offset, true), &value, sizeof(value));
 }
 
-void Log(Address category, Address message) {
-    Call(GameFunction::DebugLog, {swd_base + category, swd_base + message});
+void Log(const char* category, const char* message) {
+    __android_log_print(ANDROID_LOG_DEBUG, "SWD3E DebugLog", "%s - %s\r\n", category, message);
 }
 
 void InitializeMenus() {
@@ -197,9 +184,9 @@ void RunRootDialog() {
     GameThread thread;
     for (;;) {
         Call(GameFunction::SetGameMode, {0});
-        WriteField(kExtPause, std::uint8_t{0});
-        WriteField(kInBackground, std::uint8_t{1});
-        Log(kMainLog, kRootDialogLog);
+        SWD_GAME_WRITE(extension_paused, 0);
+        SWD_GAME_WRITE(in_background, 1);
+        Log("main", "RootDialog start.");
         Call(GameFunction::RootDialogInit);
         const auto choice = static_cast<RootChoice>(
             Call(GameFunction::RootDialogChoice, {ReadField<Address>(kDisplay)}));
@@ -207,18 +194,18 @@ void RunRootDialog() {
             break;
         }
         if (choice == RootChoice::NewGame || choice == RootChoice::LoadGame) {
-            WriteField(kExtPause, std::uint8_t{1});
-            WriteField(kInBackground, std::uint8_t{0});
+            SWD_GAME_WRITE(extension_paused, 1);
+            SWD_GAME_WRITE(in_background, 0);
             if (!thread.started) {
                 Call(GameFunction::WakeGame);
                 thread.started = true;
             }
             if (choice == RootChoice::NewGame) {
-                WriteField(kSaveLoadMode, 3);
-                WriteField(kUiMode, 0);
-                WriteField(kExtendMode, 3);
-                WriteField(kExtFunc, 1);
-                WriteField(kExec, 1);
+                SWD_GAME_WRITE(save_load_mode, 3);
+                SWD_GAME_WRITE(ui_mode, 0);
+                SWD_GAME_WRITE(extension_mode, 3);
+                SWD_GAME_WRITE(extension_function, 1);
+                SWD_GAME_WRITE(extension_running, 1);
                 Call(GameFunction::GameExtensionInit);
             }
         }
@@ -232,7 +219,7 @@ void RunRootDialog() {
 int RunGame() {
     GameResources resources;
     SDL_SetMainReady();
-    Log(kInitLog, kMainInitLog);
+    Log("init", "main init");
     Call(GameFunction::FileInit, {swd_base + kFileIO});
     resources.files = true;
     Call(GameFunction::Big5Init);
@@ -240,28 +227,28 @@ int RunGame() {
     resources.string_database = true;
     Call(GameFunction::FileInitPaths, {swd_base + kFileIO});
     Call(GameFunction::CheckSystemCopyFile);
-    if (ReadField<int>(kUseGbFont) == 1) {
+    if (SWD_GAME_READ(use_gb_font) == 1) {
         WriteField(kDefaultFont, swd_base + kChineseFont);
     }
     if (Call(GameFunction::MakeEnvFile, {swd_base + kEnvironmentPath}) != 0) {
         return 0;
     }
 
-    Log(kInitLog, kOtherInitLog);
+    Log("init", "other init");
     InitializeMenus();
     Call(GameFunction::GhostInit, {swd_base + kGhost});
     const auto window_title = Call(GameFunction::GetString, {1});
     const auto utf8_title = Call(GameFunction::AnsiToUtf8, {window_title});
     if (Call(GameFunction::DisplayInit, {swd_base + kDisplay, utf8_title, 48}) == 0) {
-        Log(kExitLog, kDisplayLog);
+        Log("Exit", "SS2D init");
         return 2;
     }
     resources.display = true;
 
-    Log(kMainLog, kSystemEntryLog);
+    Log("main", "Systen Entry");
     ::srand48(static_cast<Address>(std::time(nullptr)));
     SeedRandom(static_cast<std::uint32_t>(std::time(nullptr)));
-    WriteField(kExtPause, std::uint8_t{1});
+    SWD_GAME_WRITE(extension_paused, 1);
     Call(GameFunction::KeyMappingSetup);
     Call(GameFunction::MachineCheck);
     Call(GameFunction::FlagOff, {18});
