@@ -15,6 +15,7 @@
 #include "armbat/kernel_helpers.h"
 #include "armbat/swd_aot.h"
 #include "static_images.h"
+#include "swd_imports.h"
 #include <unistd.h>
 #include <array>
 #include <memory>
@@ -415,9 +416,12 @@ std::string GuestContainer::DescribeAddress(std::uint32_t address) const {
 
 std::string GuestContainer::LoadStatic(std::string* error) {
     std::string report = "Static ARM64 payload\n";
+    if (!SwdBindHostImports(*impl_->hle, error)) {
+        return report;
+    }
     impl_->machine->SetTickBudget(kInitializerTicks);
     for (const StaticImage& image : SwdStaticImages()) {
-        const auto base = impl_->dynamic->OpenStatic(image, *impl_->hle, error);
+        const auto base = impl_->dynamic->OpenStatic(image, error);
         if (!base) {
             report += std::string(image.soname) + ": " + *error + "\n";
             return report;

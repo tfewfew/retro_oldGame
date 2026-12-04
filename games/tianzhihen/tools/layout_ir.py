@@ -103,6 +103,10 @@ def evaluate(node, registers, read=None):
         return None
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
         name = node.func.id
+        if name == "SWD_STATIC_IMPORT_ADDR" and len(node.args) == 1:
+            return evaluate(node.args[0], registers, read)
+        if name == "SWD_HOST_IMPORT_ADDR" and len(node.args) == 1 and isinstance(node.args[0], ast.Name):
+            return Address.root(f"import[{node.args[0].id}]")
         if name == "ADDS" and len(node.args) == 3:
             args = [evaluate(arg, registers, read) for arg in node.args]
             if all(arg is not None for arg in args):

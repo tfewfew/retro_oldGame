@@ -138,7 +138,7 @@ def extract(soname, base, elf, lifted):
         f"constexpr StaticBytes {prefix}_contents[] = {{\n" +
         "\n".join(f"    {{{addr:#x}, {prefix}_data_{index}}}," for index, (addr, _) in enumerate(runs)) +
         "\n};",
-        f"constexpr StaticImport {prefix}_imports[] = {{\n" +
+        f"[[maybe_unused]] constexpr StaticImport {prefix}_imports[] = {{\n" +
         "\n".join(f"    {{{addr:#x}, {addend:#x}, {str_literal(label)}, {str(weak).lower()}}},"
                   for addr, addend, label, weak in imports) + "\n};",
         f"constexpr StaticExport {prefix}_exports[] = {{\n" +
@@ -148,7 +148,7 @@ def extract(soname, base, elf, lifted):
     ])
     metadata = (f'    {{"{soname}", {base:#x}, {image_size:#x}, {init:#x}, {init_array:#x}, '
                 f'{init_size:#x}, {exidx[2]:#x}, {exidx[4] // 8}, {prefix}_contents, '
-                f'{prefix}_imports, {prefix}_exports, {prefix}_needed}},')
+                f'{prefix}_exports, {prefix}_needed}},')
     return "\n\n".join(output), metadata, image_size
 
 

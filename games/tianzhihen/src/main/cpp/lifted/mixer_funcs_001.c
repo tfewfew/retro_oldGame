@@ -2677,7 +2677,7 @@ L_6178: RC_BLOCK(0x6178u);
   /*6182*/ r6 = r0;
   /*6184*/ ST32((r13 + 0x20u), r1);
   /*6186*/ r10 = r10 + (B + 0x618au);
-  /*6188*/ r10 = LD32((r10 + 0x0u));
+  /*6188*/ r10 = SWD_HOST_IMPORT_ADDR(SwdHost16_stack_chk_guard);
   /*618c*/ ST32((r13 + 0x44u), r3);
   /*618e*/ r1 = LD32((r13 + 0x90u));
   /*6190*/ r3 = LD32((r10 + 0x0u));

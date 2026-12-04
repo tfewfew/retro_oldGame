@@ -9,7 +9,7 @@ void mixer_f_00002764(rc_state *s) {
 L_2764: RC_BLOCK(0x2764u);
   /*2764*/ r12 = (B + 0x276cu) + 0x0u;
   /*2768*/ r12 = r12 + 0xb000u;
-  /*276c*/ { uint32_t a_ = (r12 + 0x7e8u); uint32_t w_ = (r12 + 0x7e8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*276c*/ { uint32_t a_ = (r12 + 0x7e8u); uint32_t w_ = (r12 + 0x7e8u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost8_cxa_atexit); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -23,7 +23,7 @@ void mixer_f_00002770(rc_state *s) {
 L_2770: RC_BLOCK(0x2770u);
   /*2770*/ r12 = (B + 0x2778u) + 0x0u;
   /*2774*/ r12 = r12 + 0xb000u;
-  /*2778*/ { uint32_t a_ = (r12 + 0x7e0u); uint32_t w_ = (r12 + 0x7e0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2778*/ { uint32_t a_ = (r12 + 0x7e0u); uint32_t w_ = (r12 + 0x7e0u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost11_cxa_finalize); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -37,7 +37,7 @@ void mixer_f_0000277c(rc_state *s) {
 L_277c: RC_BLOCK(0x277cu);
   /*277c*/ r12 = (B + 0x2784u) + 0x0u;
   /*2780*/ r12 = r12 + 0xb000u;
-  /*2784*/ { uint32_t a_ = (r12 + 0x7d8u); uint32_t w_ = (r12 + 0x7d8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2784*/ { uint32_t a_ = (r12 + 0x7d8u); uint32_t w_ = (r12 + 0x7d8u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x60104d5u) /* SDL_SetError */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -51,7 +51,7 @@ void mixer_f_00002788(rc_state *s) {
 L_2788: RC_BLOCK(0x2788u);
   /*2788*/ r12 = (B + 0x2790u) + 0x0u;
   /*278c*/ r12 = r12 + 0xb000u;
-  /*2790*/ { uint32_t a_ = (r12 + 0x7d0u); uint32_t w_ = (r12 + 0x7d0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2790*/ { uint32_t a_ = (r12 + 0x7d0u); uint32_t w_ = (r12 + 0x7d0u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x60501cdu) /* SDL_free */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -65,7 +65,7 @@ void mixer_f_00002794(rc_state *s) {
 L_2794: RC_BLOCK(0x2794u);
   /*2794*/ r12 = (B + 0x279cu) + 0x0u;
   /*2798*/ r12 = r12 + 0xb000u;
-  /*279c*/ { uint32_t a_ = (r12 + 0x7c8u); uint32_t w_ = (r12 + 0x7c8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*279c*/ { uint32_t a_ = (r12 + 0x7c8u); uint32_t w_ = (r12 + 0x7c8u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x60501c1u) /* SDL_malloc */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -79,7 +79,7 @@ void mixer_f_000027a0(rc_state *s) {
 L_27a0: RC_BLOCK(0x27a0u);
   /*27a0*/ r12 = (B + 0x27a8u) + 0x0u;
   /*27a4*/ r12 = r12 + 0xb000u;
-  /*27a8*/ { uint32_t a_ = (r12 + 0x7c0u); uint32_t w_ = (r12 + 0x7c0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*27a8*/ { uint32_t a_ = (r12 + 0x7c0u); uint32_t w_ = (r12 + 0x7c0u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x60502e9u) /* SDL_memset */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -93,7 +93,7 @@ void mixer_f_000027ac(rc_state *s) {
 L_27ac: RC_BLOCK(0x27acu);
   /*27ac*/ r12 = (B + 0x27b4u) + 0x0u;
   /*27b0*/ r12 = r12 + 0xb000u;
-  /*27b4*/ { uint32_t a_ = (r12 + 0x7b8u); uint32_t w_ = (r12 + 0x7b8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*27b4*/ { uint32_t a_ = (r12 + 0x7b8u); uint32_t w_ = (r12 + 0x7b8u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x60501c9u) /* SDL_realloc */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -107,7 +107,7 @@ void mixer_f_000027b8(rc_state *s) {
 L_27b8: RC_BLOCK(0x27b8u);
   /*27b8*/ r12 = (B + 0x27c0u) + 0x0u;
   /*27bc*/ r12 = r12 + 0xb000u;
-  /*27c0*/ { uint32_t a_ = (r12 + 0x7b0u); uint32_t w_ = (r12 + 0x7b0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*27c0*/ { uint32_t a_ = (r12 + 0x7b0u); uint32_t w_ = (r12 + 0x7b0u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost155_memset); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -121,7 +121,7 @@ void mixer_f_000027c4(rc_state *s) {
 L_27c4: RC_BLOCK(0x27c4u);
   /*27c4*/ r12 = (B + 0x27ccu) + 0x0u;
   /*27c8*/ r12 = r12 + 0xb000u;
-  /*27cc*/ { uint32_t a_ = (r12 + 0x7a8u); uint32_t w_ = (r12 + 0x7a8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*27cc*/ { uint32_t a_ = (r12 + 0x7a8u); uint32_t w_ = (r12 + 0x7a8u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x601145du) /* SDL_LockAudio */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -135,7 +135,7 @@ void mixer_f_000027d0(rc_state *s) {
 L_27d0: RC_BLOCK(0x27d0u);
   /*27d0*/ r12 = (B + 0x27d8u) + 0x0u;
   /*27d4*/ r12 = r12 + 0xb000u;
-  /*27d8*/ { uint32_t a_ = (r12 + 0x7a0u); uint32_t w_ = (r12 + 0x7a0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*27d8*/ { uint32_t a_ = (r12 + 0x7a0u); uint32_t w_ = (r12 + 0x7a0u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6011495u) /* SDL_UnlockAudio */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -149,7 +149,7 @@ void mixer_f_000027dc(rc_state *s) {
 L_27dc: RC_BLOCK(0x27dcu);
   /*27dc*/ r12 = (B + 0x27e4u) + 0x0u;
   /*27e0*/ r12 = r12 + 0xb000u;
-  /*27e4*/ { uint32_t a_ = (r12 + 0x798u); uint32_t w_ = (r12 + 0x798u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*27e4*/ { uint32_t a_ = (r12 + 0x798u); uint32_t w_ = (r12 + 0x798u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6050281u) /* SDL_abs */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -163,7 +163,7 @@ void mixer_f_000027e8(rc_state *s) {
 L_27e8: RC_BLOCK(0x27e8u);
   /*27e8*/ r12 = (B + 0x27f0u) + 0x0u;
   /*27ec*/ r12 = r12 + 0xb000u;
-  /*27f0*/ { uint32_t a_ = (r12 + 0x790u); uint32_t w_ = (r12 + 0x790u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*27f0*/ { uint32_t a_ = (r12 + 0x790u); uint32_t w_ = (r12 + 0x790u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x604f851u) /* SDL_getenv */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -177,7 +177,7 @@ void mixer_f_000027f4(rc_state *s) {
 L_27f4: RC_BLOCK(0x27f4u);
   /*27f4*/ r12 = (B + 0x27fcu) + 0x0u;
   /*27f8*/ r12 = r12 + 0xb000u;
-  /*27fc*/ { uint32_t a_ = (r12 + 0x788u); uint32_t w_ = (r12 + 0x788u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*27fc*/ { uint32_t a_ = (r12 + 0x788u); uint32_t w_ = (r12 + 0x788u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x603259du) /* SDL_ReadLE32 */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -191,7 +191,7 @@ void mixer_f_00002800(rc_state *s) {
 L_2800: RC_BLOCK(0x2800u);
   /*2800*/ r12 = (B + 0x2808u) + 0x0u;
   /*2804*/ r12 = r12 + 0xb000u;
-  /*2808*/ { uint32_t a_ = (r12 + 0x780u); uint32_t w_ = (r12 + 0x780u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2808*/ { uint32_t a_ = (r12 + 0x780u); uint32_t w_ = (r12 + 0x780u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x60325b9u) /* SDL_ReadBE32 */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -205,7 +205,7 @@ void mixer_f_0000280c(rc_state *s) {
 L_280c: RC_BLOCK(0x280cu);
   /*280c*/ r12 = (B + 0x2814u) + 0x0u;
   /*2810*/ r12 = r12 + 0xb000u;
-  /*2814*/ { uint32_t a_ = (r12 + 0x778u); uint32_t w_ = (r12 + 0x778u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2814*/ { uint32_t a_ = (r12 + 0x778u); uint32_t w_ = (r12 + 0x778u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6032579u) /* SDL_ReadBE16 */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -219,7 +219,7 @@ void mixer_f_00002818(rc_state *s) {
 L_2818: RC_BLOCK(0x2818u);
   /*2818*/ r12 = (B + 0x2820u) + 0x0u;
   /*281c*/ r12 = r12 + 0xb000u;
-  /*2820*/ { uint32_t a_ = (r12 + 0x770u); uint32_t w_ = (r12 + 0x770u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2820*/ { uint32_t a_ = (r12 + 0x770u); uint32_t w_ = (r12 + 0x770u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost15_stack_chk_fail); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -233,7 +233,7 @@ void mixer_f_00002824(rc_state *s) {
 L_2824: RC_BLOCK(0x2824u);
   /*2824*/ r12 = (B + 0x282cu) + 0x0u;
   /*2828*/ r12 = r12 + 0xb000u;
-  /*282c*/ { uint32_t a_ = (r12 + 0x768u); uint32_t w_ = (r12 + 0x768u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*282c*/ { uint32_t a_ = (r12 + 0x768u); uint32_t w_ = (r12 + 0x768u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost152_memcmp); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -247,7 +247,7 @@ void mixer_f_00002830(rc_state *s) {
 L_2830: RC_BLOCK(0x2830u);
   /*2830*/ r12 = (B + 0x2838u) + 0x0u;
   /*2834*/ r12 = r12 + 0xb000u;
-  /*2838*/ { uint32_t a_ = (r12 + 0x760u); uint32_t w_ = (r12 + 0x760u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2838*/ { uint32_t a_ = (r12 + 0x760u); uint32_t w_ = (r12 + 0x760u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6013c29u) /* SDL_BuildAudioCVT */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -261,7 +261,7 @@ void mixer_f_0000283c(rc_state *s) {
 L_283c: RC_BLOCK(0x283cu);
   /*283c*/ r12 = (B + 0x2844u) + 0x0u;
   /*2840*/ r12 = r12 + 0xb000u;
-  /*2844*/ { uint32_t a_ = (r12 + 0x758u); uint32_t w_ = (r12 + 0x758u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2844*/ { uint32_t a_ = (r12 + 0x758u); uint32_t w_ = (r12 + 0x758u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x60501c5u) /* SDL_calloc */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -275,7 +275,7 @@ void mixer_f_00002848(rc_state *s) {
 L_2848: RC_BLOCK(0x2848u);
   /*2848*/ r12 = (B + 0x2850u) + 0x0u;
   /*284c*/ r12 = r12 + 0xb000u;
-  /*2850*/ { uint32_t a_ = (r12 + 0x750u); uint32_t w_ = (r12 + 0x750u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2850*/ { uint32_t a_ = (r12 + 0x750u); uint32_t w_ = (r12 + 0x750u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x60502edu) /* SDL_memcpy */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -289,7 +289,7 @@ void mixer_f_00002854(rc_state *s) {
 L_2854: RC_BLOCK(0x2854u);
   /*2854*/ r12 = (B + 0x285cu) + 0x0u;
   /*2858*/ r12 = r12 + 0xb000u;
-  /*285c*/ { uint32_t a_ = (r12 + 0x748u); uint32_t w_ = (r12 + 0x748u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*285c*/ { uint32_t a_ = (r12 + 0x748u); uint32_t w_ = (r12 + 0x748u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6013be9u) /* SDL_ConvertAudio */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -303,7 +303,7 @@ void mixer_f_00002860(rc_state *s) {
 L_2860: RC_BLOCK(0x2860u);
   /*2860*/ r12 = (B + 0x2868u) + 0x0u;
   /*2864*/ r12 = r12 + 0xb000u;
-  /*2868*/ { uint32_t a_ = (r12 + 0x740u); uint32_t w_ = (r12 + 0x740u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2868*/ { uint32_t a_ = (r12 + 0x740u); uint32_t w_ = (r12 + 0x740u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost227_strncmp); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -317,7 +317,7 @@ void mixer_f_0000286c(rc_state *s) {
 L_286c: RC_BLOCK(0x286cu);
   /*286c*/ r12 = (B + 0x2874u) + 0x0u;
   /*2870*/ r12 = r12 + 0xb000u;
-  /*2874*/ { uint32_t a_ = (r12 + 0x738u); uint32_t w_ = (r12 + 0x738u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2874*/ { uint32_t a_ = (r12 + 0x738u); uint32_t w_ = (r12 + 0x738u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x602b8bdu) /* SDL_LoadWAV_RW */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -331,7 +331,7 @@ void mixer_f_00002878(rc_state *s) {
 L_2878: RC_BLOCK(0x2878u);
   /*2878*/ r12 = (B + 0x2880u) + 0x0u;
   /*287c*/ r12 = r12 + 0xb000u;
-  /*2880*/ { uint32_t a_ = (r12 + 0x730u); uint32_t w_ = (r12 + 0x730u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2880*/ { uint32_t a_ = (r12 + 0x730u); uint32_t w_ = (r12 + 0x730u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6051439u) /* SDL_GetTicks */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -345,7 +345,7 @@ void mixer_f_00002884(rc_state *s) {
 L_2884: RC_BLOCK(0x2884u);
   /*2884*/ r12 = (B + 0x288cu) + 0x0u;
   /*2888*/ r12 = r12 + 0xb000u;
-  /*288c*/ { uint32_t a_ = (r12 + 0x728u); uint32_t w_ = (r12 + 0x728u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*288c*/ { uint32_t a_ = (r12 + 0x728u); uint32_t w_ = (r12 + 0x728u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6012dddu) /* SDL_MixAudio */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -359,7 +359,7 @@ void mixer_f_00002890(rc_state *s) {
 L_2890: RC_BLOCK(0x2890u);
   /*2890*/ r12 = (B + 0x2898u) + 0x0u;
   /*2894*/ r12 = r12 + 0xb000u;
-  /*2898*/ { uint32_t a_ = (r12 + 0x720u); uint32_t w_ = (r12 + 0x720u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2898*/ { uint32_t a_ = (r12 + 0x720u); uint32_t w_ = (r12 + 0x720u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x60114d1u) /* SDL_CloseAudio */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -373,7 +373,7 @@ void mixer_f_0000289c(rc_state *s) {
 L_289c: RC_BLOCK(0x289cu);
   /*289c*/ r12 = (B + 0x28a4u) + 0x0u;
   /*28a0*/ r12 = r12 + 0xb000u;
-  /*28a4*/ { uint32_t a_ = (r12 + 0x718u); uint32_t w_ = (r12 + 0x718u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*28a4*/ { uint32_t a_ = (r12 + 0x718u); uint32_t w_ = (r12 + 0x718u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6011bb5u) /* SDL_OpenAudio */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -387,7 +387,7 @@ void mixer_f_000028a8(rc_state *s) {
 L_28a8: RC_BLOCK(0x28a8u);
   /*28a8*/ r12 = (B + 0x28b0u) + 0x0u;
   /*28ac*/ r12 = r12 + 0xb000u;
-  /*28b0*/ { uint32_t a_ = (r12 + 0x710u); uint32_t w_ = (r12 + 0x710u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*28b0*/ { uint32_t a_ = (r12 + 0x710u); uint32_t w_ = (r12 + 0x710u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6011425u) /* SDL_PauseAudio */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -401,7 +401,7 @@ void mixer_f_000028b4(rc_state *s) {
 L_28b4: RC_BLOCK(0x28b4u);
   /*28b4*/ r12 = (B + 0x28bcu) + 0x0u;
   /*28b8*/ r12 = r12 + 0xb000u;
-  /*28bc*/ { uint32_t a_ = (r12 + 0x708u); uint32_t w_ = (r12 + 0x708u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*28bc*/ { uint32_t a_ = (r12 + 0x708u); uint32_t w_ = (r12 + 0x708u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost218_strcmp); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -415,7 +415,7 @@ void mixer_f_000028c0(rc_state *s) {
 L_28c0: RC_BLOCK(0x28c0u);
   /*28c0*/ r12 = (B + 0x28c8u) + 0x0u;
   /*28c4*/ r12 = r12 + 0xb000u;
-  /*28c8*/ { uint32_t a_ = (r12 + 0x700u); uint32_t w_ = (r12 + 0x700u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*28c8*/ { uint32_t a_ = (r12 + 0x700u); uint32_t w_ = (r12 + 0x700u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6032401u) /* SDL_RWFromFile */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -429,7 +429,7 @@ void mixer_f_000028cc(rc_state *s) {
 L_28cc: RC_BLOCK(0x28ccu);
   /*28cc*/ r12 = (B + 0x28d4u) + 0x0u;
   /*28d0*/ r12 = r12 + 0xb000u;
-  /*28d4*/ { uint32_t a_ = (r12 + 0x6f8u); uint32_t w_ = (r12 + 0x6f8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*28d4*/ { uint32_t a_ = (r12 + 0x6f8u); uint32_t w_ = (r12 + 0x6f8u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost229_strrchr); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -443,7 +443,7 @@ void mixer_f_000028d8(rc_state *s) {
 L_28d8: RC_BLOCK(0x28d8u);
   /*28d8*/ r12 = (B + 0x28e0u) + 0x0u;
   /*28dc*/ r12 = r12 + 0xb000u;
-  /*28e0*/ { uint32_t a_ = (r12 + 0x6f0u); uint32_t w_ = (r12 + 0x6f0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*28e0*/ { uint32_t a_ = (r12 + 0x6f0u); uint32_t w_ = (r12 + 0x6f0u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6010601u) /* SDL_ClearError */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -457,7 +457,7 @@ void mixer_f_000028e4(rc_state *s) {
 L_28e4: RC_BLOCK(0x28e4u);
   /*28e4*/ r12 = (B + 0x28ecu) + 0x0u;
   /*28e8*/ r12 = r12 + 0xb000u;
-  /*28ec*/ { uint32_t a_ = (r12 + 0x6e8u); uint32_t w_ = (r12 + 0x6e8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*28ec*/ { uint32_t a_ = (r12 + 0x6e8u); uint32_t w_ = (r12 + 0x6e8u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x601024du) /* SDL_GetError */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -471,7 +471,7 @@ void mixer_f_000028f0(rc_state *s) {
 L_28f0: RC_BLOCK(0x28f0u);
   /*28f0*/ r12 = (B + 0x28f8u) + 0x0u;
   /*28f4*/ r12 = r12 + 0xb000u;
-  /*28f8*/ { uint32_t a_ = (r12 + 0x6e0u); uint32_t w_ = (r12 + 0x6e0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*28f8*/ { uint32_t a_ = (r12 + 0x6e0u); uint32_t w_ = (r12 + 0x6e0u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x60514e1u) /* SDL_Delay */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -485,7 +485,7 @@ void mixer_f_000028fc(rc_state *s) {
 L_28fc: RC_BLOCK(0x28fcu);
   /*28fc*/ r12 = (B + 0x2904u) + 0x0u;
   /*2900*/ r12 = r12 + 0xb000u;
-  /*2904*/ { uint32_t a_ = (r12 + 0x6d8u); uint32_t w_ = (r12 + 0x6d8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2904*/ { uint32_t a_ = (r12 + 0x6d8u); uint32_t w_ = (r12 + 0x6d8u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost225_strlen); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -499,7 +499,7 @@ void mixer_f_00002908(rc_state *s) {
 L_2908: RC_BLOCK(0x2908u);
   /*2908*/ r12 = (B + 0x2910u) + 0x0u;
   /*290c*/ r12 = r12 + 0xb000u;
-  /*2910*/ { uint32_t a_ = (r12 + 0x6d0u); uint32_t w_ = (r12 + 0x6d0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2910*/ { uint32_t a_ = (r12 + 0x6d0u); uint32_t w_ = (r12 + 0x6d0u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost219_strcpy); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -513,7 +513,7 @@ void mixer_f_00002914(rc_state *s) {
 L_2914: RC_BLOCK(0x2914u);
   /*2914*/ r12 = (B + 0x291cu) + 0x0u;
   /*2918*/ r12 = r12 + 0xb000u;
-  /*291c*/ { uint32_t a_ = (r12 + 0x6c8u); uint32_t w_ = (r12 + 0x6c8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*291c*/ { uint32_t a_ = (r12 + 0x6c8u); uint32_t w_ = (r12 + 0x6c8u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x601060du) /* SDL_Error */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -527,7 +527,7 @@ void mixer_f_00002920(rc_state *s) {
 L_2920: RC_BLOCK(0x2920u);
   /*2920*/ r12 = (B + 0x2928u) + 0x0u;
   /*2924*/ r12 = r12 + 0xb000u;
-  /*2928*/ { uint32_t a_ = (r12 + 0x6c0u); uint32_t w_ = (r12 + 0x6c0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2928*/ { uint32_t a_ = (r12 + 0x6c0u); uint32_t w_ = (r12 + 0x6c0u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost193_raise); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -541,7 +541,7 @@ void mixer_f_0000292c(rc_state *s) {
 L_292c: RC_BLOCK(0x292cu);
   /*292c*/ r12 = (B + 0x2934u) + 0x0u;
   /*2930*/ r12 = r12 + 0xb000u;
-  /*2934*/ { uint32_t a_ = (r12 + 0x6b8u); uint32_t w_ = (r12 + 0x6b8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2934*/ { uint32_t a_ = (r12 + 0x6b8u); uint32_t w_ = (r12 + 0x6b8u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost42_dl_unwind_find_exidx); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -555,7 +555,7 @@ void mixer_f_00002938(rc_state *s) {
 L_2938: RC_BLOCK(0x2938u);
   /*2938*/ r12 = (B + 0x2940u) + 0x0u;
   /*293c*/ r12 = r12 + 0xb000u;
-  /*2940*/ { uint32_t a_ = (r12 + 0x6b0u); uint32_t w_ = (r12 + 0x6b0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2940*/ { uint32_t a_ = (r12 + 0x6b0u); uint32_t w_ = (r12 + 0x6b0u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost21_abort); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -569,7 +569,7 @@ void mixer_f_00002944(rc_state *s) {
 L_2944: RC_BLOCK(0x2944u);
   /*2944*/ r12 = (B + 0x294cu) + 0x0u;
   /*2948*/ r12 = r12 + 0xb000u;
-  /*294c*/ { uint32_t a_ = (r12 + 0x6a8u); uint32_t w_ = (r12 + 0x6a8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*294c*/ { uint32_t a_ = (r12 + 0x6a8u); uint32_t w_ = (r12 + 0x6a8u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost153_memcpy); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -583,7 +583,7 @@ void mixer_f_00002950(rc_state *s) {
 L_2950: RC_BLOCK(0x2950u);
   /*2950*/ r12 = (B + 0x2958u) + 0x0u;
   /*2954*/ r12 = r12 + 0xb000u;
-  /*2958*/ { uint32_t a_ = (r12 + 0x6a0u); uint32_t w_ = (r12 + 0x6a0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2958*/ { uint32_t a_ = (r12 + 0x6a0u); uint32_t w_ = (r12 + 0x6a0u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6325351u) /* __cxa_begin_cleanup */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -597,7 +597,7 @@ void mixer_f_0000295c(rc_state *s) {
 L_295c: RC_BLOCK(0x295cu);
   /*295c*/ r12 = (B + 0x2964u) + 0x0u;
   /*2960*/ r12 = r12 + 0xb000u;
-  /*2964*/ { uint32_t a_ = (r12 + 0x698u); uint32_t w_ = (r12 + 0x698u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*2964*/ { uint32_t a_ = (r12 + 0x698u); uint32_t w_ = (r12 + 0x698u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x63252ddu) /* __cxa_type_match */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -634,38 +634,38 @@ L_29ac: RC_BLOCK(0x29acu);
   /*29be*/ /* =2a28 */ r0 = 0xffffff9cu;
   /*29c0*/ /* =2a2c */ r7 = 0xffffffa0u;
   /*29c2*/ /* =2a30 */ r6 = 0xffffffa4u;
-  /*29c4*/ r0 = LD32((r2 + r0));
+  /*29c4*/ r0 = SWD_STATIC_IMPORT_ADDR(0x630794du) /* SMPEG_actualSpec */;
   /*29c6*/ /* =2a34 */ r5 = 0xffffffa8u;
   /*29c8*/ /* =2a38 */ r4 = 0xffffffacu;
   /*29ca*/ ST32((r3 + 0x8u), r0);
-  /*29cc*/ r0 = LD32((r2 + r7));
+  /*29cc*/ r0 = SWD_STATIC_IMPORT_ADDR(0x6307869u) /* SMPEG_delete */;
   /*29ce*/ /* =2a3c */ r9 = 0xffffffb0u;
   /*29d2*/ /* =2a40 */ r8 = 0xffffffb4u;
   /*29d6*/ ST32((r3 + 0xcu), r0);
-  /*29d8*/ r0 = LD32((r2 + r6));
+  /*29d8*/ r0 = SWD_STATIC_IMPORT_ADDR(0x6307851u) /* SMPEG_enableaudio */;
   /*29da*/ /* =2a44 */ r12 = 0xffffffb8u;
   /*29de*/ /* =2a48 */ r7 = 0xffffffbcu;
   /*29e0*/ ST32((r3 + 0x10u), r0);
-  /*29e2*/ r0 = LD32((r2 + r5));
+  /*29e2*/ r0 = SWD_STATIC_IMPORT_ADDR(0x630785du) /* SMPEG_enablevideo */;
   /*29e4*/ /* =2a4c */ r6 = 0xffffffc0u;
   /*29e6*/ /* =2a50 */ r5 = 0xffffffc4u;
   /*29e8*/ ST32((r3 + 0x14u), r0);
-  /*29ea*/ r0 = LD32((r2 + r4));
+  /*29ea*/ r0 = SWD_STATIC_IMPORT_ADDR(0x6307811u) /* SMPEG_new_rwops */;
   /*29ec*/ /* =2a54 */ r4 = 0xffffffc8u;
   /*29ee*/ ST32((r3 + 0x18u), r0);
-  /*29f0*/ r0 = LD32((r2 + r9));
+  /*29f0*/ r0 = SWD_STATIC_IMPORT_ADDR(0x63078c5u) /* SMPEG_play */;
   /*29f4*/ ST32((r3 + 0x1cu), r0);
-  /*29f6*/ r0 = LD32((r2 + r8));
+  /*29f6*/ r0 = SWD_STATIC_IMPORT_ADDR(0x6307911u) /* SMPEG_playAudio */;
   /*29fa*/ ST32((r3 + 0x20u), r0);
-  /*29fc*/ r0 = LD32((r2 + r12));
+  /*29fc*/ r0 = SWD_STATIC_IMPORT_ADDR(0x63078e5u) /* SMPEG_rewind */;
   /*2a00*/ ST32((r3 + 0x24u), r0);
-  /*2a02*/ r0 = LD32((r2 + r7));
+  /*2a02*/ r0 = SWD_STATIC_IMPORT_ADDR(0x63078a9u) /* SMPEG_setvolume */;
   /*2a04*/ ST32((r3 + 0x28u), r0);
-  /*2a06*/ r0 = LD32((r2 + r6));
+  /*2a06*/ r0 = SWD_STATIC_IMPORT_ADDR(0x63078f9u) /* SMPEG_skip */;
   /*2a08*/ ST32((r3 + 0x2cu), r0);
-  /*2a0a*/ r0 = LD32((r2 + r5));
+  /*2a0a*/ r0 = SWD_STATIC_IMPORT_ADDR(0x6307881u) /* SMPEG_status */;
   /*2a0c*/ ST32((r3 + 0x30u), r0);
-  /*2a0e*/ r2 = LD32((r2 + r4));
+  /*2a0e*/ r2 = SWD_STATIC_IMPORT_ADDR(0x63078ddu) /* SMPEG_stop */;
   /*2a10*/ ST32((r3 + 0x34u), r2);
 L_2a12: RC_BLOCK(0x2a12u);
   /*2a12*/ r1 = ADDS(r1, 0x1u, 0);

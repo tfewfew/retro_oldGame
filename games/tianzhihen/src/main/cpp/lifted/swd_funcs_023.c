@@ -1653,7 +1653,7 @@ L_a8870: RC_BLOCK(0xa8870u);
   /*a8878*/ /* =a8b60 */ r2 = 0xffffe7bcu;
   /*a887a*/ r4 = r4 + (B + 0xa887eu);
   /*a887c*/ /* =a8b64 */ r3 = 0xfffffab4u;
-  /*a887e*/ r5 = LD32((r4 + r2));
+  /*a887e*/ r5 = SWD_HOST_IMPORT_ADDR(SwdHost16_stack_chk_guard);
   /*a8880*/ r2 = LD32((r5 + 0x0u));
   /*a8882*/ ST32((r13 + 0xc4u), r2);
   /*a8884*/ r6 = LD32((r4 + r3));

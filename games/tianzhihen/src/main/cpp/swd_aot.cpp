@@ -44,16 +44,6 @@ constexpr std::uint32_t kView = 0xece28;
 constexpr std::uint32_t kInputLocked = 0xeb698;
 constexpr std::uint32_t kUiMode = 0x1080ac;
 
-struct Import {
-    const char* module;
-    std::uint32_t offset;
-    const char* symbol;
-    bool weak;
-};
-constexpr Import imports[] = {
-#include "swd-imports.inc"
-};
-
 Module* FindModule(std::uint32_t pc) {
     for (Module& module : modules) {
         const auto base = module.base.load(std::memory_order_acquire);
@@ -119,35 +109,6 @@ rc_fn AotLookup(const GuestArena& arena, std::uint32_t pc) {
         return found != end && found->addr == offset ? found->fn : nullptr;
     }
     return nullptr;
-}
-
-bool AotAuditImports(const GuestArena& arena) {
-    unsigned resolved = 0, weak_null = 0, invalid = 0;
-    for (const auto& entry : imports) {
-        const auto module = std::find_if(std::begin(modules), std::end(modules), [&](const auto& m) {
-            return std::strcmp(m.code.soname, entry.module) == 0;
-        });
-        const auto base = module == std::end(modules) ? 0 : module->base.load();
-        const auto slot = base + entry.offset;
-        std::uint32_t value = 0;
-        if (base && arena.IsMapped(slot, sizeof(value))) {
-            std::memcpy(&value, arena.Ptr(slot), sizeof(value));
-            if (value && arena.IsMapped(value & ~1u)) {
-                ++resolved;
-                continue;
-            }
-            if (!value && entry.weak) {
-                ++weak_null;
-                continue;
-            }
-        }
-        ++invalid;
-        ARMBAT_LOG_ERROR("SwdAot", "invalid import: %s %s slot=%08x target=%08x",
-                         entry.module, entry.symbol, slot, value);
-    }
-    ARMBAT_LOG_INFO("SwdAot", "imports: %u mapped, %u weak null, %u invalid",
-                    resolved, weak_null, invalid);
-    return invalid == 0;
 }
 
 // Called on the game thread when publishing an input snapshot.

@@ -1326,7 +1326,7 @@ L_2468c: RC_BLOCK(0x2468cu);
   /*24692*/ r5 = r0;
   /*24694*/ /* =246d8 */ r1 = 0x3676u;
   /*24696*/ r3 = r3 + (B + 0x2469au);
-  /*24698*/ r3 = LD32((r3 + 0x0u));
+  /*24698*/ r3 = SWD_HOST_IMPORT_ADDR(SwdHost14_sF);
   /*2469a*/ r0 = r3 + 0xa8u;
   /*2469e*/ r1 = r1 + (B + 0x246a2u);
   /*246a0*/ r14 = B + 0x246a5u; CALL(smpeg_f_000073c4, B + 0x73c4u, B + 0x246a5u);
@@ -5020,7 +5020,7 @@ L_25bb4: RC_BLOCK(0x25bb4u);
   /*25bb4*/ /* =25c4c */ r3 = 0x10310u;
   /*25bb6*/ { uint32_t a_ = (r13 - 24u); uint32_t w_ = (r13 - 24u); ST32(a_ + 0u, r0); ST32(a_ + 4u, r1); ST32(a_ + 8u, r4); ST32(a_ + 12u, r5); ST32(a_ + 16u, r6); ST32(a_ + 20u, r14); r13 = w_; }
   /*25bb8*/ r3 = r3 + (B + 0x25bbcu);
-  /*25bba*/ r3 = LD32((r3 + 0x0u));
+  /*25bba*/ r3 = SWD_HOST_IMPORT_ADDR(SwdHost42_dl_unwind_find_exidx);
   /*25bbc*/ r4 = r0;
   /*25bbe*/ r6 = ADDS(r1, 0xfffffffdu, 1);
   /*25bc0*/ if (r3 == 0) goto L_25bd0;

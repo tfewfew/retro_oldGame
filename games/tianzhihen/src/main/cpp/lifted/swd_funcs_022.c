@@ -3896,7 +3896,7 @@ L_a41e4: RC_BLOCK(0xa41e4u);
   /*a41f0*/ /* =a4270 */ r7 = 0x3c4f6u;
   /*a41f2*/ { uint32_t r_ = 0xb4u; NZ(r_); r2 = r_; }
   /*a41f4*/ r9 = r9 + (B + 0xa41f8u);
-  /*a41f6*/ r9 = LD32((r9 + 0x0u));
+  /*a41f6*/ r9 = SWD_HOST_IMPORT_ADDR(SwdHost16_stack_chk_guard);
   /*a41fa*/ r0 = r13;
   /*a41fc*/ r3 = LD32((r9 + 0x0u));
   /*a4200*/ ST32((r13 + 0xb4u), r3);

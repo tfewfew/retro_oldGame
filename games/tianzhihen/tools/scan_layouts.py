@@ -83,8 +83,8 @@ class Module:
         return int.from_bytes(bytes(values), "little") if None not in values else None
 
 
-def catalog(db):
-    text = (CPP / "static_images.cpp").read_text(encoding="utf-8")
+def catalog(db, image_path=CPP / "static_images.cpp", lifted=CPP / "lifted"):
+    text = image_path.read_text(encoding="utf-8")
     sections = dict(SECTION.findall(text))
     modules = {}
     for soname, base, size, name in IMAGE.findall(text):
@@ -106,7 +106,7 @@ def catalog(db):
             data = re.findall(r"0x([0-9a-f]{2})\b", sections[key])
             module.initial.update(enumerate(map(number, data), number(offset)))
         for offset, function, symbol in ENTRY.findall(
-                (CPP / "lifted" / f"{name}_table.c").read_text(encoding="utf-8")):
+                (lifted / f"{name}_table.c").read_text(encoding="utf-8")):
             module.entries[number(offset)] = (function, symbol or None)
             db.execute("INSERT INTO entry_points VALUES (?, ?, ?, ?)",
                        (name, number(offset), function, symbol or None))
@@ -218,10 +218,10 @@ def scan_function(db, module, name, body):
     return seen
 
 
-def scan(db):
-    modules = catalog(db)
+def scan(db, image_path=CPP / "static_images.cpp", lifted=CPP / "lifted"):
+    modules = catalog(db, image_path, lifted)
     counts = defaultdict(Counter)
-    for path in sorted((CPP / "lifted").glob("*_funcs_*.c")):
+    for path in sorted(lifted.glob("*_funcs_*.c")):
         module = modules[path.name.split("_funcs_")[0]]
         text = path.read_text(encoding="utf-8")
         expected = Counter(OPERATION.findall(re.sub(r"/\*.*?\*/", "", text, flags=re.S)))

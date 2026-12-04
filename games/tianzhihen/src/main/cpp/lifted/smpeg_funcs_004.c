@@ -164,7 +164,7 @@ L_1cb8e: RC_BLOCK(0x1cb8eu);
   /*1cb98*/ { uint32_t r_ = 0x1u; NZ(r_); r1 = r_; }
   /*1cb9a*/ /* =1cbe0 */ r0 = 0xae94u;
   /*1cb9c*/ { uint32_t r_ = 0x28u; NZ(r_); r2 = r_; }
-  /*1cb9e*/ r3 = LD32((r5 + r3));
+  /*1cb9e*/ r3 = SWD_HOST_IMPORT_ADDR(SwdHost14_sF);
   /*1cba0*/ r0 = r0 + (B + 0x1cba4u);
   /*1cba2*/ r3 = ADDS(r3, 0xa8u, 0);
   /*1cba4*/ r14 = B + 0x1cba9u; CALL(smpeg_f_000073f4, B + 0x73f4u, B + 0x1cba9u);
@@ -183,7 +183,7 @@ L_1cbb8: RC_BLOCK(0x1cbb8u);
 L_1cbbe: RC_BLOCK(0x1cbbeu);
   /*1cbbe*/ /* =1cbdc */ r3 = 0xffffff08u;
   /*1cbc0*/ { uint32_t r_ = 0xau; NZ(r_); r0 = r_; }
-  /*1cbc2*/ r1 = LD32((r5 + r3));
+  /*1cbc2*/ r1 = SWD_HOST_IMPORT_ADDR(SwdHost14_sF);
   /*1cbc4*/ r1 = ADDS(r1, 0xa8u, 0);
   /*1cbc6*/ r14 = B + 0x1cbcbu; CALL(smpeg_f_000074c0, B + 0x74c0u, B + 0x1cbcbu);
 L_1cbca: RC_BLOCK(0x1cbcau);
@@ -6101,7 +6101,7 @@ L_205e8: RC_BLOCK(0x205e8u);
   /*205f4*/ r8 = r0;
   /*205f6*/ r6 = LD32((r0 + 0xcu));
   /*205f8*/ r4 = r4 + (B + 0x205fcu);
-  /*205fa*/ r4 = LD32((r4 + 0x0u));
+  /*205fa*/ r4 = SWD_HOST_IMPORT_ADDR(SwdHost16_stack_chk_guard);
   /*205fc*/ r1 = LD32((r0 + 0x8u));
   /*205fe*/ ST32((r13 + 0xc4u), r4);
   /*20600*/ r2 = LD32((r4 + 0x0u));

@@ -2020,7 +2020,7 @@ L_8684: RC_BLOCK(0x8684u);
   /*868e*/ r1 = LD32((r0 + 0x4u));
   /*8690*/ { uint32_t r_ = 0x0u; NZ(r_); r2 = r_; }
   /*8692*/ r6 = r6 + (B + 0x8696u);
-  /*8694*/ r6 = LD32((r6 + 0x0u));
+  /*8694*/ r6 = SWD_HOST_IMPORT_ADDR(SwdHost16_stack_chk_guard);
   /*8696*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
   /*8698*/ r8 = r0;
   /*869a*/ r10 = r13 + 0x10u;

@@ -30,13 +30,13 @@ public:
 
     std::uint32_t Symbol(std::uint32_t handle, std::string_view name) const;
 
-    // Exported by any module opened so far; used to satisfy imports.
+    // Exported by any module opened so far; used by explicit symbol lookups.
     std::uint32_t Resolve(std::string_view name) const;
 
     // dlopen, dlsym, dlclose, dlerror.
     void RegisterFunctions(HleRegistry& registry);
 
-    std::uint32_t OpenStatic(const StaticImage& image, HleRegistry& hle, std::string* error);
+    std::uint32_t OpenStatic(const StaticImage& image, std::string* error);
 
     std::size_t Count() const { return libraries_.size(); }
 

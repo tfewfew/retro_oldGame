@@ -2,7 +2,7 @@
 
 [`src/main/cpp`](src/main/cpp) 包含游戏和 SDL 的转译 C、从原版 ELF 提取的 [静态数据](src/main/cpp/static_images.cpp)，以及 Android 兼容层源码。`:app:assembleDebug` 直接编译这些源码，生成 `lib/arm64-v8a/libswd3e_aot.so`。构建和启动均无需原版 APK、ARMv7 库或来宾 Bionic。
 
-静态数据保留原版的 32 位地址布局、全局变量初值、导出表、导入槽和构造函数。兼容层在启动时绑定 Android ARM64 系统接口。游戏执行由静态转译的 ARM64 代码完成，遇到缺失入口时会记录地址并停止该次调用。
+静态数据保留原版的 32 位地址布局、全局变量初值、导出表和构造函数。导入由源码中的静态模块地址和宿主符号表提供，启动时无需写回旧导入槽。游戏执行由静态转译的 ARM64 代码完成，遇到缺失入口时会记录地址并停止该次调用。
 
 需要 Python 3.10 或更高版本、Android NDK `29.0.14206865`、CMake 3.24 或更高版本和 Ninja。默认从 Android SDK 的 `ndk/29.0.14206865` 和 `cmake/3.31.6` 取工具。在 `local.properties` 或对应的 Gradle `-P` 参数中可配置如下路径。
 

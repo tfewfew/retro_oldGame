@@ -5,13 +5,15 @@ file(GLOB lifted_sources CONFIGURE_DEPENDS lifted/*.c)
 add_library(swd3e_lifted STATIC ${lifted_sources})
 target_include_directories(swd3e_lifted PUBLIC lifted/runtime)
 target_compile_options(swd3e_lifted PRIVATE -O1 -ffp-contract=off -fno-math-errno
-    -Wno-parentheses-equality -ffunction-sections -fdata-sections -fvisibility=hidden)
+    -Wno-parentheses-equality -ffunction-sections -fdata-sections -fvisibility=hidden
+    -include "${CMAKE_CURRENT_SOURCE_DIR}/swd_imports.h")
 set_target_properties(swd3e_lifted PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 add_library(swd3e_aot SHARED
     swd_jni.cpp
     swd_input.cpp
     swd_aot.cpp
+    swd_imports.cpp
     static_images.cpp
     android64_bridges.cpp
     armbat/src/armbat/version.cpp

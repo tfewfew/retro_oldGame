@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from source_inputs import HERE, LIBRARIES, inputs, run, upstream, write_changed
-from elf_imports import audit_table
+from bind_imports import bind_imports
 from extract_static import generate_static
 
 DROIDLIFT = ("https://github.com/thedankest/droidlift.git", "71df8d4157b5ebb17cffc14230bff2dea5eb4a64")
@@ -35,7 +35,7 @@ def build_recompiler(droidlift, scratch, zig):
     return tool
 
 
-def copy_sources(staged, droidlift, output, libraries):
+def copy_sources(staged, droidlift, output):
     output.mkdir(parents=True, exist_ok=True)
     for file in staged.iterdir():
         if file.suffix in (".c", ".h", ".txt"):
@@ -43,7 +43,6 @@ def copy_sources(staged, droidlift, output, libraries):
             source = source.replace(b"Derived from the game binary: never commit.",
                                     b"Derived from the pinned ARMv7 ELF.", 1)
             write_changed(output / file.name, source.rstrip(b"\n") + b"\n")
-    write_changed(output / "swd-imports.inc", audit_table(libraries).encode("ascii"))
 
     runtime = output / "runtime"
     runtime.mkdir(exist_ok=True)
@@ -79,7 +78,8 @@ def main():
         generate_static(libraries, staged, args.static_output)
         fixes = Path(__file__).with_name("lifted-fixes.patch").resolve()
         run("git", "-C", staged, "apply", "--ignore-space-change", fixes)
-        copy_sources(staged, droidlift, args.output, libraries)
+        bind_imports(staged, args.static_output, args.static_output.parent)
+        copy_sources(staged, droidlift, args.output)
 
 
 if __name__ == "__main__":

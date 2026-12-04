@@ -546,7 +546,7 @@ L_a628: RC_BLOCK(0xa628u);
   /*a628*/ /* =a6c0 */ r3 = 0x3908u;
   /*a62a*/ { uint32_t a_ = (r13 - 24u); uint32_t w_ = (r13 - 24u); ST32(a_ + 0u, r0); ST32(a_ + 4u, r1); ST32(a_ + 8u, r4); ST32(a_ + 12u, r5); ST32(a_ + 16u, r6); ST32(a_ + 20u, r14); r13 = w_; }
   /*a62c*/ r3 = r3 + (B + 0xa630u);
-  /*a62e*/ r3 = LD32((r3 + 0x0u));
+  /*a62e*/ r3 = SWD_HOST_IMPORT_ADDR(SwdHost42_dl_unwind_find_exidx);
   /*a630*/ r4 = r0;
   /*a632*/ r6 = ADDS(r1, 0xfffffffdu, 1);
   /*a634*/ if (r3 == 0) goto L_a644;
@@ -1602,7 +1602,7 @@ L_ac78: RC_BLOCK(0xac78u);
   /*ac7a*/ r0 = r6;
   /*ac7c*/ { uint32_t r_ = 0xfu; NZ(r_); r1 = r_; }
   /*ac7e*/ r2 = r2 + (B + 0xac82u);
-  /*ac80*/ r2 = LD32((r2 + 0x0u));
+  /*ac80*/ r2 = SWD_STATIC_IMPORT_ADDR(0x63253f1u) /* __cxa_call_unexpected */;
   /*ac82*/ { RC_TICK(); goto L_ab88; }
 L_ac84: RC_BLOCK(0xac84u);
   /*ac84*/ { uint32_t r_ = 0x9u; NZ(r_); r0 = r_; }

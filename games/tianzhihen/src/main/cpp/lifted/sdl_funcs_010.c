@@ -12411,7 +12411,7 @@ L_76f74: RC_BLOCK(0x76f74u);
   /*76f7e*/ /* =7700c */ r5 = 0x40c1eu;
   /*76f80*/ r4 = r4 + (B + 0x76f84u);
   /*76f82*/ r5 = r5 + (B + 0x76f86u);
-  /*76f84*/ r5 = LD32((r5 + 0x0u));
+  /*76f84*/ r5 = SWD_HOST_IMPORT_ADDR(SwdHost16_stack_chk_guard);
   /*76f86*/ r2 = LD32((r4 + 0x0u));
   /*76f88*/ r1 = LD32((r5 + 0x0u));
   /*76f8a*/ r3 = LD32((r2 + 0xecu));

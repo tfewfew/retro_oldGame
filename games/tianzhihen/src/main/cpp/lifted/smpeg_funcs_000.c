@@ -9,7 +9,7 @@ void smpeg_f_00007280(rc_state *s) {
 L_7280: RC_BLOCK(0x7280u);
   /*7280*/ r12 = (B + 0x7288u) + 0x0u;
   /*7284*/ r12 = r12 + 0x2e000u;
-  /*7288*/ { uint32_t a_ = (r12 + 0xc60u); uint32_t w_ = (r12 + 0xc60u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7288*/ { uint32_t a_ = (r12 + 0xc60u); uint32_t w_ = (r12 + 0xc60u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost8_cxa_atexit); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -23,7 +23,7 @@ void smpeg_f_0000728c(rc_state *s) {
 L_728c: RC_BLOCK(0x728cu);
   /*728c*/ r12 = (B + 0x7294u) + 0x0u;
   /*7290*/ r12 = r12 + 0x2e000u;
-  /*7294*/ { uint32_t a_ = (r12 + 0xc58u); uint32_t w_ = (r12 + 0xc58u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7294*/ { uint32_t a_ = (r12 + 0xc58u); uint32_t w_ = (r12 + 0xc58u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost11_cxa_finalize); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -37,7 +37,7 @@ void smpeg_f_00007298(rc_state *s) {
 L_7298: RC_BLOCK(0x7298u);
   /*7298*/ r12 = (B + 0x72a0u) + 0x0u;
   /*729c*/ r12 = r12 + 0x2e000u;
-  /*72a0*/ { uint32_t a_ = (r12 + 0xc50u); uint32_t w_ = (r12 + 0xc50u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*72a0*/ { uint32_t a_ = (r12 + 0xc50u); uint32_t w_ = (r12 + 0xc50u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost155_memset); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -51,7 +51,7 @@ void smpeg_f_000072a4(rc_state *s) {
 L_72a4: RC_BLOCK(0x72a4u);
   /*72a4*/ r12 = (B + 0x72acu) + 0x0u;
   /*72a8*/ r12 = r12 + 0x2e000u;
-  /*72ac*/ { uint32_t a_ = (r12 + 0xc48u); uint32_t w_ = (r12 + 0xc48u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*72ac*/ { uint32_t a_ = (r12 + 0xc48u); uint32_t w_ = (r12 + 0xc48u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost211_sprintf); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -65,7 +65,7 @@ void smpeg_f_000072b0(rc_state *s) {
 L_72b0: RC_BLOCK(0x72b0u);
   /*72b0*/ r12 = (B + 0x72b8u) + 0x0u;
   /*72b4*/ r12 = r12 + 0x2e000u;
-  /*72b8*/ { uint32_t a_ = (r12 + 0xc40u); uint32_t w_ = (r12 + 0xc40u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*72b8*/ { uint32_t a_ = (r12 + 0xc40u); uint32_t w_ = (r12 + 0xc40u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost242_vsprintf); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -79,7 +79,7 @@ void smpeg_f_000072bc(rc_state *s) {
 L_72bc: RC_BLOCK(0x72bcu);
   /*72bc*/ r12 = (B + 0x72c4u) + 0x0u;
   /*72c0*/ r12 = r12 + 0x2e000u;
-  /*72c4*/ { uint32_t a_ = (r12 + 0xc38u); uint32_t w_ = (r12 + 0xc38u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*72c4*/ { uint32_t a_ = (r12 + 0xc38u); uint32_t w_ = (r12 + 0xc38u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6032401u) /* SDL_RWFromFile */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -93,7 +93,7 @@ void smpeg_f_000072c8(rc_state *s) {
 L_72c8: RC_BLOCK(0x72c8u);
   /*72c8*/ r12 = (B + 0x72d0u) + 0x0u;
   /*72cc*/ r12 = r12 + 0x2e000u;
-  /*72d0*/ { uint32_t a_ = (r12 + 0xc30u); uint32_t w_ = (r12 + 0xc30u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*72d0*/ { uint32_t a_ = (r12 + 0xc30u); uint32_t w_ = (r12 + 0xc30u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x601024du) /* SDL_GetError */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -107,7 +107,7 @@ void smpeg_f_000072d4(rc_state *s) {
 L_72d4: RC_BLOCK(0x72d4u);
   /*72d4*/ r12 = (B + 0x72dcu) + 0x0u;
   /*72d8*/ r12 = r12 + 0x2e000u;
-  /*72dc*/ { uint32_t a_ = (r12 + 0xc28u); uint32_t w_ = (r12 + 0xc28u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*72dc*/ { uint32_t a_ = (r12 + 0xc28u); uint32_t w_ = (r12 + 0xc28u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost49_fdopen); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -121,7 +121,7 @@ void smpeg_f_000072e0(rc_state *s) {
 L_72e0: RC_BLOCK(0x72e0u);
   /*72e0*/ r12 = (B + 0x72e8u) + 0x0u;
   /*72e4*/ r12 = r12 + 0x2e000u;
-  /*72e8*/ { uint32_t a_ = (r12 + 0xc20u); uint32_t w_ = (r12 + 0xc20u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*72e8*/ { uint32_t a_ = (r12 + 0xc20u); uint32_t w_ = (r12 + 0xc20u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6032281u) /* SDL_RWFromFP */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -135,7 +135,7 @@ void smpeg_f_000072ec(rc_state *s) {
 L_72ec: RC_BLOCK(0x72ecu);
   /*72ec*/ r12 = (B + 0x72f4u) + 0x0u;
   /*72f0*/ r12 = r12 + 0x2e000u;
-  /*72f4*/ { uint32_t a_ = (r12 + 0xc18u); uint32_t w_ = (r12 + 0xc18u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*72f4*/ { uint32_t a_ = (r12 + 0xc18u); uint32_t w_ = (r12 + 0xc18u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost13_errno); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -149,7 +149,7 @@ void smpeg_f_000072f8(rc_state *s) {
 L_72f8: RC_BLOCK(0x72f8u);
   /*72f8*/ r12 = (B + 0x7300u) + 0x0u;
   /*72fc*/ r12 = r12 + 0x2e000u;
-  /*7300*/ { uint32_t a_ = (r12 + 0xc10u); uint32_t w_ = (r12 + 0xc10u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7300*/ { uint32_t a_ = (r12 + 0xc10u); uint32_t w_ = (r12 + 0xc10u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost221_strerror); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -163,7 +163,7 @@ void smpeg_f_00007304(rc_state *s) {
 L_7304: RC_BLOCK(0x7304u);
   /*7304*/ r12 = (B + 0x730cu) + 0x0u;
   /*7308*/ r12 = r12 + 0x2e000u;
-  /*730c*/ { uint32_t a_ = (r12 + 0xc08u); uint32_t w_ = (r12 + 0xc08u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*730c*/ { uint32_t a_ = (r12 + 0xc08u); uint32_t w_ = (r12 + 0xc08u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost153_memcpy); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -177,7 +177,7 @@ void smpeg_f_00007310(rc_state *s) {
 L_7310: RC_BLOCK(0x7310u);
   /*7310*/ r12 = (B + 0x7318u) + 0x0u;
   /*7314*/ r12 = r12 + 0x2e000u;
-  /*7318*/ { uint32_t a_ = (r12 + 0xc00u); uint32_t w_ = (r12 + 0xc00u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7318*/ { uint32_t a_ = (r12 + 0xc00u); uint32_t w_ = (r12 + 0xc00u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x60322cdu) /* SDL_RWFromMem */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -191,7 +191,7 @@ void smpeg_f_0000731c(rc_state *s) {
 L_731c: RC_BLOCK(0x731cu);
   /*731c*/ r12 = (B + 0x7324u) + 0x0u;
   /*7320*/ r12 = r12 + 0x2e000u;
-  /*7324*/ { uint32_t a_ = (r12 + 0xbf8u); uint32_t w_ = (r12 + 0xbf8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7324*/ { uint32_t a_ = (r12 + 0xbf8u); uint32_t w_ = (r12 + 0xbf8u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost150_malloc); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -205,7 +205,7 @@ void smpeg_f_00007328(rc_state *s) {
 L_7328: RC_BLOCK(0x7328u);
   /*7328*/ r12 = (B + 0x7330u) + 0x0u;
   /*732c*/ r12 = r12 + 0x2e000u;
-  /*7330*/ { uint32_t a_ = (r12 + 0xbf0u); uint32_t w_ = (r12 + 0xbf0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7330*/ { uint32_t a_ = (r12 + 0xbf0u); uint32_t w_ = (r12 + 0xbf0u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6050d05u) /* SDL_CreateSemaphore */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -219,7 +219,7 @@ void smpeg_f_00007334(rc_state *s) {
 L_7334: RC_BLOCK(0x7334u);
   /*7334*/ r12 = (B + 0x733cu) + 0x0u;
   /*7338*/ r12 = r12 + 0x2e000u;
-  /*733c*/ { uint32_t a_ = (r12 + 0xbe8u); uint32_t w_ = (r12 + 0xbe8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*733c*/ { uint32_t a_ = (r12 + 0xbe8u); uint32_t w_ = (r12 + 0xbe8u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6050e25u) /* SDL_SemPost */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -233,7 +233,7 @@ void smpeg_f_00007340(rc_state *s) {
 L_7340: RC_BLOCK(0x7340u);
   /*7340*/ r12 = (B + 0x7348u) + 0x0u;
   /*7344*/ r12 = r12 + 0x2e000u;
-  /*7348*/ { uint32_t a_ = (r12 + 0xbe0u); uint32_t w_ = (r12 + 0xbe0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7348*/ { uint32_t a_ = (r12 + 0xbe0u); uint32_t w_ = (r12 + 0xbe0u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6050e01u) /* SDL_SemValue */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -247,7 +247,7 @@ void smpeg_f_0000734c(rc_state *s) {
 L_734c: RC_BLOCK(0x734cu);
   /*734c*/ r12 = (B + 0x7354u) + 0x0u;
   /*7350*/ r12 = r12 + 0x2e000u;
-  /*7354*/ { uint32_t a_ = (r12 + 0xbd8u); uint32_t w_ = (r12 + 0xbd8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7354*/ { uint32_t a_ = (r12 + 0xbd8u); uint32_t w_ = (r12 + 0xbd8u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6050d41u) /* SDL_DestroySemaphore */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -261,7 +261,7 @@ void smpeg_f_00007358(rc_state *s) {
 L_7358: RC_BLOCK(0x7358u);
   /*7358*/ r12 = (B + 0x7360u) + 0x0u;
   /*735c*/ r12 = r12 + 0x2e000u;
-  /*7360*/ { uint32_t a_ = (r12 + 0xbd0u); uint32_t w_ = (r12 + 0xbd0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7360*/ { uint32_t a_ = (r12 + 0xbd0u); uint32_t w_ = (r12 + 0xbd0u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost57_free); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -275,7 +275,7 @@ void smpeg_f_00007364(rc_state *s) {
 L_7364: RC_BLOCK(0x7364u);
   /*7364*/ r12 = (B + 0x736cu) + 0x0u;
   /*7368*/ r12 = r12 + 0x2e000u;
-  /*736c*/ { uint32_t a_ = (r12 + 0xbc8u); uint32_t w_ = (r12 + 0xbc8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*736c*/ { uint32_t a_ = (r12 + 0xbc8u); uint32_t w_ = (r12 + 0xbc8u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6050d79u) /* SDL_SemWait */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -289,7 +289,7 @@ void smpeg_f_00007370(rc_state *s) {
 L_7370: RC_BLOCK(0x7370u);
   /*7370*/ r12 = (B + 0x7378u) + 0x0u;
   /*7374*/ r12 = r12 + 0x2e000u;
-  /*7378*/ { uint32_t a_ = (r12 + 0xbc0u); uint32_t w_ = (r12 + 0xbc0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7378*/ { uint32_t a_ = (r12 + 0xbc0u); uint32_t w_ = (r12 + 0xbc0u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost154_memmove); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -303,7 +303,7 @@ void smpeg_f_0000737c(rc_state *s) {
 L_737c: RC_BLOCK(0x737cu);
   /*737c*/ r12 = (B + 0x7384u) + 0x0u;
   /*7380*/ r12 = r12 + 0x2e000u;
-  /*7384*/ { uint32_t a_ = (r12 + 0xbb8u); uint32_t w_ = (r12 + 0xbb8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7384*/ { uint32_t a_ = (r12 + 0xbb8u); uint32_t w_ = (r12 + 0xbb8u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6050c01u) /* SDL_CreateMutex */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -317,7 +317,7 @@ void smpeg_f_00007388(rc_state *s) {
 L_7388: RC_BLOCK(0x7388u);
   /*7388*/ r12 = (B + 0x7390u) + 0x0u;
   /*738c*/ r12 = r12 + 0x2e000u;
-  /*7390*/ { uint32_t a_ = (r12 + 0xbb0u); uint32_t w_ = (r12 + 0xbb0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7390*/ { uint32_t a_ = (r12 + 0xbb0u); uint32_t w_ = (r12 + 0xbb0u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6050c51u) /* SDL_DestroyMutex */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -331,7 +331,7 @@ void smpeg_f_00007394(rc_state *s) {
 L_7394: RC_BLOCK(0x7394u);
   /*7394*/ r12 = (B + 0x739cu) + 0x0u;
   /*7398*/ r12 = r12 + 0x2e000u;
-  /*739c*/ { uint32_t a_ = (r12 + 0xba8u); uint32_t w_ = (r12 + 0xba8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*739c*/ { uint32_t a_ = (r12 + 0xba8u); uint32_t w_ = (r12 + 0xba8u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6050c69u) /* SDL_LockMutex */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -345,7 +345,7 @@ void smpeg_f_000073a0(rc_state *s) {
 L_73a0: RC_BLOCK(0x73a0u);
   /*73a0*/ r12 = (B + 0x73a8u) + 0x0u;
   /*73a4*/ r12 = r12 + 0x2e000u;
-  /*73a8*/ { uint32_t a_ = (r12 + 0xba0u); uint32_t w_ = (r12 + 0xba0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*73a8*/ { uint32_t a_ = (r12 + 0xba0u); uint32_t w_ = (r12 + 0xba0u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6050cd5u) /* SDL_UnlockMutex */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -359,7 +359,7 @@ void smpeg_f_000073ac(rc_state *s) {
 L_73ac: RC_BLOCK(0x73acu);
   /*73ac*/ r12 = (B + 0x73b4u) + 0x0u;
   /*73b0*/ r12 = r12 + 0x2e000u;
-  /*73b4*/ { uint32_t a_ = (r12 + 0xb98u); uint32_t w_ = (r12 + 0xb98u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*73b4*/ { uint32_t a_ = (r12 + 0xb98u); uint32_t w_ = (r12 + 0xb98u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost161_perror); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -373,7 +373,7 @@ void smpeg_f_000073b8(rc_state *s) {
 L_73b8: RC_BLOCK(0x73b8u);
   /*73b8*/ r12 = (B + 0x73c0u) + 0x0u;
   /*73bc*/ r12 = r12 + 0x2e000u;
-  /*73c0*/ { uint32_t a_ = (r12 + 0xb90u); uint32_t w_ = (r12 + 0xb90u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*73c0*/ { uint32_t a_ = (r12 + 0xb90u); uint32_t w_ = (r12 + 0xb90u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost195_realloc); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -387,7 +387,7 @@ void smpeg_f_000073c4(rc_state *s) {
 L_73c4: RC_BLOCK(0x73c4u);
   /*73c4*/ r12 = (B + 0x73ccu) + 0x0u;
   /*73c8*/ r12 = r12 + 0x2e000u;
-  /*73cc*/ { uint32_t a_ = (r12 + 0xb88u); uint32_t w_ = (r12 + 0xb88u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*73cc*/ { uint32_t a_ = (r12 + 0xb88u); uint32_t w_ = (r12 + 0xb88u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost54_fprintf); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -401,7 +401,7 @@ void smpeg_f_000073d0(rc_state *s) {
 L_73d0: RC_BLOCK(0x73d0u);
   /*73d0*/ r12 = (B + 0x73d8u) + 0x0u;
   /*73d4*/ r12 = r12 + 0x2e000u;
-  /*73d8*/ { uint32_t a_ = (r12 + 0xb80u); uint32_t w_ = (r12 + 0xb80u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*73d8*/ { uint32_t a_ = (r12 + 0xb80u); uint32_t w_ = (r12 + 0xb80u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x601145du) /* SDL_LockAudio */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -415,7 +415,7 @@ void smpeg_f_000073dc(rc_state *s) {
 L_73dc: RC_BLOCK(0x73dcu);
   /*73dc*/ r12 = (B + 0x73e4u) + 0x0u;
   /*73e0*/ r12 = r12 + 0x2e000u;
-  /*73e4*/ { uint32_t a_ = (r12 + 0xb78u); uint32_t w_ = (r12 + 0xb78u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*73e4*/ { uint32_t a_ = (r12 + 0xb78u); uint32_t w_ = (r12 + 0xb78u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6011495u) /* SDL_UnlockAudio */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -429,7 +429,7 @@ void smpeg_f_000073e8(rc_state *s) {
 L_73e8: RC_BLOCK(0x73e8u);
   /*73e8*/ r12 = (B + 0x73f0u) + 0x0u;
   /*73ec*/ r12 = r12 + 0x2e000u;
-  /*73f0*/ { uint32_t a_ = (r12 + 0xb70u); uint32_t w_ = (r12 + 0xb70u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*73f0*/ { uint32_t a_ = (r12 + 0xb70u); uint32_t w_ = (r12 + 0xb70u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6051439u) /* SDL_GetTicks */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -443,7 +443,7 @@ void smpeg_f_000073f4(rc_state *s) {
 L_73f4: RC_BLOCK(0x73f4u);
   /*73f4*/ r12 = (B + 0x73fcu) + 0x0u;
   /*73f8*/ r12 = r12 + 0x2e000u;
-  /*73fc*/ { uint32_t a_ = (r12 + 0xb68u); uint32_t w_ = (r12 + 0xb68u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*73fc*/ { uint32_t a_ = (r12 + 0xb68u); uint32_t w_ = (r12 + 0xb68u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost61_fwrite); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -457,7 +457,7 @@ void smpeg_f_00007400(rc_state *s) {
 L_7400: RC_BLOCK(0x7400u);
   /*7400*/ r12 = (B + 0x7408u) + 0x0u;
   /*7404*/ r12 = r12 + 0x2e000u;
-  /*7408*/ { uint32_t a_ = (r12 + 0xb60u); uint32_t w_ = (r12 + 0xb60u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7408*/ { uint32_t a_ = (r12 + 0xb60u); uint32_t w_ = (r12 + 0xb60u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6011bb5u) /* SDL_OpenAudio */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -471,7 +471,7 @@ void smpeg_f_0000740c(rc_state *s) {
 L_740c: RC_BLOCK(0x740cu);
   /*740c*/ r12 = (B + 0x7414u) + 0x0u;
   /*7410*/ r12 = r12 + 0x2e000u;
-  /*7414*/ { uint32_t a_ = (r12 + 0xb58u); uint32_t w_ = (r12 + 0xb58u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7414*/ { uint32_t a_ = (r12 + 0xb58u); uint32_t w_ = (r12 + 0xb58u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6011425u) /* SDL_PauseAudio */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -485,7 +485,7 @@ void smpeg_f_00007418(rc_state *s) {
 L_7418: RC_BLOCK(0x7418u);
   /*7418*/ r12 = (B + 0x7420u) + 0x0u;
   /*741c*/ r12 = r12 + 0x2e000u;
-  /*7420*/ { uint32_t a_ = (r12 + 0xb50u); uint32_t w_ = (r12 + 0xb50u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7420*/ { uint32_t a_ = (r12 + 0xb50u); uint32_t w_ = (r12 + 0xb50u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6050945u) /* SDL_CreateThread */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -499,7 +499,7 @@ void smpeg_f_00007424(rc_state *s) {
 L_7424: RC_BLOCK(0x7424u);
   /*7424*/ r12 = (B + 0x742cu) + 0x0u;
   /*7428*/ r12 = r12 + 0x2e000u;
-  /*742c*/ { uint32_t a_ = (r12 + 0xb48u); uint32_t w_ = (r12 + 0xb48u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*742c*/ { uint32_t a_ = (r12 + 0xb48u); uint32_t w_ = (r12 + 0xb48u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6050a39u) /* SDL_WaitThread */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -513,7 +513,7 @@ void smpeg_f_00007430(rc_state *s) {
 L_7430: RC_BLOCK(0x7430u);
   /*7430*/ r12 = (B + 0x7438u) + 0x0u;
   /*7434*/ r12 = r12 + 0x2e000u;
-  /*7438*/ { uint32_t a_ = (r12 + 0xb40u); uint32_t w_ = (r12 + 0xb40u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7438*/ { uint32_t a_ = (r12 + 0xb40u); uint32_t w_ = (r12 + 0xb40u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x60114d1u) /* SDL_CloseAudio */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -527,7 +527,7 @@ void smpeg_f_0000743c(rc_state *s) {
 L_743c: RC_BLOCK(0x743cu);
   /*743c*/ r12 = (B + 0x7444u) + 0x0u;
   /*7440*/ r12 = r12 + 0x2e000u;
-  /*7444*/ { uint32_t a_ = (r12 + 0xb38u); uint32_t w_ = (r12 + 0xb38u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7444*/ { uint32_t a_ = (r12 + 0xb38u); uint32_t w_ = (r12 + 0xb38u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost209_sin); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -541,7 +541,7 @@ void smpeg_f_00007448(rc_state *s) {
 L_7448: RC_BLOCK(0x7448u);
   /*7448*/ r12 = (B + 0x7450u) + 0x0u;
   /*744c*/ r12 = r12 + 0x2e000u;
-  /*7450*/ { uint32_t a_ = (r12 + 0xb30u); uint32_t w_ = (r12 + 0xb30u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7450*/ { uint32_t a_ = (r12 + 0xb30u); uint32_t w_ = (r12 + 0xb30u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost34_cos); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -555,7 +555,7 @@ void smpeg_f_00007454(rc_state *s) {
 L_7454: RC_BLOCK(0x7454u);
   /*7454*/ r12 = (B + 0x745cu) + 0x0u;
   /*7458*/ r12 = r12 + 0x2e000u;
-  /*745c*/ { uint32_t a_ = (r12 + 0xb28u); uint32_t w_ = (r12 + 0xb28u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*745c*/ { uint32_t a_ = (r12 + 0xb28u); uint32_t w_ = (r12 + 0xb28u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost162_pow); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -569,7 +569,7 @@ void smpeg_f_00007460(rc_state *s) {
 L_7460: RC_BLOCK(0x7460u);
   /*7460*/ r12 = (B + 0x7468u) + 0x0u;
   /*7464*/ r12 = r12 + 0x2e000u;
-  /*7468*/ { uint32_t a_ = (r12 + 0xb20u); uint32_t w_ = (r12 + 0xb20u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7468*/ { uint32_t a_ = (r12 + 0xb20u); uint32_t w_ = (r12 + 0xb20u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost212_sqrt); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -583,7 +583,7 @@ void smpeg_f_0000746c(rc_state *s) {
 L_746c: RC_BLOCK(0x746cu);
   /*746c*/ r12 = (B + 0x7474u) + 0x0u;
   /*7470*/ r12 = r12 + 0x2e000u;
-  /*7474*/ { uint32_t a_ = (r12 + 0xb18u); uint32_t w_ = (r12 + 0xb18u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7474*/ { uint32_t a_ = (r12 + 0xb18u); uint32_t w_ = (r12 + 0xb18u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x6012dddu) /* SDL_MixAudio */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -597,7 +597,7 @@ void smpeg_f_00007478(rc_state *s) {
 L_7478: RC_BLOCK(0x7478u);
   /*7478*/ r12 = (B + 0x7480u) + 0x0u;
   /*747c*/ r12 = r12 + 0x2e000u;
-  /*7480*/ { uint32_t a_ = (r12 + 0xb10u); uint32_t w_ = (r12 + 0xb10u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7480*/ { uint32_t a_ = (r12 + 0xb10u); uint32_t w_ = (r12 + 0xb10u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost163_printf); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -611,7 +611,7 @@ void smpeg_f_00007484(rc_state *s) {
 L_7484: RC_BLOCK(0x7484u);
   /*7484*/ r12 = (B + 0x748cu) + 0x0u;
   /*7488*/ r12 = r12 + 0x2e000u;
-  /*748c*/ { uint32_t a_ = (r12 + 0xb08u); uint32_t w_ = (r12 + 0xb08u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*748c*/ { uint32_t a_ = (r12 + 0xb08u); uint32_t w_ = (r12 + 0xb08u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x60501c1u) /* SDL_malloc */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -625,7 +625,7 @@ void smpeg_f_00007490(rc_state *s) {
 L_7490: RC_BLOCK(0x7490u);
   /*7490*/ r12 = (B + 0x7498u) + 0x0u;
   /*7494*/ r12 = r12 + 0x2e000u;
-  /*7498*/ { uint32_t a_ = (r12 + 0xb00u); uint32_t w_ = (r12 + 0xb00u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7498*/ { uint32_t a_ = (r12 + 0xb00u); uint32_t w_ = (r12 + 0xb00u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost52_floor); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -639,7 +639,7 @@ void smpeg_f_0000749c(rc_state *s) {
 L_749c: RC_BLOCK(0x749cu);
   /*749c*/ r12 = (B + 0x74a4u) + 0x0u;
   /*74a0*/ r12 = r12 + 0x2e000u;
-  /*74a4*/ { uint32_t a_ = (r12 + 0xaf8u); uint32_t w_ = (r12 + 0xaf8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*74a4*/ { uint32_t a_ = (r12 + 0xaf8u); uint32_t w_ = (r12 + 0xaf8u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x60514e1u) /* SDL_Delay */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -653,7 +653,7 @@ void smpeg_f_000074a8(rc_state *s) {
 L_74a8: RC_BLOCK(0x74a8u);
   /*74a8*/ r12 = (B + 0x74b0u) + 0x0u;
   /*74ac*/ r12 = r12 + 0x2e000u;
-  /*74b0*/ { uint32_t a_ = (r12 + 0xaf0u); uint32_t w_ = (r12 + 0xaf0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*74b0*/ { uint32_t a_ = (r12 + 0xaf0u); uint32_t w_ = (r12 + 0xaf0u); uint32_t v_ = SWD_STATIC_IMPORT_ADDR(0x60502edu) /* SDL_memcpy */; r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -667,7 +667,7 @@ void smpeg_f_000074b4(rc_state *s) {
 L_74b4: RC_BLOCK(0x74b4u);
   /*74b4*/ r12 = (B + 0x74bcu) + 0x0u;
   /*74b8*/ r12 = r12 + 0x2e000u;
-  /*74bc*/ { uint32_t a_ = (r12 + 0xae8u); uint32_t w_ = (r12 + 0xae8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*74bc*/ { uint32_t a_ = (r12 + 0xae8u); uint32_t w_ = (r12 + 0xae8u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost47_exit); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -681,7 +681,7 @@ void smpeg_f_000074c0(rc_state *s) {
 L_74c0: RC_BLOCK(0x74c0u);
   /*74c0*/ r12 = (B + 0x74c8u) + 0x0u;
   /*74c4*/ r12 = r12 + 0x2e000u;
-  /*74c8*/ { uint32_t a_ = (r12 + 0xae0u); uint32_t w_ = (r12 + 0xae0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*74c8*/ { uint32_t a_ = (r12 + 0xae0u); uint32_t w_ = (r12 + 0xae0u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost55_fputc); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -695,7 +695,7 @@ void smpeg_f_000074cc(rc_state *s) {
 L_74cc: RC_BLOCK(0x74ccu);
   /*74cc*/ r12 = (B + 0x74d4u) + 0x0u;
   /*74d0*/ r12 = r12 + 0x2e000u;
-  /*74d4*/ { uint32_t a_ = (r12 + 0xad8u); uint32_t w_ = (r12 + 0xad8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*74d4*/ { uint32_t a_ = (r12 + 0xad8u); uint32_t w_ = (r12 + 0xad8u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost191_puts); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -709,7 +709,7 @@ void smpeg_f_000074d8(rc_state *s) {
 L_74d8: RC_BLOCK(0x74d8u);
   /*74d8*/ r12 = (B + 0x74e0u) + 0x0u;
   /*74dc*/ r12 = r12 + 0x2e000u;
-  /*74e0*/ { uint32_t a_ = (r12 + 0xad0u); uint32_t w_ = (r12 + 0xad0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*74e0*/ { uint32_t a_ = (r12 + 0xad0u); uint32_t w_ = (r12 + 0xad0u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost15_stack_chk_fail); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -723,7 +723,7 @@ void smpeg_f_000074e4(rc_state *s) {
 L_74e4: RC_BLOCK(0x74e4u);
   /*74e4*/ r12 = (B + 0x74ecu) + 0x0u;
   /*74e8*/ r12 = r12 + 0x2e000u;
-  /*74ec*/ { uint32_t a_ = (r12 + 0xac8u); uint32_t w_ = (r12 + 0xac8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*74ec*/ { uint32_t a_ = (r12 + 0xac8u); uint32_t w_ = (r12 + 0xac8u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost181_pthread_mutex_lock); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -737,7 +737,7 @@ void smpeg_f_000074f0(rc_state *s) {
 L_74f0: RC_BLOCK(0x74f0u);
   /*74f0*/ r12 = (B + 0x74f8u) + 0x0u;
   /*74f4*/ r12 = r12 + 0x2e000u;
-  /*74f8*/ { uint32_t a_ = (r12 + 0xac0u); uint32_t w_ = (r12 + 0xac0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*74f8*/ { uint32_t a_ = (r12 + 0xac0u); uint32_t w_ = (r12 + 0xac0u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost183_pthread_mutex_unlock); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -751,7 +751,7 @@ void smpeg_f_000074fc(rc_state *s) {
 L_74fc: RC_BLOCK(0x74fcu);
   /*74fc*/ r12 = (B + 0x7504u) + 0x0u;
   /*7500*/ r12 = r12 + 0x2e000u;
-  /*7504*/ { uint32_t a_ = (r12 + 0xab8u); uint32_t w_ = (r12 + 0xab8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7504*/ { uint32_t a_ = (r12 + 0xab8u); uint32_t w_ = (r12 + 0xab8u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost158_munmap); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -765,7 +765,7 @@ void smpeg_f_00007508(rc_state *s) {
 L_7508: RC_BLOCK(0x7508u);
   /*7508*/ r12 = (B + 0x7510u) + 0x0u;
   /*750c*/ r12 = r12 + 0x2e000u;
-  /*7510*/ { uint32_t a_ = (r12 + 0xab0u); uint32_t w_ = (r12 + 0xab0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7510*/ { uint32_t a_ = (r12 + 0xab0u); uint32_t w_ = (r12 + 0xab0u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost179_pthread_mutex_destroy); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -779,7 +779,7 @@ void smpeg_f_00007514(rc_state *s) {
 L_7514: RC_BLOCK(0x7514u);
   /*7514*/ r12 = (B + 0x751cu) + 0x0u;
   /*7518*/ r12 = r12 + 0x2e000u;
-  /*751c*/ { uint32_t a_ = (r12 + 0xaa8u); uint32_t w_ = (r12 + 0xaa8u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*751c*/ { uint32_t a_ = (r12 + 0xaa8u); uint32_t w_ = (r12 + 0xaa8u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost178_pthread_key_delete); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -793,7 +793,7 @@ void smpeg_f_00007520(rc_state *s) {
 L_7520: RC_BLOCK(0x7520u);
   /*7520*/ r12 = (B + 0x7528u) + 0x0u;
   /*7524*/ r12 = r12 + 0x2e000u;
-  /*7528*/ { uint32_t a_ = (r12 + 0xaa0u); uint32_t w_ = (r12 + 0xaa0u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7528*/ { uint32_t a_ = (r12 + 0xaa0u); uint32_t w_ = (r12 + 0xaa0u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost175_pthread_getspecific); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -807,7 +807,7 @@ void smpeg_f_0000752c(rc_state *s) {
 L_752c: RC_BLOCK(0x752cu);
   /*752c*/ r12 = (B + 0x7534u) + 0x0u;
   /*7530*/ r12 = r12 + 0x2e000u;
-  /*7534*/ { uint32_t a_ = (r12 + 0xa98u); uint32_t w_ = (r12 + 0xa98u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7534*/ { uint32_t a_ = (r12 + 0xa98u); uint32_t w_ = (r12 + 0xa98u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost188_pthread_setspecific); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -821,7 +821,7 @@ void smpeg_f_00007538(rc_state *s) {
 L_7538: RC_BLOCK(0x7538u);
   /*7538*/ r12 = (B + 0x7540u) + 0x0u;
   /*753c*/ r12 = r12 + 0x2e000u;
-  /*7540*/ { uint32_t a_ = (r12 + 0xa90u); uint32_t w_ = (r12 + 0xa90u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7540*/ { uint32_t a_ = (r12 + 0xa90u); uint32_t w_ = (r12 + 0xa90u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost156_mmap); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -835,7 +835,7 @@ void smpeg_f_00007544(rc_state *s) {
 L_7544: RC_BLOCK(0x7544u);
   /*7544*/ r12 = (B + 0x754cu) + 0x0u;
   /*7548*/ r12 = r12 + 0x2e000u;
-  /*754c*/ { uint32_t a_ = (r12 + 0xa88u); uint32_t w_ = (r12 + 0xa88u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*754c*/ { uint32_t a_ = (r12 + 0xa88u); uint32_t w_ = (r12 + 0xa88u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost177_pthread_key_create); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -849,7 +849,7 @@ void smpeg_f_00007550(rc_state *s) {
 L_7550: RC_BLOCK(0x7550u);
   /*7550*/ r12 = (B + 0x7558u) + 0x0u;
   /*7554*/ r12 = r12 + 0x2e000u;
-  /*7558*/ { uint32_t a_ = (r12 + 0xa80u); uint32_t w_ = (r12 + 0xa80u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7558*/ { uint32_t a_ = (r12 + 0xa80u); uint32_t w_ = (r12 + 0xa80u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost180_pthread_mutex_init); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -863,7 +863,7 @@ void smpeg_f_0000755c(rc_state *s) {
 L_755c: RC_BLOCK(0x755cu);
   /*755c*/ r12 = (B + 0x7564u) + 0x0u;
   /*7560*/ r12 = r12 + 0x2e000u;
-  /*7564*/ { uint32_t a_ = (r12 + 0xa78u); uint32_t w_ = (r12 + 0xa78u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7564*/ { uint32_t a_ = (r12 + 0xa78u); uint32_t w_ = (r12 + 0xa78u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost3_aeabi_atexit); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -877,7 +877,7 @@ void smpeg_f_00007568(rc_state *s) {
 L_7568: RC_BLOCK(0x7568u);
   /*7568*/ r12 = (B + 0x7570u) + 0x0u;
   /*756c*/ r12 = r12 + 0x2e000u;
-  /*7570*/ { uint32_t a_ = (r12 + 0xa70u); uint32_t w_ = (r12 + 0xa70u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7570*/ { uint32_t a_ = (r12 + 0xa70u); uint32_t w_ = (r12 + 0xa70u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost7_assert2); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -891,7 +891,7 @@ void smpeg_f_00007574(rc_state *s) {
 L_7574: RC_BLOCK(0x7574u);
   /*7574*/ r12 = (B + 0x757cu) + 0x0u;
   /*7578*/ r12 = r12 + 0x2e000u;
-  /*757c*/ { uint32_t a_ = (r12 + 0xa68u); uint32_t w_ = (r12 + 0xa68u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*757c*/ { uint32_t a_ = (r12 + 0xa68u); uint32_t w_ = (r12 + 0xa68u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost45_dlopen); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -905,7 +905,7 @@ void smpeg_f_00007580(rc_state *s) {
 L_7580: RC_BLOCK(0x7580u);
   /*7580*/ r12 = (B + 0x7588u) + 0x0u;
   /*7584*/ r12 = r12 + 0x2e000u;
-  /*7588*/ { uint32_t a_ = (r12 + 0xa60u); uint32_t w_ = (r12 + 0xa60u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7588*/ { uint32_t a_ = (r12 + 0xa60u); uint32_t w_ = (r12 + 0xa60u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost46_dlsym); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -919,7 +919,7 @@ void smpeg_f_0000758c(rc_state *s) {
 L_758c: RC_BLOCK(0x758cu);
   /*758c*/ r12 = (B + 0x7594u) + 0x0u;
   /*7590*/ r12 = r12 + 0x2e000u;
-  /*7594*/ { uint32_t a_ = (r12 + 0xa58u); uint32_t w_ = (r12 + 0xa58u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*7594*/ { uint32_t a_ = (r12 + 0xa58u); uint32_t w_ = (r12 + 0xa58u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost43_dlclose); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -933,7 +933,7 @@ void smpeg_f_00007598(rc_state *s) {
 L_7598: RC_BLOCK(0x7598u);
   /*7598*/ r12 = (B + 0x75a0u) + 0x0u;
   /*759c*/ r12 = r12 + 0x2e000u;
-  /*75a0*/ { uint32_t a_ = (r12 + 0xa50u); uint32_t w_ = (r12 + 0xa50u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*75a0*/ { uint32_t a_ = (r12 + 0xa50u); uint32_t w_ = (r12 + 0xa50u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost21_abort); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -947,7 +947,7 @@ void smpeg_f_000075a4(rc_state *s) {
 L_75a4: RC_BLOCK(0x75a4u);
   /*75a4*/ r12 = (B + 0x75acu) + 0x0u;
   /*75a8*/ r12 = r12 + 0x2e000u;
-  /*75ac*/ { uint32_t a_ = (r12 + 0xa48u); uint32_t w_ = (r12 + 0xa48u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*75ac*/ { uint32_t a_ = (r12 + 0xa48u); uint32_t w_ = (r12 + 0xa48u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost218_strcmp); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -961,7 +961,7 @@ void smpeg_f_000075b0(rc_state *s) {
 L_75b0: RC_BLOCK(0x75b0u);
   /*75b0*/ r12 = (B + 0x75b8u) + 0x0u;
   /*75b4*/ r12 = r12 + 0x2e000u;
-  /*75b8*/ { uint32_t a_ = (r12 + 0xa40u); uint32_t w_ = (r12 + 0xa40u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*75b8*/ { uint32_t a_ = (r12 + 0xa40u); uint32_t w_ = (r12 + 0xa40u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost193_raise); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -975,7 +975,7 @@ void smpeg_f_000075bc(rc_state *s) {
 L_75bc: RC_BLOCK(0x75bcu);
   /*75bc*/ r12 = (B + 0x75c4u) + 0x0u;
   /*75c0*/ r12 = r12 + 0x2e000u;
-  /*75c4*/ { uint32_t a_ = (r12 + 0xa38u); uint32_t w_ = (r12 + 0xa38u); uint32_t v_ = LD32(a_); r12 = w_; EXIT(v_); }
+  /*75c4*/ { uint32_t a_ = (r12 + 0xa38u); uint32_t w_ = (r12 + 0xa38u); uint32_t v_ = SWD_HOST_IMPORT_ADDR(SwdHost42_dl_unwind_find_exidx); r12 = w_; EXIT(v_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -6769,7 +6769,7 @@ L_98ac: RC_BLOCK(0x98acu);
   /*98f4*/ ST32((r13 + 0x0u), r1);
   /*98f6*/ /* =9a04 */ r1 = 0x1e052u;
   /*98f8*/ r0 = r0 + (B + 0x98fcu);
-  /*98fa*/ r0 = LD32((r0 + 0x0u));
+  /*98fa*/ r0 = SWD_HOST_IMPORT_ADDR(SwdHost14_sF);
   /*98fc*/ r0 = ADDS(r0, 0xa8u, 0);
   /*98fe*/ r1 = r1 + (B + 0x9902u);
   /*9900*/ r3 = s->ext[7];
@@ -8254,7 +8254,7 @@ L_a360: RC_BLOCK(0xa360u);
   /*a3b6*/ /* =a440 */ r0 = 0x1d5b4u;
   /*a3b8*/ { uint32_t r_ = 0x20u; NZ(r_); r2 = r_; }
   /*a3ba*/ r3 = r3 + (B + 0xa3beu);
-  /*a3bc*/ r3 = LD32((r3 + 0x0u));
+  /*a3bc*/ r3 = SWD_HOST_IMPORT_ADDR(SwdHost14_sF);
   /*a3be*/ r3 = ADDS(r3, 0xa8u, 0);
   /*a3c0*/ r0 = r0 + (B + 0xa3c4u);
   /*a3c2*/ r14 = B + 0xa3c7u; CALL(smpeg_f_000073f4, B + 0x73f4u, B + 0xa3c7u);

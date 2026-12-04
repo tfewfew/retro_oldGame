@@ -36,7 +36,7 @@ L_6574: RC_BLOCK(0x6574u);
   /*6582*/ if (!fz) { (void)ADDS(r0, 0xffffffffu, 1); }
   /*6584*/ r9 = r0;
   /*6586*/ r6 = r6 + (B + 0x658au);
-  /*6588*/ r6 = LD32((r6 + 0x0u));
+  /*6588*/ r6 = SWD_HOST_IMPORT_ADDR(SwdHost16_stack_chk_guard);
   /*658a*/ ST32((r13 + 0x4u), r1);
   /*658c*/ r8 = r2;
   /*658e*/ r4 = LD32((r13 + 0xc8u));
@@ -693,7 +693,7 @@ L_6a80: RC_BLOCK(0x6a80u);
   /*6a8e*/ if (!fz) { (void)ADDS(r0, 0xffffffffu, 1); }
   /*6a90*/ r9 = r1;
   /*6a92*/ r4 = r4 + (B + 0x6a96u);
-  /*6a94*/ r4 = LD32((r4 + 0x0u));
+  /*6a94*/ r4 = SWD_HOST_IMPORT_ADDR(SwdHost16_stack_chk_guard);
   /*6a96*/ r8 = r2;
   /*6a98*/ r6 = LD32((r13 + 0x80u));
   /*6a9a*/ r10 = r0;

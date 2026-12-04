@@ -107,8 +107,7 @@ std::uint32_t DynamicLoader::Open(const std::string& path, std::string* error) {
     return 0;
 }
 
-std::uint32_t DynamicLoader::OpenStatic(const StaticImage& image, HleRegistry& hle,
-                                        std::string* error) {
+std::uint32_t DynamicLoader::OpenStatic(const StaticImage& image, std::string* error) {
     for (const auto name : image.dependencies) {
         if (!loader_.IsHostLibrary(name) &&
             std::none_of(libraries_.begin(), libraries_.end(),
@@ -125,21 +124,6 @@ std::uint32_t DynamicLoader::OpenStatic(const StaticImage& image, HleRegistry& h
     for (const auto& content : image.contents) {
         std::memcpy(arena_.Ptr(image.base + content.offset), content.data.data(), content.data.size());
     }
-    for (const auto& import : image.imports) {
-        auto target = Resolve(import.name);
-        if (!target) {
-            const auto symbol = std::string_view(import.name);
-            target = hle.Resolve(symbol == "__gnu_Unwind_Find_exidx" ? "dl_unwind_find_exidx" : symbol);
-        }
-        if (!target && !import.weak) {
-            *error = std::string("unresolved import ") + import.name;
-            arena_.Unmap(image.base, length);
-            return 0;
-        }
-        target += import.addend;
-        std::memcpy(arena_.Ptr(image.base + import.offset), &target, sizeof(target));
-    }
-
     LoadedLibrary loaded;
     loaded.soname = image.soname;
     loaded.base = image.base;
@@ -164,8 +148,8 @@ std::uint32_t DynamicLoader::OpenStatic(const StaticImage& image, HleRegistry& h
         arena_.Unmap(image.base, length);
         return 0;
     }
-    ARMBAT_LOG_INFO("SwdAot", "%s initialized, %u constructors, %zu import slots",
-                    image.soname, image.init_array_size / 4, image.imports.size());
+    ARMBAT_LOG_INFO("SwdAot", "%s initialized, %u constructors",
+                    image.soname, image.init_array_size / 4);
     return image.base;
 }
 
