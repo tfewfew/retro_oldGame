@@ -33,6 +33,13 @@ public class LibraryActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // A launcher relaunch can add a second library screen above the running game.
+        Intent intent = getIntent();
+        if (!isTaskRoot() && Intent.ACTION_MAIN.equals(intent.getAction())
+                && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+            finish();
+            return;
+        }
         library = new GameLibrary(this);
 
         ScrollView screen = new ScrollView(this);
