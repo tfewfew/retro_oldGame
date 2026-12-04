@@ -6,6 +6,7 @@
 #include "swd_decls.h"
 #include "swd_game_state.h"
 #include <SDL_log.h>
+#include "swd_files.h"
 #include "swd_display.h"
 #include "swd_media.h"
 #include "swd_event.h"
@@ -2261,8 +2262,6 @@ void swd_f_0004c840(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
   if (s->r[15] != B + 0x4c840u) switch (s->r[15] - B) {
-    case 0x4c84au: goto L_4c84a;
-    case 0x4c850u: goto L_4c850;
     case 0x4c85cu: goto L_4c85c;
     case 0x4c870u: goto L_4c870;
     default: rc_bad_entry(s); return;
@@ -2271,10 +2270,9 @@ L_4c840: RC_BLOCK(0x4c840u);
   /*4c840*/ { uint32_t a_ = (r13 - 16u); uint32_t w_ = (r13 - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); r13 = w_; }
   /*4c842*/ r0 = r1;
   /*4c844*/ r5 = r1;
-  /*4c846*/ r14 = B + 0x4c84bu; CALL(swd_f_0004c7a8, B + 0x4c7a9u, B + 0x4c84bu);
 L_4c84a: RC_BLOCK(0x4c84au);
   /*4c84a*/ { uint32_t r_ = 0x1u; NZ(r_); r1 = r_; }
-  /*4c84c*/ { r14 = B + 0x4c851u; r0 = swd_image_load(r0, (int32_t)r1); }
+  /*4c84c*/ r0 = swd_image_load(swd_open_asset_stream(r0));
 L_4c850: RC_BLOCK(0x4c850u);
   /*4c850*/ r4 = r0;
   /*4c852*/ if (r0 == 0) goto L_4c858;

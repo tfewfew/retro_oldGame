@@ -18,6 +18,7 @@ ASSIGNMENT = re.compile(r"(?<![\w.])(" + REGISTER.pattern + r")\s*=(?!=)\s*")
 LITERAL = re.compile(r"/\*\s*=([0-9a-f]+)\s*\*/")
 MASK = (1 << 32) - 1
 VOLATILE = ("r0", "r1", "r2", "r3", "r12", "r14")
+NATIVE_CONSTANTS = {"SWD_STREAM_SLOT_SIZE": 8}
 
 
 def signed32(value):
@@ -65,6 +66,8 @@ def evaluate(node, registers, read=None):
     if isinstance(node, ast.Constant) and type(node.value) is int:
         return Address(signed32(node.value))
     if isinstance(node, ast.Name):
+        if node.id in NATIVE_CONSTANTS:
+            return Address(NATIVE_CONSTANTS[node.id])
         return registers.get(node.id)
     if isinstance(node, ast.UnaryOp):
         value = evaluate(node.operand, registers, read)

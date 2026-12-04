@@ -988,11 +988,11 @@ void GuestLibc::State::Register() {
         PutWideString(call, call.Arg(0), wide, call.Arg(1));
         call.Return(static_cast<std::uint32_t>(wide.size()));
     });
-    registry.Add("vswprintf", [](HleCall& call) {
+    registry.Add("vswprintf", [&arena = registry.Arena()](HleCall& call) {
         std::wstring format = ArgWideString(call, call.Arg(2));
         const std::string narrow_format = NarrowWide(format);
         const std::string rendered =
-            detail::RenderFormat(detail::MakeVaListReader(call, call.Arg(3)), narrow_format);
+            detail::RenderFormat(detail::MakeVaListReader(arena, call.Arg(3)), narrow_format);
         const std::wstring wide = WidenNarrow(rendered);
         if (call.Arg(1) != 0 && wide.size() + 1 > call.Arg(1)) {
             call.Return(kEof);
@@ -1360,7 +1360,7 @@ void GuestLibc::State::Register() {
             return;
         }
         const std::string text =
-            detail::RenderFormat(detail::MakeVaListReader(call, call.Arg(2)), format);
+            detail::RenderFormat(detail::MakeVaListReader(self.registry.Arena(), call.Arg(2)), format);
         const std::uint32_t address =
             self.heap.Allocate(static_cast<std::uint32_t>(text.size() + 1));
         if (address == 0) {
@@ -1395,10 +1395,10 @@ void GuestLibc::State::Register() {
         auto reader = detail::MakeCallReader(call, 2);
         call.Return(static_cast<std::uint32_t>(ScanArguments(call, input, format, reader)));
     });
-    registry.Add("vsscanf", [](HleCall& call) {
+    registry.Add("vsscanf", [&arena = registry.Arena()](HleCall& call) {
         const std::string input = ArgString(call, call.Arg(0), 1u << 16);
         const std::string format = ArgString(call, call.Arg(1));
-        auto reader = detail::MakeVaListReader(call, call.Arg(2));
+        auto reader = detail::MakeVaListReader(arena, call.Arg(2));
         call.Return(static_cast<std::uint32_t>(ScanArguments(call, input, format, reader)));
     });
 }

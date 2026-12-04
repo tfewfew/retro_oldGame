@@ -8,6 +8,7 @@
 #include <SDL_ttf.h>
 
 #include "swd_sdl_abi.h"
+#include "swd_rw_stream.h"
 
 namespace {
 
@@ -89,9 +90,9 @@ void swd_font_close_face(uint8_t* owner, int alternate) {
     }
 }
 
-int swd_font_open(uint8_t* owner, int alternate, uint32_t rw, int freesrc, int size) {
-    swd::sdl::RwBorrow stream(rw);
-    if (!stream.Get()) {
+int swd_font_open(uint8_t* owner, int alternate, SDL_RWops* input, int size) {
+    swd::RwStream stream(input);
+    if (!stream) {
         SDL_SetError("Unable to open the font stream");
         return 0;
     }
@@ -99,16 +100,13 @@ int swd_font_open(uint8_t* owner, int alternate, uint32_t rw, int freesrc, int s
     if (!fonts) {
         auto storage = std::unique_ptr<Fonts>(new (std::nothrow) Fonts);
         if (!storage || !storage->library.initialized) {
-            if (freesrc) {
-                SDL_RWclose(stream.Get());
-            }
             return 0;
         }
         fonts = storage.release();
         Set(owner, fonts);
     }
     auto& face = fonts->faces[alternate != 0];
-    face.reset(TTF_OpenFontRW(stream.Get(), freesrc, size));
+    face.reset(TTF_OpenFontRW(stream.release(), 1, size));
     return face != nullptr;
 }
 

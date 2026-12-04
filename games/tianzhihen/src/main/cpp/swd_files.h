@@ -19,20 +19,37 @@ void swd_copy_obb_entry(uint32_t output, uint32_t capacity);
 
 SDL_COMPILE_TIME_ASSERT(swd_cfile_pointer_size, sizeof(SDL_RWops*) == 8);
 
-// cFILE can be embedded at a four-byte boundary. The first eight bytes hold
-// its owning stream pointer, so use memcpy for pointer loads and stores.
-static inline SDL_RWops* swd_cfile_stream(const uint8_t* file) {
+// Both cFILE and translated frames can place stream storage at a four-byte
+// boundary. Copy the complete native pointer without an aligned pointer access.
+static inline SDL_RWops* swd_load_stream(const uint8_t* slot) {
     SDL_RWops* stream;
-    memcpy(&stream, file, sizeof(stream));
+    memcpy(&stream, slot, sizeof(stream));
     return stream;
 }
 
-static inline void swd_cfile_set_stream(uint8_t* file, SDL_RWops* stream) {
-    memcpy(file, &stream, sizeof(stream));
+static inline void swd_store_stream(uint8_t* slot, SDL_RWops* stream) {
+    memcpy(slot, &stream, sizeof(stream));
+}
+
+enum { SWD_STREAM_SLOT_SIZE = sizeof(SDL_RWops*), SWD_RESOURCE_STREAM_COUNT = 6 };
+extern SDL_RWops* swd_act_streams[SWD_RESOURCE_STREAM_COUNT];
+extern SDL_RWops* swd_tsw_streams[SWD_RESOURCE_STREAM_COUNT];
+extern SDL_RWops* swd_fight_dialogue_stream;
+extern SDL_RWops* swd_monster_data_stream;
+extern SDL_RWops* swd_level_data_stream;
+
+static inline SDL_RWops* swd_resource_stream(SDL_RWops* const* streams, uint32_t index) {
+    return index < SWD_RESOURCE_STREAM_COUNT ? streams[index] : NULL;
 }
 
 SDL_RWops* swd_open_file(uint32_t path, uint32_t access, uint32_t disposition);
+SDL_RWops* swd_open_asset_stream(uint32_t path);
+SDL_RWops* swd_open_act_stream(uint32_t path);
+uint32_t swd_image_load(SDL_RWops* stream);
 int swd_close_cfile(uint8_t* file);
+int swd_close_file(SDL_RWops* stream);
+int swd_close_stream_slot(uint8_t* slot);
+void swd_close_resource_streams(SDL_RWops** streams);
 int swd_read_file(SDL_RWops* stream, uint32_t buffer, uint32_t length, uint32_t transferred);
 int swd_write_file(SDL_RWops* stream, uint32_t buffer, uint32_t length, uint32_t transferred);
 Sint64 swd_seek_file(SDL_RWops* stream, Sint64 offset, int whence);

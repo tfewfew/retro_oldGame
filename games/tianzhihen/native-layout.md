@@ -49,7 +49,7 @@ ORDER BY offset;
 | `ROLE` 坐标前缀 | `+0xeea/+0xeec` 和 `+0xf06/+0xf08` 各有一对 16 位坐标，`+0x29d6` 是 16 位选择字段 | `ROLE::GetAbsXy` (`0x89808`) 选择坐标组。`AddPos`、`SetPos` 写入第一组，`SetPos` 还从 `+0xed4` 复制 28 字节到 `+0xef0`。类总大小待确认。 |
 | `SDL_Rect` | `x/y/w/h` 在 `+0x00/+0x04/+0x08/+0x0c`，各 32 位 | 两种 ABI 的布局一致，直接交给 ARM64 SDL2。 |
 | `SDL_Surface` | 原分配大小 `0x3c`。`+0x04` 是格式指针，`+0x08/+0x0c/+0x10` 是宽、高和行跨度，`+0x14` 是像素指针 | 旧调用者和 SDL 表面读写同一块像素内存。表面标志、格式和调色板仍经旧布局同步。[`swd_sdl_surface.cpp`](src/main/cpp/swd_sdl_surface.cpp) |
-| `SDL_RWops` | 原分配大小 `0x3c`，`+0x00…+0x10` 为五个 32 位回调地址，`+0x14` 为类型。内存流的 `+0x18/+0x1c/+0x20` 保存起点、当前位置和末尾地址 | OBB 的文件描述符、范围和游标由原生 `SDL_RWops` 持有。仍以旧布局访问流的扩展通过 `Rw32` 调用原生操作。[`swd_sdl_rw.cpp`](src/main/cpp/swd_sdl_rw.cpp) |
+| `SDL_RWops` | 原分配大小 `0x3c`，`+0x00…+0x10` 为五个 32 位回调地址，`+0x14` 为类型 | 文件流直接使用 ARM64 SDL2 的对象和回调。磁盘流持有 `FILE*`，OBB 流持有文件描述符、64 位范围和游标。[`swd_sdl_rw.cpp`](src/main/cpp/swd_sdl_rw.cpp) |
 | `cBinker` | 原分配大小 `0x4b8`，`SMPEG_Info` 从 `+0x410` 开始，帧、解码器、纹理和互斥锁字段曾使用 32 位引用 | 原生视频对象直接持有 `SMPEG_Info`、`SMPEG_Frame*`、`SMPEG*`、SDL 纹理和互斥锁。解码和纹理上传共享原生帧，关闭时卸载音轨并释放解码器和 SDL 对象。 |
 
 [`playfield.h`](src/main/cpp/playfield.h) 将角色位置和视口原点作为原生结构体传给投影函数，再由 JNI 调用方按原格式接收屏幕坐标。[`role_positions.h`](src/main/cpp/role_positions.h) 将 `ROLE` 两组坐标落成带 `offsetof` 断言的部分布局。`GetPos/GetPos1` 的分派入口只负责将旧地址转换为 ARM64 指针，实际复制由 C 函数接收源和目标结构体完成。复制保持先读写 x、再读写 y 的顺序，覆盖了输出与原字段重叠的情况。坐标数据仍按原字段宽度读写。
@@ -68,7 +68,7 @@ ORDER BY offset;
 
 原生 `RunGame` 接管入口、标题菜单和退出流程。它直接初始化原生 R250 状态。原随机数种子、缓冲和游标已从静态镜像移除，保留 32 位随机数输出。其余游戏子程序和全局状态仍由转译代码提供。[`swd_game.cpp`](src/main/cpp/swd_game.cpp) · [`swd_random.cpp`](src/main/cpp/swd_random.cpp)
 
-`cFILE` 在对象中直接持有原生 `SDL_RWops*`，并用同一个流执行读写、获取长度、寻址和关闭。独立的 `fCreateFile` 调用方以转译内存区的地址定位实存的 `SDL_RWops`。磁盘流保存实际 `FILE*`，OBB 流保存 64 位文件范围。仍持有原流布局的游戏调用方通过 `Rw32` 取用原生 SDL 流。[`swd_game_file.cpp`](src/main/cpp/swd_game_file.cpp) · [`swd_sdl_rw.cpp`](src/main/cpp/swd_sdl_rw.cpp)
+`cFILE`、ACT 和 TSW 资源、战斗对话、怪物及关卡数据直接持有 `SDL_RWops*`。独立文件调用的临时流保存在转译栈帧的 8 字节字段中，函数恢复执行时从同一字段读取指针。字体和图片解码器直接接收文件流并负责关闭。旧的 32 位流结构、流地址表和分派入口已移除。读写接口继续使用游戏缓冲区，磁盘和 OBB 的打开方式、寻址和读写返回值沿用原调用约定。[`swd_game_file.cpp`](src/main/cpp/swd_game_file.cpp) · [文件调用点](tools/port_file_streams.py)
 
 标题菜单、游戏循环和玩家输入直接读取游戏线程上的原生 `SDL_Event`，用完整的 `SDL_TouchID` 查找 `SDL_Finger`。显示初始化按原生结构分配 `SDL_DisplayMode` 与 `SDL_RendererInfo`。显示配置的 `+0x5c` 保存原生 `SwdDisplayTarget` 数组在游戏地址空间内的偏移。每项直接持有 SDL 的窗口、渲染器和纹理，主显示项另外持有帧上传表面。退出及初始化失败时释放这些对象。[输入事件](src/main/cpp/swd_event.cpp) · [显示对象](src/main/cpp/swd_display.cpp)
 
@@ -86,4 +86,4 @@ libpng 和 FreeType 的跳转缓冲与 `setjmp`、`longjmp` 均由 Android C 运
 
 控制台输出、Android 日志和调试界面文本按调用点传入 ARM64 的参数类型。游戏核心的整数除法与取余使用原生运算，保留商、余数、符号溢出和除零处理。断言和致命退出调用 Android C 运行时。转译函数的局部缓冲仍位于游戏地址空间，其栈保护使用独立的随机值，检测失败后直接调用 Bionic。弹窗日志按原调用帧读取变参并将结果写入 ARM64 SDL2 日志。[格式化调用点](tools/port_stdio.py) · [C 运行时调用点](tools/port_runtime.py) · [弹窗日志](src/main/cpp/swd_native_sdl.cpp)
 
-游戏内部的部分表面和 SDL 文件流仍有旧布局。游戏核心继续使用 Armbat 的转译分派、地址空间、游戏堆和部分系统调用。进入转译代码的线程由 Armbat 准备执行上下文。[表面](src/main/cpp/swd_sdl_surface.cpp) · [文件流](src/main/cpp/swd_sdl_rw.cpp)
+游戏内部的部分表面仍有旧布局。游戏核心继续使用 Armbat 的转译分派、地址空间、游戏堆和部分系统调用。进入转译代码的线程由 Armbat 准备执行上下文。[表面](src/main/cpp/swd_sdl_surface.cpp)

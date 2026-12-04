@@ -645,7 +645,7 @@ void GuestStdio::State::Register() {
             return;
         }
         const std::string text =
-            detail::RenderFormat(detail::MakeVaListReader(call, call.Arg(2)), format);
+            detail::RenderFormat(detail::MakeVaListReader(self.registry.Arena(), call.Arg(2)), format);
         if (index == kStdoutIndex || index == kStderrIndex) {
             self.Emit(index, text);
         } else {
@@ -758,22 +758,6 @@ GuestStdio::~GuestStdio() = default;
 
 std::uint32_t GuestStdio::OpenStream(const char* path, const char* mode) {
     return state_->OpenStream(path, mode);
-}
-
-std::FILE* GuestStdio::BorrowStream(std::uint32_t handle) const {
-    const int index = state_->IndexOf(handle);
-    return index < 0 ? nullptr : state_->streams[index];
-}
-
-int GuestStdio::CloseStream(std::uint32_t handle) {
-    const int index = state_->IndexOf(handle);
-    if (index < kFirstFileIndex) {
-        errno = EBADF;
-        return EOF;
-    }
-    auto* stream = state_->streams[index];
-    state_->streams[index] = nullptr;
-    return std::fclose(stream);
 }
 
 bool GuestStdio::Install(std::string* error) {

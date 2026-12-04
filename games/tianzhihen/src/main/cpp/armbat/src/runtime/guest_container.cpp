@@ -35,7 +35,6 @@
 #include "armbat/guest_stdio.h"
 #include "armbat/crash_handler.h"
 #include "armbat/hle.h"
-#include "swd_sdl_abi.h"
 
 namespace armbat {
 namespace {
@@ -162,7 +161,6 @@ struct GuestContainer::Impl {
         loader->AddHostLibrary("libSDL2.so");
         dynamic = std::make_unique<DynamicLoader>(*machine, arena, *loader);
         dynamic->RegisterFunctions(*hle);
-        swd::sdl::RegisterRw(*hle, *stdio);
 
         std::string hle_error;
         if (!hle->Prepare(&hle_error)) {

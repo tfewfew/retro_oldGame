@@ -1,5 +1,6 @@
 """Retire routines and data replaced by the native Android game code."""
 import re
+from collections import defaultdict
 
 from bind_imports import clear_image_slots
 from extract_static import BASES
@@ -8,7 +9,9 @@ from port_display import (DISPLAY_IMPORTS, DISPLAY_RESUME_POINTS, NATIVE_DISPLAY
 from port_events import EVENT_RESUME_POINTS, port_event_source
 from port_exceptions import (ALLOCATOR_HEADER, ALLOCATOR_LOCKS, EXCEPTION_DATA_WORDS, EXCEPTION_IMPORTS,
                              NATIVE_EXCEPTIONS, REMOVED_EXCEPTIONS, port_allocator_exceptions)
-from port_files import FILE_RESUME_POINTS, port_file_source
+from port_file_streams import (BORROWED_FRAMES, RETIRED_STREAM_ENTRIES, RETIRED_STREAM_GLOBALS, RETIRED_STREAM_SLOTS,
+                               port_standalone_streams)
+from port_files import FILE_IMPORTS, FILE_RESUME_POINTS, REMOVED_FILE_ENTRIES, port_file_source
 from port_fonts import FONT_IMPORTS, REMOVED_FONT_ENTRIES, port_font_source
 from port_media import MEDIA_GLOBALS, MEDIA_IMPORTS, NATIVE_MEDIA, REMOVED_MEDIA, port_media_source
 from port_runtime import NATIVE_RUNTIME, REMOVED_RUNTIME, RUNTIME_IMPORTS, port_runtime_source
@@ -23,8 +26,7 @@ from source_inputs import LIBRARIES, write_changed
 NATIVE_ENTRIES = {
     "swd": (
         0x2bbd4, 0x2bfa4, 0x2c194, 0x2c1f0, 0x2c24c, 0x2c264, 0x2c2c0,
-        0x2e49c, 0x2e500, 0x2e580, 0x2e5e8, 0x2e60c, 0x2e61c, 0x4c7a8, 0x4cec0,
-        0xd0b70, 0xd0d00, 0xd0ddc, 0xd0ed4, 0xd0f54, 0xd0ff4, 0xd10d0,
+        0x2e49c, 0x2e500, 0x2e580, 0x2e5e8, 0x2e60c, 0x2e61c, 0x4cec0,
         *NATIVE_MEDIA, *NATIVE_RUNTIME["swd"], *NATIVE_EXCEPTIONS, *NATIVE_DISPLAY_ENTRIES,
         *NATIVE_SURFACE_ENTRIES,
     ),
@@ -42,7 +44,8 @@ REMOVED_ENTRIES = {
         0x4becc, 0x4bf28, 0x4c378, 0x4c484, 0x4c6dc,
         0xd0410, 0xd0514, 0xd054c, 0xd080c, 0xd08e0, 0xd0998, 0xd1168,
         *REMOVED_MEDIA, *REMOVED_RUNTIME["swd"], *REMOVED_STDIO["swd"], *REMOVED_FONT_ENTRIES,
-        *REMOVED_EXCEPTIONS, *REMOVED_DISPLAY_ENTRIES, *RETIRED_SURFACE_ENTRIES,
+        *REMOVED_EXCEPTIONS, *REMOVED_DISPLAY_ENTRIES, *RETIRED_SURFACE_ENTRIES, *REMOVED_FILE_ENTRIES,
+        *RETIRED_STREAM_ENTRIES,
     ),
 }
 
@@ -50,6 +53,7 @@ RETIRED_IMPORTS = {
     **RUNTIME_IMPORTS,
     **STDIO_IMPORTS,
     **{("swd", offset): symbol for offset, symbol in FONT_IMPORTS.items()},
+    **{("swd", offset): symbol for offset, symbol in FILE_IMPORTS.items()},
     **{("swd", offset): symbol for offset, symbol in MEDIA_IMPORTS.items()},
     **{("swd", offset): symbol for offset, symbol in EXCEPTION_IMPORTS.items()},
     **{("swd", offset): symbol for offset, symbol in DISPLAY_IMPORTS.items()},
@@ -82,12 +86,12 @@ RETIRED_IMPORTS = {
     ("swd", 0xe0fc0): "Android_JNI_FileSize",
 }
 
-RETIRED_DATA = {"APKXs", "seed", "r250_buffer", "r250_index"}
+RETIRED_DATA = {"APKXs", "seed", "r250_buffer", "r250_index", *RETIRED_STREAM_GLOBALS}
 RETIRED_DATA_WORDS = {
     ("swd", offset) for offset in (
         0xdf4b4, 0xdf4b8, 0xdf4bc, 0xdf894, 0xe0c5c, 0xe0c64, *EXCEPTION_DATA_WORDS,
         *range(0xe1148, 0xe1534, 4),
-        *MEDIA_GLOBALS,
+        *MEDIA_GLOBALS, *RETIRED_STREAM_SLOTS,
     )
 }
 
@@ -97,7 +101,7 @@ DISABLED_CALLBACKS = {0x2bf30: "  s->r[0] = 0;\n", 0x2c09c: "", 0x2c0b4: ""}
 FUNCTION = re.compile(r"^/\* [^\n]* \*/\nvoid (\w+)_f_([0-9a-f]{8})\(rc_state \*s\) \{\n.*?^\}\n\n", re.S | re.M)
 
 
-def prune_body(source, module, address, audio_resumes):
+def prune_body(source, module, address, audio_resumes, stream_resumes):
     if address in (*NATIVE_ENTRIES[module], *REMOVED_ENTRIES[module]):
         return ""
     if module == "swd" and address in DISABLED_CALLBACKS:
@@ -120,6 +124,7 @@ def prune_body(source, module, address, audio_resumes):
         source = port_display_source(source, address)
         source = port_surface_source(source, address)
         source = port_file_source(source, address)
+        source = port_standalone_streams(source, address, stream_resumes)
         source = port_font_source(source, address)
         source = port_media_source(source, address, audio_resumes)
     return port_stdio_source(source, module)
@@ -134,13 +139,14 @@ def port_android(lifted, image_path):
         retired_functions = "|".join(f"{address:08x}" for address in removed)
         retired_reference = re.compile(rf"\b{module}_f_(?:{retired_functions})\b")
         audio_resumes = set()
+        stream_resumes = defaultdict(set)
         allocator_bodies = {}
         for path in sorted(lifted.glob(f"{module}_funcs_*.c")):
             source = path.read_text(encoding="utf-8")
 
             def port(match):
                 address = int(match[2], 16)
-                body = prune_body(match[0], match[1], address, audio_resumes)
+                body = prune_body(match[0], match[1], address, audio_resumes, stream_resumes)
                 if module == "swd" and address in ALLOCATOR_LOCKS:
                     allocator_bodies[address] = body
                     return ""
@@ -154,7 +160,7 @@ def port_android(lifted, image_path):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_font.h"\n', 1)
             if re.search(r"\b(?:pthread_mutex_\w+|"
-                         r"__stack_chk_fail|swd_(?:heap|memory|text|double|float|time|checksum|sort|format|image|throw|log)_\w+|"
+                         r"__stack_chk_fail|swd_(?:heap|memory|text|double|float|time|checksum|sort|format|throw|log)_\w+|"
                          r"swd_(?:signed|unsigned)_divmod)\(",
                          updated):
                 declarations = f'#include "{module}_decls.h"\n'
@@ -192,7 +198,8 @@ def port_android(lifted, image_path):
                          r"destroy_display_targets|primary_display_target)\(", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_display.h"\n', 1)
-            if re.search(r"\bswd_(?:cfile_stream|truncate_file|unmap_disk_file)\(", updated):
+            if re.search(r"\bswd_(?:load_stream|truncate_file|unmap_disk_file|open_asset_stream|"
+                         r"close_file|close_resource_streams)\(", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_files.h"\n', 1)
             if "FILE* probe =" in updated:
@@ -222,6 +229,8 @@ def port_android(lifted, image_path):
                 return ""
             if address in native and int(offset, 16) != address | 1:
                 return ""
+            if module == "swd" and address in BORROWED_FRAMES and int(offset, 16) == address | 1:
+                return ""
             if module == "swd" and int(offset, 16) in EVENT_RESUME_POINTS.get(address, ()):
                 return ""
             if module == "swd" and int(offset, 16) in DISPLAY_RESUME_POINTS.get(address, ()):
@@ -229,6 +238,8 @@ def port_android(lifted, image_path):
             if module == "swd" and int(offset, 16) in SURFACE_RESUME_POINTS.get(address, ()):
                 return ""
             if module == "swd" and int(offset, 16) in FILE_RESUME_POINTS.get(address, ()):
+                return ""
+            if module == "swd" and int(offset, 16) in stream_resumes.get(address, ()):
                 return ""
             if int(offset, 16) in audio_resumes:
                 return ""
@@ -267,7 +278,8 @@ def port_android(lifted, image_path):
         def export(match):
             name, address, function = match.groups()
             if function == "true":
-                removed = ((int(address, 16) - base) & ~1) in REMOVED_ENTRIES[module]
+                entry = (int(address, 16) - base) & ~1
+                removed = entry in REMOVED_ENTRIES[module] or (module == "swd" and entry in BORROWED_FRAMES)
             else:
                 removed = module == "swd" and name in RETIRED_DATA
             return "" if removed else match[0]

@@ -13,7 +13,6 @@ extern pthread_mutex_t swd_allocator_chunks_mutex;
 extern pthread_mutex_t swd_allocator_pools_mutex;
 extern pthread_mutex_t swd_malloc_handler_mutex;
 
-uint32_t swd_image_load(uint32_t address, int freesrc);
 
 uint32_t swd_heap_allocate(size_t size);
 uint32_t swd_heap_zero_allocate(size_t count, size_t size);

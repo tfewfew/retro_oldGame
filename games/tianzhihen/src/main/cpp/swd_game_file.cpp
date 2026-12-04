@@ -3,59 +3,25 @@
 #include <cstdio>
 #include <mutex>
 
+#include <android/log.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 #include "armbat/guest_memory.h"
-#include "rc_runtime.h"
 #include "swd_files.h"
 #include "swd_rw_stream.h"
 
 namespace swd {
 namespace {
-std::mutex standalone_files_mutex;
+std::mutex stream_mutex;
 
-Address ArenaAddress(SDL_RWops* stream) {
-    return stream ? static_cast<Address>(reinterpret_cast<std::uintptr_t>(stream) -
-                                         reinterpret_cast<std::uintptr_t>(g_mem)) : 0;
-}
-
-SDL_RWops* AllocateArenaStream() {
-    const auto address = Game()->Heap().Allocate(sizeof(SDL_RWops));
-    auto* stream = address ? sdl::Memory<SDL_RWops>(address) : nullptr;
-    if (!stream && address) {
-        Game()->Heap().Release(address);
-    }
-    return stream;
-}
-
-void ReleaseArenaStream(SDL_RWops* stream) {
-    *stream = {};
-    Game()->Heap().Release(ArenaAddress(stream));
-}
-
-int CloseArenaDiskStream(SDL_RWops* stream) {
-    const int status = std::fclose(stream->hidden.stdio.fp);
-    ReleaseArenaStream(stream);
-    return status;
-}
-
-SDL_RWops* ArenaStream(Address address) {
-    if (Game()->Heap().UsableSize(address) < sizeof(SDL_RWops)) {
-        return nullptr;
-    }
-    auto* stream = sdl::Memory<SDL_RWops>(address);
-    return stream && (stream->type == SDL_RWOPS_UNKNOWN ||
-           (stream->type == SDL_RWOPS_STDFILE && stream->close == CloseArenaDiskStream))
-        && stream->close ? stream : nullptr;
-}
+constexpr std::uint32_t kRead = 0x80000000u;
+constexpr std::uint32_t kWrite = 0x40000000u;
+constexpr std::uint32_t kOpenExisting = 3u;
+constexpr std::uint32_t kOpenAlways = 4u;
 
 const char* DiskMode(const char* path, std::uint32_t access, std::uint32_t disposition) {
-    constexpr auto kRead = 0x80000000u;
-    constexpr auto kWrite = 0x40000000u;
-    constexpr auto kOpenExisting = 3u;
-    constexpr auto kOpenAlways = 4u;
     if (!(access & kWrite)) {
         return "rb";
     }
@@ -75,7 +41,7 @@ const char* DiskMode(const char* path, std::uint32_t access, std::uint32_t dispo
     return "wb+";
 }
 
-RwStream OpenGameFile(Address path, std::uint32_t access, std::uint32_t disposition, bool arena) {
+RwStream OpenGameFile(Address path, std::uint32_t access, std::uint32_t disposition) {
     const auto name = ReadGameString(path);
     if (!name) {
         return {};
@@ -86,8 +52,7 @@ RwStream OpenGameFile(Address path, std::uint32_t access, std::uint32_t disposit
             return {};
         }
         const auto entry = SelectedObbEntry();
-        return arena ? OpenArchiveStream(entry.c_str(), AllocateArenaStream, ReleaseArenaStream)
-                     : OpenArchiveStream(entry.c_str());
+        return OpenArchiveStream(entry.c_str());
     }
     auto* file = std::fopen(name->data(), DiskMode(name->data(), access, disposition));
     if (!file) {
@@ -98,19 +63,7 @@ RwStream OpenGameFile(Address path, std::uint32_t access, std::uint32_t disposit
         std::fclose(file);
         return {};
     }
-    if (!arena) {
-        return stream;
-    }
-    auto* storage = AllocateArenaStream();
-    if (!storage) {
-        return {};
-    }
-    // Use SDL's stdio operations on the in-place SDL_RWops. The close routine
-    // releases the same arena allocation that holds the native fields.
-    *storage = *stream;
-    storage->close = CloseArenaDiskStream;
-    SDL_FreeRW(stream.release());
-    return RwStream(storage);
+    return stream;
 }
 
 bool TransferStream(SDL_RWops* stream, Address buffer, std::uint32_t length,
@@ -131,33 +84,68 @@ bool TransferStream(SDL_RWops* stream, Address buffer, std::uint32_t length,
     return archive ? count != 0 : count == length;
 }
 
-void Return(rc_state* state, std::uint32_t value) {
-    state->r[0] = value;
-    rc_set_pc(state, state->r[14]);
-}
 }  // namespace
 }  // namespace swd
 
 extern "C" {
+SDL_RWops* swd_act_streams[SWD_RESOURCE_STREAM_COUNT]{};
+SDL_RWops* swd_tsw_streams[SWD_RESOURCE_STREAM_COUNT]{};
+SDL_RWops* swd_fight_dialogue_stream = nullptr;
+SDL_RWops* swd_monster_data_stream = nullptr;
+SDL_RWops* swd_level_data_stream = nullptr;
+
 SDL_RWops* swd_open_file(std::uint32_t path, std::uint32_t access, std::uint32_t disposition) {
-    return swd::OpenGameFile(path, access, disposition, false).release();
+    return swd::OpenGameFile(path, access, disposition).release();
+}
+
+SDL_RWops* swd_open_asset_stream(std::uint32_t path) {
+    return swd_open_file(path, swd::kRead, swd::kOpenExisting);
+}
+
+SDL_RWops* swd_open_act_stream(std::uint32_t path) {
+    auto* stream = swd_open_asset_stream(path);
+    if (!stream) {
+        __android_log_print(ANDROID_LOG_DEBUG, "SWD3E DebugLog", "OpenAct - Open error!\r\n");
+    }
+    return stream;
+}
+
+int swd_close_file(SDL_RWops* stream) {
+    const std::lock_guard lock(swd::stream_mutex);
+    return stream && SDL_RWclose(stream) == 0;
+}
+
+int swd_close_stream_slot(std::uint8_t* slot) {
+    auto* stream = swd_load_stream(slot);
+    swd_store_stream(slot, nullptr);
+    return swd_close_file(stream);
+}
+
+void swd_close_resource_streams(SDL_RWops** streams) {
+    for (int index = 0; index < SWD_RESOURCE_STREAM_COUNT; ++index) {
+        swd_close_file(streams[index]);
+        streams[index] = nullptr;
+    }
 }
 
 int swd_close_cfile(std::uint8_t* file) {
-    auto* stream = swd_cfile_stream(file);
-    swd_cfile_set_stream(file, nullptr);
-    return !stream || SDL_RWclose(stream) == 0;
+    auto* stream = swd_load_stream(file);
+    swd_store_stream(file, nullptr);
+    return !stream || swd_close_file(stream);
 }
 
 int swd_read_file(SDL_RWops* stream, std::uint32_t buffer, std::uint32_t length, std::uint32_t transferred) {
+    const std::lock_guard lock(swd::stream_mutex);
     return swd::TransferStream(stream, buffer, length, transferred, false);
 }
 
 int swd_write_file(SDL_RWops* stream, std::uint32_t buffer, std::uint32_t length, std::uint32_t transferred) {
+    const std::lock_guard lock(swd::stream_mutex);
     return swd::TransferStream(stream, buffer, length, transferred, true);
 }
 
 Sint64 swd_seek_file(SDL_RWops* stream, Sint64 offset, int whence) {
+    const std::lock_guard lock(swd::stream_mutex);
     if (!stream) {
         return -1;
     }
@@ -166,6 +154,7 @@ Sint64 swd_seek_file(SDL_RWops* stream, Sint64 offset, int whence) {
 }
 
 Sint64 swd_file_size(SDL_RWops* stream) {
+    const std::lock_guard lock(swd::stream_mutex);
     if (!stream) {
         return -1;
     }
@@ -208,45 +197,4 @@ int swd_truncate_file(std::uint32_t path, std::uint32_t length) {
     return name ? truncate(name->data(), static_cast<off_t>(length)) : -1;
 }
 
-void swd_f_000d0b70(rc_state* state) {
-    std::uint32_t disposition = 0;
-    swd::sdl::Read(state->r[13], disposition);
-    auto stream = swd::OpenGameFile(state->r[0], state->r[1], disposition, true);
-    swd::Return(state, swd::ArenaAddress(stream.release()));
-}
-
-void swd_f_000d0d00(rc_state* state) {
-    const std::lock_guard lock(swd::standalone_files_mutex);
-    swd::Return(state, swd_read_file(swd::ArenaStream(state->r[0]), state->r[1], state->r[2], state->r[3]));
-}
-
-void swd_f_000d0ddc(rc_state* state) {
-    const std::lock_guard lock(swd::standalone_files_mutex);
-    swd::Return(state, swd_write_file(swd::ArenaStream(state->r[0]), state->r[1], state->r[2], state->r[3]));
-}
-
-void swd_f_000d0ed4(rc_state* state) {
-    const std::lock_guard lock(swd::standalone_files_mutex);
-    auto* stream = swd::ArenaStream(state->r[0]);
-    swd::Return(state, static_cast<std::uint32_t>(stream ? SDL_RWtell(stream) : -1));
-}
-
-void swd_f_000d0f54(rc_state* state) {
-    const std::lock_guard lock(swd::standalone_files_mutex);
-    const auto position = swd_seek_file(swd::ArenaStream(state->r[0]), swd::sdl::Int(state->r[1]),
-                                        swd::sdl::Int(state->r[3]));
-    swd::Return(state, static_cast<std::uint32_t>(position));
-}
-
-void swd_f_000d0ff4(rc_state* state) {
-    const std::lock_guard lock(swd::standalone_files_mutex);
-    auto* stream = swd::ArenaStream(state->r[0]);
-    swd::Return(state, stream && SDL_RWclose(stream) == 0);
-}
-
-void swd_f_000d10d0(rc_state* state) {
-    const std::lock_guard lock(swd::standalone_files_mutex);
-    auto* stream = swd::ArenaStream(state->r[0]);
-    swd::Return(state, static_cast<std::uint32_t>(swd_file_size(stream)));
-}
 }  // extern "C"

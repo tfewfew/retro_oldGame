@@ -27,7 +27,6 @@ CALL_IMPORTS = {
         "__stack_chk_fail": (0xe0d1c, 0x2a6b4), "exit": (0xe0d40, 0x2a720),
         "puts": (0xe0d94, 0x2a81c), "abort": (0xe0d98, 0x2a828),
         "__assert2": (0xe0fe8, 0x2af18), "raise": (0xe0ff8, 0x2af48),
-        "IMG_Load_RW": (0xe0ec4, 0x2abac),
         "__aeabi_atexit": (0xe0d6c, 0x2a7a4),
     },
 }
@@ -90,7 +89,6 @@ DIRECT_OPERATIONS = {
     "raise": "r0 = (uint32_t)raise((int32_t)r0);",
     "__assert2": "__assert2(swd_format_string(r0), (int32_t)r1, swd_format_string(r2), swd_format_string(r3));",
     "__stack_chk_fail": "__stack_chk_fail();",
-    "IMG_Load_RW": "r0 = swd_image_load(r0, (int32_t)r1);",
     # These registrations belonged to the original ELF's .fini_array. The
     # runner owns shutdown through the native game scope.
     "__aeabi_atexit": "r0 = 0;",
