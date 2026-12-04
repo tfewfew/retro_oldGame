@@ -78,7 +78,8 @@ public:
     // signal handler returns to the code it interrupted instead of producing a
     // value the caller reads.
     std::uint32_t CallNestedPreservingRegisters(std::uint32_t entry,
-                                                const std::vector<std::uint32_t>& args);
+                                                const std::vector<std::uint32_t>& args,
+                                                std::uint32_t* result_high = nullptr);
 
     // Called from the JIT's memory callbacks when the arena cannot serve an
     // access. The run then stops at the faulting instruction, and the fault is

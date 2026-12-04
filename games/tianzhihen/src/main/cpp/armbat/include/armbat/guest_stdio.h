@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstdio>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -43,6 +45,8 @@ public:
     // Registers the HLE functions and the stdin/stdout/stderr variables. Must run
     // before the first guest image is loaded, and after the errno cell exists.
     bool Install(std::string* error);
+    std::FILE* BorrowStream(std::uint32_t handle) const;
+    int CloseStream(std::uint32_t handle);
 
 private:
     struct State;

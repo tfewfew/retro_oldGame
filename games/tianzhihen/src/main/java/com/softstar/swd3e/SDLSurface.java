@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.util.Log;
 import android.view.Display;
+import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.Surface;
@@ -194,6 +195,10 @@ class SDLSurface extends SurfaceView implements SurfaceHolder.Callback, View.OnK
         int touchDevId = event.getDeviceId();
         int pointerCount = event.getPointerCount();
         int action = event.getActionMasked();
+        if (SDLActivity.mSeparateMouseAndTouch && event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+            SDLActivity.onNativeMouse(event.getButtonState(), action, event.getX(), event.getY());
+            return true;
+        }
         gameInput.onTouch(action);
         int i = -1;
         switch (action) {

@@ -1075,7 +1075,7 @@ bool A32Machine::Thumb() const {
 }
 
 std::uint32_t A32Machine::CallNestedPreservingRegisters(
-    std::uint32_t entry, const std::vector<std::uint32_t>& args) {
+    std::uint32_t entry, const std::vector<std::uint32_t>& args, std::uint32_t* result_high) {
     if (impl_->return_trap == 0) {
         impl_->callback_set.front()->NoteError("return trap is not configured");
         return 0;
@@ -1100,6 +1100,9 @@ std::uint32_t A32Machine::CallNestedPreservingRegisters(
     impl_->PushJit(&nested);
     const std::uint32_t result =
         impl_->Invoke(nested, impl_->return_trap, entry, args, nested_sp);
+    if (result_high) {
+        *result_high = nested.Regs()[1];
+    }
     impl_->PopJit();
 
     if ((static_cast<std::uint32_t>(impl_->halt_reason) &

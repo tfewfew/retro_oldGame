@@ -42,6 +42,7 @@ public:
     A32Machine& Machine();
     GuestArena& Arena();
     GuestHeap& Heap();
+    GuestHeap& SurfacePixels();
     HleRegistry& Imports();
     DynamicLoader& Modules();
     StaticLoader& Loader();

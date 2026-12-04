@@ -751,6 +751,22 @@ GuestStdio::GuestStdio(HleRegistry& registry) : state_(std::make_unique<State>(r
 
 GuestStdio::~GuestStdio() = default;
 
+std::FILE* GuestStdio::BorrowStream(std::uint32_t handle) const {
+    const int index = state_->IndexOf(handle);
+    return index < 0 ? nullptr : state_->streams[index];
+}
+
+int GuestStdio::CloseStream(std::uint32_t handle) {
+    const int index = state_->IndexOf(handle);
+    if (index < kFirstFileIndex) {
+        errno = EBADF;
+        return EOF;
+    }
+    auto* stream = state_->streams[index];
+    state_->streams[index] = nullptr;
+    return std::fclose(stream);
+}
+
 bool GuestStdio::Install(std::string* error) {
     State& self = *state_;
     HleRegistry& registry = self.registry;

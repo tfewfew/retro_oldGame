@@ -8,7 +8,6 @@ HERE = Path(__file__).resolve().parents[1] / "src/main/cpp"
 
 
 LIBRARIES = {
-    "libSDL2.so": ("sdl", 12, "e531c99bac667971ebc1c73e92036d526294ec4503a510d5ced2f1879defc39b"),
     "libSDL2_image.so": ("image", 6, "9f36b16619ac6377b6b38ede88aba8efd63dfb373f1dc660f736554f892caf54"),
     "libSDL2_mixer.so": ("mixer", 6, "da416d9e2684702d91ef82179d9c5a520f3e3e6f6f04c5ce23d65fff395f8975"),
     "libSDL2_ttf.so": ("ttf", 6, "98bc9ecbeec03bc7f53a4038ec7266673e81171147ede13ce9d324cedc76fc10"),

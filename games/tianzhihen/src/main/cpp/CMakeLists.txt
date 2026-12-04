@@ -9,10 +9,19 @@ target_compile_options(swd3e_lifted PRIVATE -O1 -ffp-contract=off -fno-math-errn
     -include "${CMAKE_CURRENT_SOURCE_DIR}/swd_imports.h")
 set_target_properties(swd3e_lifted PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
+add_library(tianzhihen_sdl2 SHARED IMPORTED)
+set_target_properties(tianzhihen_sdl2 PROPERTIES
+    IMPORTED_LOCATION "${CMAKE_CURRENT_SOURCE_DIR}/../jniLibs/arm64-v8a/libSDL2_tianzhihen.so"
+    INTERFACE_INCLUDE_DIRECTORIES "${CMAKE_CURRENT_SOURCE_DIR}/third_party/sdl2/include")
+
 add_library(swd3e_aot SHARED
     swd_jni.cpp
     swd_android.cpp
     swd_input.cpp
+    swd_native_sdl.cpp
+    swd_sdl_audio.cpp
+    swd_sdl_rw.cpp
+    swd_sdl_surface.cpp
     swd_aot.cpp
     swd_imports.cpp
     static_images.cpp
@@ -50,4 +59,4 @@ target_compile_features(swd3e_aot PRIVATE cxx_std_20)
 target_include_directories(swd3e_aot PRIVATE . armbat/include lifted)
 target_compile_options(swd3e_aot PRIVATE -ffunction-sections -fdata-sections -fvisibility=hidden)
 target_link_options(swd3e_aot PRIVATE -Wl,--gc-sections -Wl,--no-undefined)
-target_link_libraries(swd3e_aot PRIVATE swd3e_lifted z log OpenSLES android dl)
+target_link_libraries(swd3e_aot PRIVATE swd3e_lifted tianzhihen_sdl2 z log OpenSLES android dl)

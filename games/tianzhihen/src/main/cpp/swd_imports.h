@@ -19,13 +19,15 @@ extern uint32_t swd_host_imports[SwdHostImportCount];
 extern const uint8_t swd_import_pages[0x700];
 
 uint32_t swd_read_import_range(const uint8_t* memory, uint32_t address, uint32_t width);
+uint32_t swd_native_sdl_target(uint32_t address);
 
 #ifdef __cplusplus
 }
 #endif
 
 #define SWD_HOST_IMPORT_ADDR(id) swd_host_imports[id]
-#define SWD_STATIC_IMPORT_ADDR(address) (address)
+#define SWD_STATIC_IMPORT_ADDR(address) \
+    ((address) >= 0x06000000u && (address) < 0x06100000u ? swd_native_sdl_target(address) : (address))
 
 static inline uint32_t swd_read_word(const uint8_t* memory, uint32_t address, uint32_t width) {
     const uint32_t page = (address >> 12) - 0x6000u;

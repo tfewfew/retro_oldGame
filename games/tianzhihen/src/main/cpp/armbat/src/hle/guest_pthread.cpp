@@ -153,7 +153,6 @@ struct GuestPthread::State {
     // Who owns each stack slot. A slot is only handed out again when its owner
     // is gone, so a stale release can never wipe the stack of a live thread.
     std::vector<std::weak_ptr<Thread>> stack_owner;
-    std::size_t next_processor_id = 1;
 
     void Register();
     bool CreateMainThread(std::string* error);
@@ -513,10 +512,20 @@ std::shared_ptr<GuestPthread::State::Thread> GuestPthread::State::CreateThread(
         stack_base = config.stack_base + stack_index * config.stack_size;
     }
 
+    const auto release_slot = [this, stack_index] {
+        const std::lock_guard lock(mutex);
+        stack_used[stack_index] = false;
+    };
+    if (stack_index + 1 >= A32Machine::Config::kProcessorLimit) {
+        release_slot();
+        *error = "no exclusive monitor slot left for another guest thread";
+        return nullptr;
+    }
     ARMBAT_LOG_INFO("Armbat",
                         "thread stack index=%u base=0x%08x size=0x%08x", stack_index, stack_base,
                         config.stack_size);
     if (!arena.Map(stack_base, config.stack_size)) {
+        release_slot();
         if (error) *error = "cannot map a guest thread stack";
         return nullptr;
     }
@@ -524,6 +533,7 @@ std::shared_ptr<GuestPthread::State::Thread> GuestPthread::State::CreateThread(
 
     const std::uint32_t tls = registry.AllocateData(kTlsBlockSize);
     if (tls == 0) {
+        release_slot();
         if (error) *error = "cannot map the guest thread block";
         return nullptr;
     }
@@ -533,12 +543,8 @@ std::shared_ptr<GuestPthread::State::Thread> GuestPthread::State::CreateThread(
     slots[kTlsSlotThreadId] = tls;
     std::memcpy(arena.Ptr(tls), slots, sizeof(slots));
 
-    if (next_processor_id >= A32Machine::Config::kProcessorLimit) {
-        *error = "no exclusive monitor slot left for another guest thread";
-        return nullptr;
-    }
     A32Machine::Config settings = config.main_machine->Settings();
-    settings.processor_id = next_processor_id++;
+    settings.processor_id = stack_index + 1;
     auto machine = std::make_unique<A32Machine>(arena, settings);
     machine->CopySvcHandlersFrom(*config.main_machine);
     machine->CopySafePointHandlerFrom(*config.main_machine);
@@ -1198,19 +1204,42 @@ std::vector<std::string> GuestThreadLocations() {
 
 
 armbat::A32Machine* armbat::GuestPthread::AttachCurrent() {
-    static thread_local A32Machine* attached = nullptr;
-    if (!attached) {
+    // Platform threads can be recreated during one game session. Their guest
+    // stack, TLS and diagnostics have the same lifetime as the host thread.
+    struct Attachment {
+        State* owner = nullptr;
+        std::shared_ptr<State::Thread> thread;
+
+        ~Attachment() {
+            if (!thread) {
+                return;
+            }
+            owner->RunKeyDestructors(*thread);
+            UnregisterLiveGuestThread(*thread->machine);
+            SetCrashMachine(nullptr);
+            owner->Finish(*thread, 0);
+            owner->registry.ReleaseData(thread->tls);
+            owner->ReleaseStack(*thread);
+        }
+    };
+    static thread_local Attachment attached;
+    if (!attached.thread) {
         std::string error;
-        const auto context = state_->CreateThread(&error);
+        auto context = state_->CreateThread(&error);
         if (!context) {
             ARMBAT_LOG_ERROR("SwdAot", "native thread attach failed: %s", error.c_str());
             return nullptr;
         }
-        attached = context->machine.get();
-        attached->SetTlsBase(context->tls);
-        attached->SetSp(context->stack_top);
-        SetCrashMachine(attached);
-        RegisterLiveGuestThread(*attached);
+        context->machine->SetTlsBase(context->tls);
+        context->machine->SetSp(context->stack_top);
+        {
+            const std::lock_guard lock(state_->mutex);
+            context->detached = true;
+        }
+        SetCrashMachine(context->machine.get());
+        RegisterLiveGuestThread(*context->machine);
+        attached.owner = state_.get();
+        attached.thread = std::move(context);
     }
-    return attached;
+    return attached.thread->machine.get();
 }

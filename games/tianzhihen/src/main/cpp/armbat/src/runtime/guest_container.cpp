@@ -38,6 +38,7 @@
 #include "armbat/crash_handler.h"
 #include "armbat/hle.h"
 #include "android64_bridges.h"
+#include "swd_native_sdl.h"
 
 namespace armbat {
 namespace {
@@ -52,6 +53,8 @@ constexpr std::uint32_t kMainStackAddr = 0x00800000;
 constexpr std::uint32_t kMainStackSize = 0x00040000;
 constexpr std::uint32_t kHeapBase = 0x02000000;
 constexpr std::uint32_t kHeapSize = 0x04000000;      // 64 MiB
+constexpr std::uint32_t kSurfaceHeapBase = 0x10000000;
+constexpr std::uint32_t kSurfaceHeapSize = 0x08000000;  // 128 MiB, mapped on demand
 // A 32-bit guest is meant to have the whole 4 GiB to spend, and a modern game
 // spends it: the linker maps each library's whole reservation, jemalloc keeps
 // arenas of hundreds of megabytes, and every thread stack is two. A 256 MiB
@@ -111,6 +114,11 @@ struct GuestContainer::Impl {
             *error = "heap: " + heap_error;
             return false;
         }
+        surface_pixels = std::make_unique<GuestHeap>(arena, kSurfaceHeapBase, kSurfaceHeapSize);
+        if (!surface_pixels->Init(&heap_error)) {
+            *error = "SDL surface storage: " + heap_error;
+            return false;
+        }
 
         hle = std::make_unique<HleRegistry>(*machine, arena, kStubAddr);
         RegisterStandardFunctions(*hle);
@@ -154,9 +162,11 @@ struct GuestContainer::Impl {
 
         loader = std::make_unique<StaticLoader>(arena);
         AddSystemLibraries(*loader);
+        loader->AddHostLibrary("libSDL2.so");
         dynamic = std::make_unique<DynamicLoader>(*machine, arena, *loader);
         dynamic->RegisterFunctions(*hle);
         RegisterAndroid64Bridges(*hle);
+        swd::RegisterNativeSdl(*hle, *stdio);
 
         std::string hle_error;
         if (!hle->Prepare(&hle_error)) {
@@ -294,6 +304,7 @@ struct GuestContainer::Impl {
     GuestArena arena{GuestArena::kDefaultSize};
     std::unique_ptr<A32Machine> machine;
     std::unique_ptr<GuestHeap> heap;
+    std::unique_ptr<GuestHeap> surface_pixels;
     std::unique_ptr<HleRegistry> hle;
     std::unique_ptr<GuestStdio> stdio;
     std::unique_ptr<GuestPthread> threads;
@@ -357,6 +368,7 @@ void GuestContainer::SetGuestStorage(const std::string& data_root, const std::st
 A32Machine& GuestContainer::Machine() { return *impl_->machine; }
 GuestArena& GuestContainer::Arena() { return impl_->arena; }
 GuestHeap& GuestContainer::Heap() { return *impl_->heap; }
+GuestHeap& GuestContainer::SurfacePixels() { return *impl_->surface_pixels; }
 HleRegistry& GuestContainer::Imports() { return *impl_->hle; }
 DynamicLoader& GuestContainer::Modules() { return *impl_->dynamic; }
 StaticLoader& GuestContainer::Loader() { return *impl_->loader; }

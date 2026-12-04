@@ -13,6 +13,8 @@ from scan_layouts import BYTES, CPP, SCHEMA, SECTION, scan
 IMAGE_BASE = 0x06000000
 PAGE_COUNT = 0x700
 ALIASES = {"__gnu_Unwind_Find_exidx": "dl_unwind_find_exidx"}
+SDL_EXPORTS = CPP / "swd_sdl_imports.inc"
+PINNED_HOST_IDS = CPP / "swd_import_names.inc"
 
 
 @dataclass(frozen=True, slots=True)
@@ -25,7 +27,9 @@ class Binding:
 
 
 def collect_bindings(db):
-    previous_exports = {}
+    sdl_exports = {name: int(address, 16) for address, name in
+                   re.findall(r'\{(0x[0-9a-f]+), "([^"]+)"\}', SDL_EXPORTS.read_text(encoding="ascii"))}
+    previous_exports = dict(sdl_exports)
     bindings = {}
     modules = list(db.execute("SELECT module, base FROM modules ORDER BY base"))
     for module, base in modules:
@@ -39,6 +43,10 @@ def collect_bindings(db):
         for symbol, offset in db.execute(
                 "SELECT symbol, offset FROM exports WHERE module = ?", (module,)):
             previous_exports.setdefault(symbol, base + offset)
+    used_sdl = {binding.symbol for binding in bindings.values()
+                if IMAGE_BASE <= binding.target < IMAGE_BASE + 0x100000}
+    if used_sdl != sdl_exports.keys():
+        raise ValueError("The pinned SDL2 binding list does not match the translated callers")
     return bindings
 
 
@@ -49,12 +57,14 @@ def host_ids(bindings):
             required[binding.host] |= not binding.weak
     ids = {}
     rows = []
-    # Preserve the existing generated C identifiers after removing the Android JNI import.
-    for index, name in enumerate(sorted(required.keys() | {"ANativeWindow_fromSurface"})):
-        if name not in required:
-            continue
-        required_symbol = required[name]
-        identifier = f"SwdHost{index}_{re.sub('[^a-zA-Z0-9]+', '_', name).strip('_')}"
+    existing = {name: identifier for identifier, name in
+                re.findall(r'SWD_HOST_BINDING\((\w+), "([^"]+)",', PINNED_HOST_IDS.read_text(encoding="ascii"))}
+    next_id = max(int(re.match(r"SwdHost(\d+)_", identifier)[1]) for identifier in existing.values()) + 1
+    for name, required_symbol in sorted(required.items()):
+        identifier = existing.get(name)
+        if identifier is None:
+            identifier = f"SwdHost{next_id}_{re.sub('[^a-zA-Z0-9]+', '_', name).strip('_')}"
+            next_id += 1
         ids[name] = identifier
         rows.append(f'SWD_HOST_BINDING({identifier}, "{name}", {str(required_symbol).lower()})')
     return ids, rows
@@ -168,8 +178,8 @@ def bind_imports(lifted, image_path, output):
         db.executescript(SCHEMA)
         scan(db, image_path, lifted)
         bindings = collect_bindings(db)
-        if len(bindings) != 674:
-            raise ValueError(f"Expected 674 slots from the pinned images, found {len(bindings)}")
+        if len(bindings) != 467:
+            raise ValueError(f"Expected 467 slots from the pinned images, found {len(bindings)}")
         ids, host_rows = host_ids(bindings)
         rewritten = rewrite_loads(db, lifted, bindings, ids)
         emit_tables(output, bindings, ids, host_rows)

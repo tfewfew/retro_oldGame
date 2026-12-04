@@ -51,6 +51,7 @@ public class SDLActivity extends Activity {
     public static boolean mHasFocus;
     public static boolean mIsPaused;
     public static boolean mIsSurfaceReady;
+    public static volatile boolean mSeparateMouseAndTouch;
     protected static SDLJoystickHandler mJoystickHandler;
     protected static ViewGroup mLayout;
     protected static Thread mSDLThread;
@@ -67,8 +68,6 @@ public class SDLActivity extends Activity {
     public static native void SetSoundVolume(int i);
 
     public static native int nativeAddJoystick(int i, String str, int i2, int i3, int i4, int i5, int i6);
-
-    public static native void nativeFlipBuffers();
 
     public static native int nativeInit(String[] arguments);
 
@@ -91,6 +90,8 @@ public class SDLActivity extends Activity {
     public static native void onNativeKeyUp(int i);
 
     public static native void onNativeKeyboardFocusLost();
+
+    public static native void onNativeMouse(int buttons, int action, float x, float y);
 
     public static native int onNativePadDown(int i, int i2);
 
@@ -418,10 +419,6 @@ public class SDLActivity extends Activity {
         msg.arg1 = command;
         msg.obj = data;
         return this.commandHandler.sendMessage(msg);
-    }
-
-    public static void flipBuffers() {
-        nativeFlipBuffers();
     }
 
     public static boolean setActivityTitle(String title) {

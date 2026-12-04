@@ -89,6 +89,7 @@ public:
     bool Prepare(std::string* error);
 
     void Add(std::string name, HleFunction function);
+    void AddAlias(std::string name, std::string_view existing);
 
     // Guest memory for an imported *variable* rather than a function, such as
     // `stdout`. The import resolves to the returned address, so guest code can

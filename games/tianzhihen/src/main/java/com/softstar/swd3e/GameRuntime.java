@@ -13,6 +13,7 @@ final class GameRuntime {
         if (loaded) {
             return;
         }
+        System.loadLibrary("SDL2_tianzhihen");
         System.loadLibrary("swd3e_aot");
         File obb = new File(jnihelp.APKX).getAbsoluteFile().getParentFile();
         String error = initialize(AndroidPlatform.class, context.getFilesDir().getAbsolutePath(),

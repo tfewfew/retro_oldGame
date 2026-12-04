@@ -41,8 +41,6 @@ def copy_sources(staged, droidlift, output):
     for file in staged.iterdir():
         if file.suffix in (".c", ".h", ".txt"):
             source = file.read_bytes().replace(b"\r\n", b"\n")
-            source = source.replace(b"Derived from the game binary: never commit.",
-                                    b"Derived from the pinned ARMv7 ELF.", 1)
             write_changed(output / file.name, source.rstrip(b"\n") + b"\n")
 
     runtime = output / "runtime"
@@ -77,6 +75,11 @@ def main():
                 "--soname", name, "--all", "--shards", shards)
         # The memory image masks bytes using the original translator's instruction census.
         generate_static(libraries, staged, args.static_output)
+        for source in staged.iterdir():
+            if source.suffix in (".c", ".h", ".txt"):
+                data = source.read_bytes().replace(b"Derived from the game binary: never commit.",
+                                                   b"Derived from the pinned ARMv7 ELF.", 1)
+                write_changed(source, data)
         fixes = Path(__file__).with_name("lifted-fixes.patch").resolve()
         run("git", "-C", staged, "apply", "--ignore-space-change", fixes)
         port_android(staged, args.static_output)

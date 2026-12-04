@@ -261,6 +261,13 @@ std::byte* HleCall::Mapped(std::uint32_t address, std::size_t length) {
 HleRegistry::HleRegistry(A32Machine& machine, GuestArena& arena, std::uint32_t stub_base)
     : machine_(machine), arena_(arena), stub_base_(stub_base) {}
 
+void HleRegistry::AddAlias(std::string name, std::string_view existing) {
+    if (const auto found = by_name_.find(std::string(existing)); found != by_name_.end()) {
+        const auto index = found->second;
+        by_name_.insert_or_assign(std::move(name), index);
+    }
+}
+
 void HleRegistry::Add(std::string name, HleFunction function) {
     const auto existing = by_name_.find(name);
     if (existing != by_name_.end()) {

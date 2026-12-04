@@ -20,7 +20,7 @@
 #include "swd_files.h"
 
 extern "C" {
-extern const rc_module sdl_module, image_module, mixer_module, ttf_module, smpeg_module, swd_module;
+extern const rc_module image_module, mixer_module, ttf_module, smpeg_module, swd_module;
 std::uint8_t* g_mem = nullptr;
 }
 
@@ -32,7 +32,6 @@ struct Module {
 };
 
 Module modules[] = {
-    {sdl_module, 0xb3d78},
     {image_module, 0x33eb4},
     {mixer_module, 0x0bf9c},
     {ttf_module, 0x6850c},

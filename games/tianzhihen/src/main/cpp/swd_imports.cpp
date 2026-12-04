@@ -7,6 +7,7 @@
 #include "armbat/hle.h"
 #include "armbat/log.h"
 #include "armbat/swd_aot.h"
+#include "swd_native_sdl.h"
 
 namespace {
 struct ImportBinding {
@@ -16,7 +17,7 @@ struct ImportBinding {
     bool weak;
 
     std::uint32_t Target() const {
-        return host == SwdHostImportCount ? static_target : swd_host_imports[host];
+        return host == SwdHostImportCount ? SWD_STATIC_IMPORT_ADDR(static_target) : swd_host_imports[host];
     }
 };
 
@@ -64,7 +65,7 @@ bool SwdBindHostImports(const HleRegistry& registry, std::string* error) {
         }
         swd_host_imports[index] = address;
     }
-    return true;
+    return swd::BindNativeSdl(registry, error);
 }
 
 bool AotAuditImports(const GuestArena& arena) {
@@ -83,7 +84,7 @@ bool AotAuditImports(const GuestArena& arena) {
         }
         if (!target) {
             ++weak_null;
-        } else if (binding.host == SwdHostImportCount) {
+        } else if (binding.host == SwdHostImportCount && !swd::IsNativeSdlAddress(binding.static_target)) {
             ++linked;
         } else {
             ++host;
