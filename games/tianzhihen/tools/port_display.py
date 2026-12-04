@@ -23,10 +23,13 @@ DISPLAY_IMPORTS = {
 NATIVE_DISPLAY_ENTRIES = (0x4cd3c, 0x4d014, 0x4d058)
 DIRECT_SDL_CALLS = {
     0x2a684: "r0 = SDL_GetTicks();",
+    0xd4b60: "r0 = SDL_GetTicks();",
     0x2a8c4: "r0 = (uint32_t)SDL_IntersectRect(r0 ? (const SDL_Rect*)(m + r0) : NULL, "
              "r1 ? (const SDL_Rect*)(m + r1) : NULL, "
              "r2 ? (SDL_Rect*)(m + r2) : NULL);",
     0x2a9e4: "SDL_Delay(r0); r0 = 0;",
+    # Thumb-to-ARM veneer reached by the video loop while playback is paused.
+    0xd4c70: "SDL_Delay(r0); r0 = 0;",
     0x2abf4: "r0 = (uint32_t)SDL_Error((SDL_errorcode)r0);",
     0x2ac00: "SDL_Quit(); r0 = 0;",
     0x2ac0c: "r0 = (uint32_t)SDL_VideoInit(r0 ? (const char*)(m + r0) : NULL);",
@@ -42,7 +45,7 @@ DIRECT_SDL_CALLS = {
 }
 REMOVED_DISPLAY_ENTRIES = (
     *DIRECT_SDL_CALLS, 0x2a630, 0x2a798, 0x2a870, 0x2ab04, 0x2ab58, 0x2ad20, 0x2ad38, 0x2ad5c, 0x2ad98,
-    0xd4ca0, 0xd4ca4,
+    0xd4b64, 0xd4c74, 0xd4ca0, 0xd4ca4,
     0x2a7ec, 0x2a93c, 0x2a9a8, 0x2a9c0, 0x2a9cc, 0x2ab40, 0x2abc4, 0x2abd0,
     0x2abdc, 0x2ac30, 0x2ac48, 0x2ac90, 0x2ac9c, 0x2aca8, 0x2acb4, 0x2accc,
     0x2ad14, 0xd4cd0, 0xd4cd4,

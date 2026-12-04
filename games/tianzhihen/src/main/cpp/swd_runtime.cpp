@@ -22,7 +22,7 @@
 #include <unistd.h>
 
 #include "armbat/guest_arena.h"
-#include "armbat/guest_heap.h"
+#include "swd_allocator.h"
 #include "swd_aot.h"
 
 namespace {

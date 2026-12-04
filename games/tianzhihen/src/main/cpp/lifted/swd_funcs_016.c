@@ -7868,36 +7868,6 @@ L_exit:
   rc_set_pc(s, npc);
 }
 
-/* _ZN11MONSTERROLEC2Ev */
-void swd_f_000868dc(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-  if (s->r[15] != B + 0x868dcu) switch (s->r[15] - B) {
-    case 0x868e4u: goto L_868e4;
-    case 0x868f4u: goto L_868f4;
-    default: rc_bad_entry(s); return;
-  }
-L_868dc: RC_BLOCK(0x868dcu);
-  /*868dc*/ { uint32_t a_ = (r13 - 8u); uint32_t w_ = (r13 - 8u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r14); r13 = w_; }
-  /*868de*/ r4 = r0;
-  /*868e0*/ r14 = B + 0x868e5u; CALL(swd_f_00089658, B + 0x89659u, B + 0x868e5u);
-L_868e4: RC_BLOCK(0x868e4u);
-  /*868e4*/ { uint32_t r_ = 0xa8u; NZ(r_); r0 = r_; }
-  /*868e6*/ { r14 = B + 0x868ebu; r0 = swd_allocate_zeroed_buffer((int32_t)r0); }
-L_868ea: RC_BLOCK(0x868eau);
-  /*868ea*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
-  /*868ec*/ { uint32_t r_ = 0xa8u; NZ(r_); r2 = r_; }
-  /*868ee*/ ST32((r4 + 0xcu), r0);
-  /*868f0*/ { r14 = B + 0x868f5u; r0 = swd_memory_fill(r0, (int)r1, r2); }
-L_868f4: RC_BLOCK(0x868f4u);
-  /*868f4*/ r0 = r4;
-  /*868f6*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 8u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); r13 = w_; r4 = v4_; EXIT(v15_); }
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
 /* _ZN11MONSTERROLE15WaitForBarCountEb */
 void swd_f_000868f8(rc_state *s) {
   RC_LOCALS(swd_base);

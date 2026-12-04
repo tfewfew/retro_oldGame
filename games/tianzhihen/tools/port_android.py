@@ -30,6 +30,18 @@ NATIVE_CALLS = {
     0x4fb94: "swd_checksum_add_word(m + r0, r1);",
     0x4fbb8: "swd_checksum_add_halfword(m + r0, (uint16_t)r1);",
     0x4fbd0: "swd_checksum_add_buffer(m + r0, r1, r2);",
+    0x2e754: "swd_initialize_file((SwdFile*)(m + r0));",
+    0x4d154: "swd_initialize_button((SwdButton*)(m + r0));",
+    0x46008: "swd_initialize_water((SwdWater*)(m + r0), r1, r2, r3, "
+             "LD32(r13), LD32(r13 + 4u), LD32(r13 + 8u));",
+    0x46604: "r0 = swd_effect_fly_rows((SwdEffect*)(m + r0), r1, r2);",
+    0x46654: "r0 = swd_effect_screen_rows((SwdEffect*)(m + r0), r1, r2);",
+    0x46fdc: "swd_effect_view((SwdEffect*)(m + r0), (int32_t)r1, (int32_t)r2, (int32_t)r3, "
+             "(int32_t)LD32(r13));",
+    0x48694: "swd_set_font_view((SwdFont*)(m + r0), (int32_t)r1, (int32_t)r2, (int32_t)r3, "
+             "(int32_t)LD32(r13));",
+    0x486a8: "if (!swd_set_font_screen_size((SwdFont*)(m + r0), r1, r2)) r0 = 0;",
+    0x48714: "swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1);",
 }
 
 # The entry addresses still called by game logic now resolve to ARM64 code
@@ -66,6 +78,9 @@ REMOVED_ENTRIES = {
         0xd0410, 0xd0514, 0xd054c, 0xd080c, 0xd08e0, 0xd0998, 0xd1168,
         *REMOVED_MEDIA, *REMOVED_RUNTIME["swd"], *REMOVED_STDIO["swd"], *REMOVED_FONT_ENTRIES,
         *REMOVED_EXCEPTIONS, *REMOVED_DISPLAY_ENTRIES, *RETIRED_SURFACE_ENTRIES, *REMOVED_FILE_ENTRIES,
+        0x45dd8, 0x47030, 0x4871c, 0x49dac, 0x4a19c, 0x4b0dc, 0x4d5b4, 0x4d5e4,
+        0x6abd8, 0x7e65c, 0x868dc,
+        0x89658, 0x9ccf4, 0x9ec4c,
         *RETIRED_STREAM_ENTRIES, *RETIRED_HEAP_ENTRIES, *NATIVE_CALLS, *STATIC_INITIALIZERS,
     ),
 }
@@ -129,10 +144,6 @@ def prune_body(source, module, address, audio_resumes, stream_resumes, native_re
     if module == "swd" and address in DISABLED_CALLBACKS:
         start = source[:source.index("{\n") + 2]
         return start + DISABLED_CALLBACKS[address] + "  rc_set_pc(s, s->r[14]);\n}\n\n"
-    if module == "swd" and address == 0x4d5e4:
-        # Mix_OpenAudio gets scalar arguments. This SDL_AudioSpec callback
-        # was written by the constructor but never registered or read.
-        source = re.sub(r"^  /\*(?:4d628|4d634|4d636|4d658)\*/[^\n]*\n", "", source, flags=re.M)
     source = port_runtime_source(source, module)
     if module == "swd":
         resumes = native_resumes[address]
@@ -177,6 +188,9 @@ def port_android(lifted, image_path):
             if re.search(r"\bswd_font_\w+\(", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_font.h"\n', 1)
+            if re.search(r"\bswd_(?:initialize_(?:file|button|water)|set_font_\w+|effect_\w+)\(", updated):
+                updated = updated.replace('#include "swd_decls.h"\n',
+                                          '#include "swd_decls.h"\n#include "swd_game_objects.h"\n', 1)
             if re.search(r"\b(?:pthread_mutex_\w+|"
                          r"__stack_chk_fail|swd_(?:heap|memory|text|double|float|time|checksum|sort|format|throw|log)_\w+|"
                          r"swd_(?:signed_divmod|unsigned_divmod|allocate_or_throw|try_allocate|"

@@ -14,10 +14,10 @@
 #include <sys/stat.h>
 
 #include "armbat/guest_arena.h"
-#include "armbat/guest_heap.h"
 #include "armbat/guest_memory.h"
 #include "armbat/log.h"
 #include "playfield.h"
+#include "swd_allocator.h"
 #include "swd_files.h"
 #include "swd_game_state.h"
 #include "static_images.h"
@@ -38,8 +38,8 @@ constexpr Address kStackGuard = 0xdf494;
 
 struct GameStorage {
     armbat::GuestArena arena;
-    armbat::GuestHeap heap{arena, 0x02000000, 64u << 20};
-    armbat::GuestHeap pixels{arena, 0x10000000, 128u << 20};
+    swd::GameAllocator heap{arena, 0x02000000, 64u << 20};
+    swd::GameAllocator pixels{arena, 0x10000000, 128u << 20};
     armbat::GuestMemory mappings{arena, 0x20000000, 0xc0000000, 0xc0000000, 0xc0000000};
 };
 
@@ -96,9 +96,8 @@ void InitializeGameStorage() {
     if (!arena.Map(kStackBase, kStackSize) || !arena.Map(image.base, image.size)) {
         throw std::runtime_error("Unable to map Tianzhihen game storage");
     }
-    std::string error;
-    if (!storage.heap.Init(&error) || !storage.pixels.Init(&error)) {
-        throw std::runtime_error(error);
+    if (!storage.heap.Initialize() || !storage.pixels.Initialize()) {
+        throw std::runtime_error("Unable to map Tianzhihen game heaps");
     }
     for (const auto& content : image.contents) {
         std::memcpy(arena.Ptr(image.base + content.offset), content.data.data(), content.data.size());
@@ -110,8 +109,8 @@ void InitializeGameStorage() {
 }
 
 armbat::GuestArena& GameArena() { return Storage().arena; }
-armbat::GuestHeap& GameHeap() { return Storage().heap; }
-armbat::GuestHeap& SurfacePixelHeap() { return Storage().pixels; }
+GameAllocator& GameHeap() { return Storage().heap; }
+GameAllocator& SurfacePixelHeap() { return Storage().pixels; }
 armbat::GuestMemory& GameMappings() { return Storage().mappings; }
 
 std::byte* Mapped(Address address, std::size_t size, bool writable) {

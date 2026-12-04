@@ -9,7 +9,7 @@
 #include <memory>
 #include <type_traits>
 
-#include "armbat/guest_heap.h"
+#include "swd_allocator.h"
 #include "swd_aot.h"
 
 namespace swd::sdl {
@@ -49,7 +49,7 @@ inline int Int(Address word) {
 class Allocation {
 public:
     ~Allocation() { Reset(); }
-    explicit Allocation(armbat::GuestHeap* heap = nullptr) : heap_(heap) {}
+    explicit Allocation(GameAllocator* heap = nullptr) : heap_(heap) {}
     Allocation(const Allocation&) = delete;
     Allocation& operator=(const Allocation&) = delete;
 
@@ -83,7 +83,7 @@ public:
         }
     }
 private:
-    armbat::GuestHeap* heap_;
+    GameAllocator* heap_;
     Address address_ = 0;
     std::size_t capacity_ = 0;
 };

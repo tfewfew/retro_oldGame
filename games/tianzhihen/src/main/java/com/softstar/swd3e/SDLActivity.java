@@ -43,11 +43,11 @@ public class SDLActivity extends Activity {
     protected static final int COMMAND_USER = 32768;
     private static final String GameID = "SWD3E";
     private static final String TAG = "SDL";
+    private static final long EXIT_GRACE_MS = 2000;
     public static Activity activity;
     public static AudioManager audioManager;
     protected static AudioTrack mAudioTrack;
     public static boolean mBrokenLibraries;
-    public static boolean mExitCalledFromJava;
     public static boolean mHasFocus;
     public static boolean mIsPaused;
     public static boolean mIsSurfaceReady;
@@ -62,6 +62,8 @@ public class SDLActivity extends Activity {
     public static int volume;
     public int ringerMode;
     Handler commandHandler = new SDLCommandHandler();
+    private boolean exitRequested;
+    private final Runnable finishAfterExit = this::finish;
     protected final int[] messageboxSelection = new int[1];
     protected int dialogs = 0;
 
@@ -118,7 +120,6 @@ public class SDLActivity extends Activity {
         mJoystickHandler = null;
         mSDLThread = null;
         mAudioTrack = null;
-        mExitCalledFromJava = false;
         mBrokenLibraries = false;
         mIsPaused = false;
         mIsSurfaceReady = false;
@@ -128,7 +129,6 @@ public class SDLActivity extends Activity {
     @Override // android.app.Activity
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        ActivityStackControlUtil.add(this);
         initialize();
         mSingleton = this;
         activity = this;
@@ -249,23 +249,8 @@ public class SDLActivity extends Activity {
             } else if (typ == 1) {
                 alertDialog.setMessage(getContext().getResources().getString(R.string.text_Quit2));
             }
-            if (typ == 1) {
-                alertDialog.setButton(-1, getContext().getResources().getString(android.R.string.yes), new DialogInterface.OnClickListener() { // from class: com.softstar.swd3e.SDLActivity.3
-                    @Override // android.content.DialogInterface.OnClickListener
-                    public void onClick(DialogInterface dialog, int id) {
-                        dialog.dismiss();
-                        ActivityStackControlUtil.finishProgram();
-                    }
-                });
-            } else if (typ == 0) {
-                alertDialog.setButton(-1, getContext().getResources().getString(android.R.string.yes), new DialogInterface.OnClickListener() { // from class: com.softstar.swd3e.SDLActivity.4
-                    @Override // android.content.DialogInterface.OnClickListener
-                    public void onClick(DialogInterface dialog, int id) {
-                        dialog.dismiss();
-                        ActivityStackControlUtil.finishProgram();
-                    }
-                });
-            }
+            alertDialog.setButton(DialogInterface.BUTTON_POSITIVE, getContext().getString(android.R.string.yes),
+                    (dialog, which) -> mSingleton.requestGameExit());
             alertDialog.setButton(-2, getContext().getResources().getString(android.R.string.no), new DialogInterface.OnClickListener() { // from class: com.softstar.swd3e.SDLActivity.5
                 @Override // android.content.DialogInterface.OnClickListener
                 public void onClick(DialogInterface dialog, int id) {
@@ -307,21 +292,33 @@ public class SDLActivity extends Activity {
         }
     }
 
+    private void requestGameExit() {
+        if (exitRequested) {
+            return;
+        }
+        if (mSDLThread == null) {
+            finish();
+            return;
+        }
+        exitRequested = true;
+        // Let SDL process the quit event while the game surface is still attached.
+        nativeQuit();
+        commandHandler.postDelayed(finishAfterExit, EXIT_GRACE_MS);
+    }
+
     @Override // android.app.Activity
     protected void onDestroy() {
         Log.v(TAG, "onDestroy()");
-        ActivityStackControlUtil.remove(this);
-        if (!mBrokenLibraries) {
-            mExitCalledFromJava = true;
-            nativeQuit();
-            if (mSDLThread != null) {
-                try {
-                    mSDLThread.join();
-                } catch (InterruptedException error) {
-                    Thread.currentThread().interrupt();
-                    Log.w(TAG, "Interrupted while stopping the game thread", error);
-                }
-                mSDLThread = null;
+        commandHandler.removeCallbacks(finishAfterExit);
+        if (!mBrokenLibraries && mSDLThread != null) {
+            if (!exitRequested) {
+                nativeQuit();
+            }
+            try {
+                mSDLThread.join();
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                Log.w(TAG, "Interrupted while stopping the game thread", error);
             }
         }
         jnihelp.APKX_Close();
@@ -356,8 +353,15 @@ public class SDLActivity extends Activity {
     }
 
     public static void handleNativeExit() {
-        mSDLThread = null;
-        mSingleton.finish();
+        SDLActivity current = mSingleton;
+        if (current != null) {
+            current.runOnUiThread(() -> {
+                if (mSingleton == current) {
+                    mSDLThread = null;
+                    current.finish();
+                }
+            });
+        }
     }
 
     protected boolean onUnhandledMessage(int command, Object param) {

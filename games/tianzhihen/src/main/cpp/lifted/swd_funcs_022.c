@@ -5,6 +5,7 @@
 #include "swd_game_state.h"
 #include "swd_input.h"
 #include "swd_runtime.h"
+#include "swd_game_objects.h"
 
 /* _Z14MenuDispatcherv */
 void swd_f_000a2174(rc_state *s) {
@@ -9301,14 +9302,11 @@ void swd_f_000a7288(rc_state *s) {
     case 0xa75a8u: goto L_a75a8;
     case 0xa75beu: goto L_a75be;
     case 0xa75e6u: goto L_a75e6;
-    case 0xa7600u: goto L_a7600;
     case 0xa7678u: goto L_a7678;
     case 0xa76b4u: goto L_a76b4;
     case 0xa7770u: goto L_a7770;
     case 0xa777cu: goto L_a777c;
-    case 0xa77aeu: goto L_a77ae;
     case 0xa77d6u: goto L_a77d6;
-    case 0xa77e6u: goto L_a77e6;
     case 0xa77f0u: goto L_a77f0;
     case 0xa7804u: goto L_a7804;
     case 0xa781cu: goto L_a781c;
@@ -9682,7 +9680,7 @@ L_a75ee: RC_BLOCK(0xa75eeu);
 L_a75f6: RC_BLOCK(0xa75f6u);
   /*a75f6*/ r0 = LD32((r13 + 0x20u));
   /*a75f8*/ r1 = 0xfffeu;
-  /*a75fc*/ r14 = B + 0xa7601u; CALL(swd_f_00048714, B + 0x48715u, B + 0xa7601u);
+  /*a75fc*/ { r14 = B + 0xa7601u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_a7600: RC_BLOCK(0xa7600u);
   /*a7600*/ r3 = LD32((r11 + 0x0u));
   /*a7604*/ r6 = LD32((r13 + 0x30u));
@@ -9855,7 +9853,7 @@ L_a7782: RC_BLOCK(0xa7782u);
   /*a77a4*/ ST32((r13 + 0x0u), r0);
   /*a77a6*/ /* =a7b30 */ r4 = 0xfffff528u;
   /*a77a8*/ r0 = r5;
-  /*a77aa*/ r14 = B + 0xa77afu; CALL(swd_f_00048694, B + 0x48695u, B + 0xa77afu);
+  /*a77aa*/ { r14 = B + 0xa77afu; swd_set_font_view((SwdFont*)(m + r0), (int32_t)r1, (int32_t)r2, (int32_t)r3, (int32_t)LD32(r13)); }
 L_a77ae: RC_BLOCK(0xa77aeu);
   /*a77ae*/ /* =a7afc */ r3 = 0xffffeb50u;
   /*a77b0*/ r1 = LD32((r13 + 0x30u));
@@ -9878,7 +9876,7 @@ L_a77d6: RC_BLOCK(0xa77d6u);
   /*a77da*/ r0 = r5;
   /*a77dc*/ r3 = 0x280u;
   /*a77e0*/ ST32((r13 + 0x0u), r4);
-  /*a77e2*/ r14 = B + 0xa77e7u; CALL(swd_f_00048694, B + 0x48695u, B + 0xa77e7u);
+  /*a77e2*/ { r14 = B + 0xa77e7u; swd_set_font_view((SwdFont*)(m + r0), (int32_t)r1, (int32_t)r2, (int32_t)r3, (int32_t)LD32(r13)); }
 L_a77e6: RC_BLOCK(0xa77e6u);
   /*a77e6*/ { uint32_t r_ = 0x10u; NZ(r_); r0 = r_; }
   /*a77e8*/ r1 = r0;

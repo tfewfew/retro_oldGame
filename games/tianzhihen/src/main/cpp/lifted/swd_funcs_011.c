@@ -8467,45 +8467,6 @@ L_exit:
   rc_set_pc(s, npc);
 }
 
-/* _ZN10FIGHTfieldC2EP6Effect */
-void swd_f_0006abd8(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-  if (s->r[15] != B + 0x6abd8u) switch (s->r[15] - B) {
-    case 0x6abeeu: goto L_6abee;
-    default: rc_bad_entry(s); return;
-  }
-L_6abd8: RC_BLOCK(0x6abd8u);
-  /*6abd8*/ { uint32_t a_ = (r13 - 16u); uint32_t w_ = (r13 - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); r13 = w_; }
-  /*6abda*/ r4 = r0;
-  /*6abdc*/ r0 = r0 + 0x2700u;
-  /*6abe0*/ r5 = r1;
-  /*6abe2*/ r2 = 0x1ecu;
-  /*6abe6*/ r0 = ADDS(r0, 0x18u, 0);
-  /*6abe8*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
-  /*6abea*/ { r14 = B + 0x6abefu; r0 = swd_memory_fill(r0, (int)r1, r2); }
-L_6abee: RC_BLOCK(0x6abeeu);
-  /*6abee*/ r2 = r4 + 0x3a80u;
-  /*6abf2*/ r2 = ADDS(r2, 0x24u, 0);
-  /*6abf4*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
-  /*6abf6*/ ST32((r4 + 0x0u), r5);
-L_6abf8: RC_BLOCK(0x6abf8u);
-  /*6abf8*/ r1 = r3 + (r3 << 2);
-  /*6abfc*/ ST32((r2 + 0x0u), r3);
-  /*6abfe*/ r3 = ADDS(r3, 0x1u, 0);
-  /*6ac00*/ r2 = ADDS(r2, 0x8u, 0);
-  /*6ac02*/ (void)ADDS(r3, 0xffffffe1u, 1);
-  /*6ac04*/ r1 = (uint32_t)((int32_t)r1 >> 2);
-  /*6ac08*/ ST32((r2 - 0x4u), r1);
-  /*6ac0c*/ if (!fz) { { RC_TICK(); goto L_6abf8; } }
-  /*6ac0e*/ r0 = r4;
-  /*6ac10*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
 /* _ZN10FIGHTfield25save_all_fight_field_dataEPKcS1_P18FIGHT_FIELD_RECORD */
 void swd_f_0006ac14(rc_state *s) {
   RC_LOCALS(swd_base);

@@ -3,6 +3,7 @@
 #include "swd_decls.h"
 #include "swd_game_state.h"
 #include "swd_runtime.h"
+#include "swd_game_objects.h"
 
 /* _Z14GetKeyRegisterv */
 void swd_f_00054b9c(rc_state *s) {
@@ -6360,7 +6361,6 @@ void swd_f_000581c0(rc_state *s) {
   RC_TICK();
   if (s->r[15] != B + 0x581c0u) switch (s->r[15] - B) {
     case 0x581e0u: goto L_581e0;
-    case 0x581eau: goto L_581ea;
     case 0x5825eu: goto L_5825e;
     case 0x58268u: goto L_58268;
     case 0x58272u: goto L_58272;
@@ -6434,7 +6434,7 @@ L_581c0: RC_BLOCK(0x581c0u);
 L_581e0: RC_BLOCK(0x581e0u);
   /*581e0*/ r0 = LD32((r13 + 0x30u));
   /*581e2*/ r1 = 0xfffeu;
-  /*581e6*/ r14 = B + 0x581ebu; CALL(swd_f_00048714, B + 0x48715u, B + 0x581ebu);
+  /*581e6*/ { r14 = B + 0x581ebu; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_581ea: RC_BLOCK(0x581eau);
   /*581ea*/ /* =58234 */ r3 = 0xffffeedcu;
   /*581ec*/ r5 = LD32((r10 + r3));

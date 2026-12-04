@@ -146,9 +146,7 @@ class SDLSurface extends SurfaceView implements SurfaceHolder.Callback, View.OnK
                         sdlThread.join();
                     } catch (Exception e) {
                     } finally {
-                        if (!SDLActivity.mExitCalledFromJava) {
-                            SDLActivity.handleNativeExit();
-                        }
+                        SDLActivity.handleNativeExit();
                     }
                 }
             }, "SDLThreadListener");

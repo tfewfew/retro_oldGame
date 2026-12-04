@@ -121,6 +121,18 @@ void PlayNextMusic(MusicManager& manager) {
 
 }  // namespace
 
+void swd::InitializeMusicManager() {
+    auto* manager = sdl::Memory<MusicManager>(swd_base + kMusicManager);
+    manager->settings[0] = 30;
+    manager->settings[1] = manager->settings[2] = 0;
+    manager->mode = manager->next_mode = 4;
+    manager->current = {};
+    manager->title = {};
+    manager->area = {};
+    manager->battle = {};
+    Mix_HookMusicFinished(swd_music_finished);
+}
+
 void swd::QueueVolume(int volume) {
     pending_volume.store(volume, std::memory_order_relaxed);
 }

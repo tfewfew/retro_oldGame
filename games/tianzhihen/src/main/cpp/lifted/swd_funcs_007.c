@@ -8,6 +8,7 @@
 #include "swd_files.h"
 #include "swd_event.h"
 #include "swd_runtime.h"
+#include "swd_game_objects.h"
 #include "../swd_input.h"
 
 /* _ZN16cAstarPathfinder18GenerateSuccessorsEP4NODEii */
@@ -462,7 +463,6 @@ void swd_f_0004fcac(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
   if (s->r[15] != B + 0x4fcacu) switch (s->r[15] - B) {
-    case 0x4fcc0u: goto L_4fcc0;
     case 0x4fcd6u: goto L_4fcd6;
     case 0x4fcdeu: goto L_4fcde;
     case 0x4fcecu: goto L_4fcec;
@@ -483,7 +483,7 @@ L_4fcb4: RC_BLOCK(0x4fcb4u);
   /*4fcb6*/ /* =4fd38 */ r7 = 0x8a56cu;
   /*4fcb8*/ r7 = r7 + (B + 0x4fcbcu);
   /*4fcba*/ r4 = r0;
-  /*4fcbc*/ r14 = B + 0x4fcc1u; CALL(swd_f_0002e754, B + 0x2e755u, B + 0x4fcc1u);
+  /*4fcbc*/ { r14 = B + 0x4fcc1u; swd_initialize_file((SwdFile*)(m + r0)); }
 L_4fcc0: RC_BLOCK(0x4fcc0u);
   /*4fcc0*/ r0 = 0x400u;
   /*4fcc4*/ { r14 = B + 0x4fcc9u; r0 = swd_allocate_zeroed_buffer((int32_t)r0); }
@@ -8333,7 +8333,7 @@ L_53db8: RC_BLOCK(0x53db8u);
   /*53de6*/ r2 = LD32((r2 + 0xecu));
   /*53dea*/ if (!fz) { goto L_54002; }
   /*53dee*/ r6 = LD32((r13 + 0x1cu));
-  /*53df0*/ r0 = LD32((r6 + 0x0u));
+  /*53df0*/ r0 = SWD_GAME_READ(main_actor);
   /*53df2*/ ST32((r13 + 0x14u), r12);
   /*53df6*/ r14 = B + 0x53dfbu; CALL(swd_f_00053294, B + 0x53295u, B + 0x53dfbu);
 L_53dfa: RC_BLOCK(0x53dfau);
@@ -8627,7 +8627,7 @@ L_540a6: RC_BLOCK(0x540a6u);
 L_540b8: RC_BLOCK(0x540b8u);
   /*540b8*/ r7 = LD32((r13 + 0x1cu));
   /*540ba*/ r3 = r13 + 0x54u;
-  /*540bc*/ r0 = LD32((r7 + 0x0u));
+  /*540bc*/ r0 = SWD_GAME_READ(main_actor);
   /*540be*/ r14 = B + 0x540c3u; CALL(swd_f_00053590, B + 0x53591u, B + 0x540c3u);
 L_540c2: RC_BLOCK(0x540c2u);
   /*540c2*/ r9 = r0;
@@ -8648,7 +8648,7 @@ L_540e2: RC_BLOCK(0x540e2u);
   /*540e4*/ r4 = LD32((r13 + 0x1cu));
   /*540e6*/ r2 = 0xffffffffu;
   /*540ea*/ r6 = LD32((r13 + 0x2cu));
-  /*540ec*/ r3 = LD32((r4 + 0x0u));
+  /*540ec*/ r3 = SWD_GAME_READ(main_actor);
   /*540ee*/ { uint32_t r_ = 0xd8u; NZ(r_); r4 = r_; }
   /*540f0*/ r4 = r4 * r3 + r6;
   /*540f4*/ r3 = LD32((r4 + 0xcu));
@@ -9153,7 +9153,7 @@ L_54532: RC_BLOCK(0x54532u);
   /*5453c*/ r6 = LD32((r13 + 0x1cu));
   /*5453e*/ r1 = r8;
   /*54540*/ r3 = r13 + 0x54u;
-  /*54542*/ r0 = LD32((r6 + 0x0u));
+  /*54542*/ r0 = SWD_GAME_READ(main_actor);
   /*54544*/ r14 = B + 0x54549u; CALL(swd_f_00053590, B + 0x53591u, B + 0x54549u);
 L_54548: RC_BLOCK(0x54548u);
   /*54548*/ r9 = r0;
@@ -9557,7 +9557,7 @@ L_54998: RC_BLOCK(0x54998u);
   /*549b4*/ r6 = LD32((r13 + 0x1cu));
   /*549b6*/ ST16((r7 + 0x24u), r2);
   /*549b8*/ ST16((r7 + 0x1eu), r3);
-  /*549ba*/ r1 = LD32((r6 + 0x0u));
+  /*549ba*/ r1 = SWD_GAME_READ(main_actor);
   /*549bc*/ r3 = LD32((r13 + 0x2cu));
   /*549be*/ /* =54b88 */ r6 = 0x87ba8u;
   /*549c0*/ r1 = r0 * r1 + r3;

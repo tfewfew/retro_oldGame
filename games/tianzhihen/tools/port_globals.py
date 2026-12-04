@@ -10,17 +10,17 @@ from layout_ir import COMMENT, OPERATION, memory_operation, split_arguments
 # The access counts pin the original release, including the extra sites below.
 GLOBALS = {
     0xdf4c8: ("FONT_USE_GB", 0x194a04, ("use_gb_font",), 6, 6),
-    0xdf800: ("MainActor", 0x1093ac, ("main_actor",), 45, 63),
+    0xdf800: ("MainActor", 0x1093ac, ("main_actor",), 45, 76),
     0xdf89c: ("UImode", 0x1080ac, ("ui_mode",), 36, 56),
     0xdf95c: ("inAppBackroung", 0x129b80, ("in_background",), 8, 8),
     0xdf960: ("EXT_PAUSE", 0x129b81, ("extension_paused",), 4, 6),
     0xdf984: ("SLmode", 0x191d18, ("save_load_mode",), 18, 23),
     0xdf988: ("__ExtendMode", 0xeb688, ("extension_mode",), 23, 27),
     0xdf98c: ("extFunc", 0xeb67c, ("extension_function",), 17, 17),
-    0xdf990: ("exec", 0xeb678, ("extension_running",), 19, 19),
+    0xdf990: ("exec", 0xeb678, ("extension_running",), 19, 21),
     0xdf9ac: ("_INPUTABLE", 0xeb698, ("input_lock",), 5, 6),
     0xdf9b0: ("gView", 0xece28, ("viewport.left", "viewport.top", "viewport.right",
-                                 "viewport.bottom"), 44, 135),
+                                 "viewport.bottom"), 44, 143),
 }
 
 # At these joins the GOT base was restored from the original frame. The
@@ -36,16 +36,42 @@ GOT_AT_JOIN = {
 # Keys include the operand because a single instruction can load two fields.
 RESTORED_LOADS = {
     (0x52e82, "ST8", "(r3 + 0x0u)"): (0xdf960, 0),
+    (0x53df0, "LD32", "(r6 + 0x0u)"): (0xdf800, 0),
+    (0x540bc, "LD32", "(r7 + 0x0u)"): (0xdf800, 0),
+    (0x540ec, "LD32", "(r4 + 0x0u)"): (0xdf800, 0),
+    (0x54542, "LD32", "(r6 + 0x0u)"): (0xdf800, 0),
+    (0x549ba, "LD32", "(r6 + 0x0u)"): (0xdf800, 0),
     (0x99952, "ST32", "(r3 + 0x0u)"): (0xdf988, 0),
     (0x99956, "LD32", "(r3 + 0x0u)"): (0xdf984, 0),
     (0x99b84, "LD32", "(r7 + 0x0u)"): (0xdf800, 0),
+    (0x99c1c, "LD32", "(r12 + 0x0u)"): (0xdf800, 0),
+    (0x9a132, "LD32", "(r10 + 0x0u)"): (0xdf800, 0),
+    (0x9aeda, "LD32", "(r7 + 0x0u)"): (0xdf990, 0),
+    (0x9aff2, "LD32", "(r7 + 0x0u)"): (0xdf990, 0),
     (0xce504, "ST32", "(r1 + 0x0u)"): (0xdf800, 0),
     (0x99cb4, "ST32", "(r3 + 0x0u)"): (0xdf89c, 0),
     (0xc424e, "ST32", "(r3 + 0x0u)"): (0xdf9ac, 0),
+    (0xbc4b4, "LD32", "(r12 + 0x0u)"): (0xdf800, 0),
+    (0xbc726, "LD32", "(r12 + 0x0u)"): (0xdf800, 0),
+    (0xbc77c, "LD32", "(r6 + 0x0u)"): (0xdf800, 0),
+    (0xbc900, "LD32", "(r6 + 0x0u)"): (0xdf800, 0),
     (0xc07a6, "LD32", "(r12 + 0x8u)"): (0xdf9b0, 8),
     (0xc07e4, "LD32", "(r12 + 0xcu)"): (0xdf9b0, 12),
     (0xc2804, "LD32", "(r12 + 0x0u)"): (0xdf9b0, 0),
     (0xc2808, "LD32", "(r12 + 0x4u)"): (0xdf9b0, 4),
+    (0xc7fde, "LD32", "(r6 + 0x4u)"): (0xdf9b0, 4),
+    (0xc7fe0, "LD32", "(r6 + 0x0u)"): (0xdf9b0, 0),
+    # The first actor pass spills MainActor. The second pass reuses that
+    # stack slot for a drawing buffer, so match only the two actor reads.
+    (0xc9b0e, "LD32", "(r7 + 0x0u)"): (0xdf800, 0),
+    (0xc9c5c, "LD32", "(r7 + 0x0u)"): (0xdf800, 0),
+    # PicPaintShow2 keeps the viewport's address in its frame across cutscenes.
+    (0xc9f06, "ST32", "(r12 + 0x0u)"): (0xdf9b0, 0),
+    (0xc9f1c, "ST32", "(r12 + 0x4u)"): (0xdf9b0, 4),
+    (0xc9f0e, "ST32", "(r12 + 0x8u)"): (0xdf9b0, 8),
+    (0xc9f18, "ST32", "(r12 + 0xcu)"): (0xdf9b0, 12),
+    (0xca19e, "LD32", "(r5 + 0x0u)"): (0xdf9b0, 0),
+    (0xca1a0, "LD32", "(r5 + 0x4u)"): (0xdf9b0, 4),
     (0xcb4be, "LD32", "(r9 + 0x0u)"): (0xdf9b0, 0),
     (0xcb4d8, "LD32", "(r9 + 0x4u)"): (0xdf9b0, 4),
     (0xcb72a, "LD32", "(r3 + 0x0u)"): (0xdf9b0, 0),

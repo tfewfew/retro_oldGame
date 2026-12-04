@@ -217,8 +217,8 @@ void RunRootDialog(GameCode& code) {
 int RunGame() {
     SDL_SetMainReady();
     InitializeGameStorage();
+    InitializeGameObjects();
     GameCode code;
-    InitializeGameObjects(code);
     ApplyPendingVolume();
     GameResources resources{code};
     Log("init", "main init");

@@ -7,16 +7,17 @@
 
 namespace armbat {
 class GuestArena;
-class GuestHeap;
 class GuestMemory;
 }
 
 namespace swd {
 
+class GameAllocator;
+
 void InitializeGameStorage();
 armbat::GuestArena& GameArena();
-armbat::GuestHeap& GameHeap();
-armbat::GuestHeap& SurfacePixelHeap();
+GameAllocator& GameHeap();
+GameAllocator& SurfacePixelHeap();
 armbat::GuestMemory& GameMappings();
 
 // Owned by the SDL game thread. The remaining generated routines use this
@@ -31,7 +32,8 @@ private:
 
 int RunGame();
 int PlayerScreenPosition();
-void InitializeGameObjects(GameCode& code);
+void InitializeGameObjects();
+void InitializeMusicManager();
 void QueueVolume(int volume);
 void ApplyPendingVolume();
 

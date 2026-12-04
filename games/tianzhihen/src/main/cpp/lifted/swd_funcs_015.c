@@ -3,41 +3,6 @@
 #include "swd_decls.h"
 #include "swd_runtime.h"
 
-/* _ZN8MAN_ROLEC2Ev */
-void swd_f_0007e65c(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-  if (s->r[15] != B + 0x7e65cu) switch (s->r[15] - B) {
-    case 0x7e664u: goto L_7e664;
-    case 0x7e682u: goto L_7e682;
-    default: rc_bad_entry(s); return;
-  }
-L_7e65c: RC_BLOCK(0x7e65cu);
-  /*7e65c*/ { uint32_t a_ = (r13 - 16u); uint32_t w_ = (r13 - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); r13 = w_; }
-  /*7e65e*/ r4 = r0;
-  /*7e660*/ r14 = B + 0x7e665u; CALL(swd_f_00089658, B + 0x89659u, B + 0x7e665u);
-L_7e664: RC_BLOCK(0x7e664u);
-  /*7e664*/ r2 = r4 + 0x3200u;
-  /*7e668*/ r3 = r4 + 0x31c0u;
-  /*7e66c*/ { uint32_t r_ = 0x0u; NZ(r_); r5 = r_; }
-  /*7e66e*/ { uint32_t r_ = 0x3cu; NZ(r_); r0 = r_; }
-  /*7e670*/ ST16((r2 + 0x6u), r5);
-  /*7e672*/ ST16((r3 + 0x30u), r5);
-  /*7e674*/ { r14 = B + 0x7e679u; r0 = swd_allocate_zeroed_buffer((int32_t)r0); }
-L_7e678: RC_BLOCK(0x7e678u);
-  /*7e678*/ r1 = r5;
-  /*7e67a*/ { uint32_t r_ = 0x3cu; NZ(r_); r2 = r_; }
-  /*7e67c*/ ST32((r4 + 0x0u), r0);
-  /*7e67e*/ { r14 = B + 0x7e683u; r0 = swd_memory_fill(r0, (int)r1, r2); }
-L_7e682: RC_BLOCK(0x7e682u);
-  /*7e682*/ r0 = r4;
-  /*7e684*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
 /* _ZN8MAN_ROLE12ClearManDataEv */
 void swd_f_0007e688(rc_state *s) {
   RC_LOCALS(swd_base);

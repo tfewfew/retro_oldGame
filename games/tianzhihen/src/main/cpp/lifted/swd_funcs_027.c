@@ -4,6 +4,7 @@
 #include "swd_decls.h"
 #include "swd_game_state.h"
 #include "swd_runtime.h"
+#include "swd_game_objects.h"
 
 /* _Z21EnterMainMenuCheckIAPv */
 void swd_f_000bbbc8(rc_state *s) {
@@ -997,7 +998,7 @@ L_bc4aa: RC_BLOCK(0xbc4aau);
   /*bc4ac*/ r14 = B + 0xbc4b1u; CALL(swd_f_000ca5dc, B + 0xca5ddu, B + 0xbc4b1u);
 L_bc4b0: RC_BLOCK(0xbc4b0u);
   /*bc4b0*/ r12 = LD32((r13 + 0x24u));
-  /*bc4b4*/ r3 = LD32((r12 + 0x0u));
+  /*bc4b4*/ r3 = SWD_GAME_READ(main_actor);
   /*bc4b8*/ (void)ADDS(r10, ~r3, 1);
   /*bc4ba*/ if (fz) { goto L_bc536; }
   /*bc4bc*/ r2 = 0x21cu;
@@ -1241,7 +1242,7 @@ L_bc700: RC_BLOCK(0xbc700u);
   /*bc71e*/ r14 = B + 0xbc723u; CALL(swd_f_000ca6a8, B + 0xca6a9u, B + 0xbc723u);
 L_bc722: RC_BLOCK(0xbc722u);
   /*bc722*/ r12 = LD32((r13 + 0x24u));
-  /*bc726*/ r3 = LD32((r12 + 0x0u));
+  /*bc726*/ r3 = SWD_GAME_READ(main_actor);
   /*bc72a*/ (void)ADDS(r10, ~r3, 1);
   /*bc72c*/ if (!fz) { goto L_bc782; }
 L_bc72e: RC_BLOCK(0xbc72eu);
@@ -1279,7 +1280,7 @@ L_bc758: RC_BLOCK(0xbc758u);
   /*bc776*/ r14 = B + 0xbc77bu; CALL(swd_f_000ca6a8, B + 0xca6a9u, B + 0xbc77bu);
 L_bc77a: RC_BLOCK(0xbc77au);
   /*bc77a*/ r6 = LD32((r13 + 0x24u));
-  /*bc77c*/ r3 = LD32((r6 + 0x0u));
+  /*bc77c*/ r3 = SWD_GAME_READ(main_actor);
   /*bc77e*/ (void)ADDS(r10, ~r3, 1);
   /*bc780*/ if (fz) { { RC_TICK(); goto L_bc72e; } }
 L_bc782: RC_BLOCK(0xbc782u);
@@ -1445,7 +1446,7 @@ L_bc8ee: RC_BLOCK(0xbc8eeu);
   /*bc8fa*/ r14 = B + 0xbc8ffu; CALL(swd_f_000cdd90, B + 0xcdd91u, B + 0xbc8ffu);
 L_bc8fe: RC_BLOCK(0xbc8feu);
   /*bc8fe*/ r6 = LD32((r13 + 0x24u));
-  /*bc900*/ r3 = LD32((r6 + 0x0u));
+  /*bc900*/ r3 = SWD_GAME_READ(main_actor);
   /*bc902*/ (void)ADDS(r10, ~r3, 1);
   /*bc904*/ if (fz) { goto L_bc922; }
 L_bc906: RC_BLOCK(0xbc906u);
@@ -2458,7 +2459,6 @@ void swd_f_000bd088(rc_state *s) {
     case 0xbef4eu: goto L_bef4e;
     case 0xbef7au: goto L_bef7a;
     case 0xbf064u: goto L_bf064;
-    case 0xbf0b2u: goto L_bf0b2;
     case 0xbf0c0u: goto L_bf0c0;
     case 0xbf12cu: goto L_bf12c;
     case 0xbf13cu: goto L_bf13c;
@@ -5775,7 +5775,7 @@ L_bf092: RC_BLOCK(0xbf092u);
   /*bf0a6*/ ST32((r13 + 0x0u), r2);
   /*bf0a8*/ r2 = 0x1e0u;
   /*bf0ac*/ r5 = r0;
-  /*bf0ae*/ r14 = B + 0xbf0b3u; CALL(swd_f_00046008, B + 0x46009u, B + 0xbf0b3u);
+  /*bf0ae*/ { r14 = B + 0xbf0b3u; swd_initialize_water((SwdWater*)(m + r0), r1, r2, r3, LD32(r13), LD32(r13 + 4u), LD32(r13 + 8u)); }
 L_bf0b2: RC_BLOCK(0xbf0b2u);
   /*bf0b2*/ r1 = LD32((r13 + 0x44u));
   /*bf0b4*/ { uint32_t r_ = 0x18u; NZ(r_); r3 = r_; }

@@ -7,6 +7,7 @@
 #include "swd_display.h"
 #include "swd_surface.h"
 #include "swd_runtime.h"
+#include "swd_game_objects.h"
 
 /* _ZN5cFILE4DumpEhRj */
 void swd_f_0002ebd8(rc_state *s) {
@@ -2749,7 +2750,6 @@ void swd_f_0002fcd4(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
   if (s->r[15] != B + 0x2fcd4u) switch (s->r[15] - B) {
-    case 0x2fce6u: goto L_2fce6;
     case 0x2fd02u: goto L_2fd02;
     case 0x2fd10u: goto L_2fd10;
     case 0x2fd1eu: goto L_2fd1e;
@@ -2770,7 +2770,7 @@ L_2fcd4: RC_BLOCK(0x2fcd4u);
   /*2fcdc*/ { r14 = B + 0x2fce1u; r0 = swd_allocate_or_throw(r0); }
 L_2fce0: RC_BLOCK(0x2fce0u);
   /*2fce0*/ r4 = r0;
-  /*2fce2*/ r14 = B + 0x2fce7u; CALL(swd_f_0002e754, B + 0x2e755u, B + 0x2fce7u);
+  /*2fce2*/ { r14 = B + 0x2fce7u; swd_initialize_file((SwdFile*)(m + r0)); }
 L_2fce6: RC_BLOCK(0x2fce6u);
   /*2fce6*/ /* =2fe60 */ r3 = 0xaf7dau;
   /*2fce8*/ /* =2fe64 */ r1 = 0xa95b6u;

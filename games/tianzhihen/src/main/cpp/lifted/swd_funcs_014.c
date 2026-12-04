@@ -4,6 +4,7 @@
 #include "swd_files.h"
 #include "swd_input.h"
 #include "swd_runtime.h"
+#include "swd_game_objects.h"
 
 /* _Z12ShowNewSkillii */
 void swd_f_00076f3c(rc_state *s) {
@@ -2010,7 +2011,6 @@ void swd_f_000780d4(rc_state *s) {
   RC_TICK();
   if (s->r[15] != B + 0x780d4u) switch (s->r[15] - B) {
     case 0x7810cu: goto L_7810c;
-    case 0x78116u: goto L_78116;
     case 0x78138u: goto L_78138;
     case 0x7823eu: goto L_7823e;
     case 0x7824eu: goto L_7824e;
@@ -2023,7 +2023,6 @@ void swd_f_000780d4(rc_state *s) {
     case 0x783a4u: goto L_783a4;
     case 0x783beu: goto L_783be;
     case 0x783c4u: goto L_783c4;
-    case 0x783e6u: goto L_783e6;
     case 0x78436u: goto L_78436;
     case 0x7844au: goto L_7844a;
     case 0x78462u: goto L_78462;
@@ -2031,9 +2030,7 @@ void swd_f_000780d4(rc_state *s) {
     case 0x784bau: goto L_784ba;
     case 0x784e4u: goto L_784e4;
     case 0x78536u: goto L_78536;
-    case 0x78548u: goto L_78548;
     case 0x78568u: goto L_78568;
-    case 0x78572u: goto L_78572;
     case 0x78586u: goto L_78586;
     case 0x7858cu: goto L_7858c;
     case 0x785a4u: goto L_785a4;
@@ -2041,9 +2038,7 @@ void swd_f_000780d4(rc_state *s) {
     case 0x7860eu: goto L_7860e;
     case 0x78630u: goto L_78630;
     case 0x78636u: goto L_78636;
-    case 0x78650u: goto L_78650;
     case 0x78674u: goto L_78674;
-    case 0x7867eu: goto L_7867e;
     case 0x78688u: goto L_78688;
     case 0x78696u: goto L_78696;
     default: rc_bad_entry(s); return;
@@ -2075,7 +2070,7 @@ L_780fc: RC_BLOCK(0x780fcu);
 L_7810c: RC_BLOCK(0x7810cu);
   /*7810c*/ r0 = LD32((r13 + 0x18u));
   /*7810e*/ r1 = 0xfffeu;
-  /*78112*/ r14 = B + 0x78117u; CALL(swd_f_00048714, B + 0x48715u, B + 0x78117u);
+  /*78112*/ { r14 = B + 0x78117u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_78116: RC_BLOCK(0x78116u);
   /*78116*/ /* =786a8 */ r2 = 0xffffee1cu;
   /*7811a*/ r3 = LD32((r7 + 0x0u));
@@ -2336,7 +2331,7 @@ L_783ce: RC_BLOCK(0x783ceu);
 L_783dc: RC_BLOCK(0x783dcu);
   /*783dc*/ r0 = LD32((r13 + 0x18u));
   /*783de*/ r1 = 0xfffeu;
-  /*783e2*/ r14 = B + 0x783e7u; CALL(swd_f_00048714, B + 0x48715u, B + 0x783e7u);
+  /*783e2*/ { r14 = B + 0x783e7u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_783e6: RC_BLOCK(0x783e6u);
   /*783e6*/ r12 = LD32((r13 + 0x28u));
   /*783ea*/ r3 = LDS8((r12 + 0x0u));
@@ -2480,7 +2475,7 @@ L_78536: RC_BLOCK(0x78536u);
   /*7853c*/ if (!fz) { { RC_TICK(); goto L_7850a; } }
   /*7853e*/ r0 = LD32((r13 + 0x18u));
   /*78540*/ r1 = 0xf000u;
-  /*78544*/ r14 = B + 0x78549u; CALL(swd_f_00048714, B + 0x48715u, B + 0x78549u);
+  /*78544*/ { r14 = B + 0x78549u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_78548: RC_BLOCK(0x78548u);
   /*78548*/ r7 = LD32((r6 - 0x4u));
   /*7854c*/ r1 = LD32((r9 + 0x0u));
@@ -2496,7 +2491,7 @@ L_78548: RC_BLOCK(0x78548u);
 L_78568: RC_BLOCK(0x78568u);
   /*78568*/ r0 = LD32((r13 + 0x18u));
   /*7856a*/ r1 = 0xfffeu;
-  /*7856e*/ r14 = B + 0x78573u; CALL(swd_f_00048714, B + 0x48715u, B + 0x78573u);
+  /*7856e*/ { r14 = B + 0x78573u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_78572: RC_BLOCK(0x78572u);
   /*78572*/ { RC_TICK(); goto L_7850a; }
 L_78574: RC_BLOCK(0x78574u);
@@ -2594,7 +2589,7 @@ L_78636: RC_BLOCK(0x78636u);
 L_78646: RC_BLOCK(0x78646u);
   /*78646*/ r0 = LD32((r13 + 0x18u));
   /*78648*/ r1 = 0xf000u;
-  /*7864c*/ r14 = B + 0x78651u; CALL(swd_f_00048714, B + 0x48715u, B + 0x78651u);
+  /*7864c*/ { r14 = B + 0x78651u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_78650: RC_BLOCK(0x78650u);
   /*78650*/ r1 = LD32((r6 - 0x4u));
   /*78654*/ r7 = LD32((r9 + 0x0u));
@@ -2611,7 +2606,7 @@ L_78650: RC_BLOCK(0x78650u);
 L_78674: RC_BLOCK(0x78674u);
   /*78674*/ r0 = LD32((r13 + 0x18u));
   /*78676*/ r1 = 0xfffeu;
-  /*7867a*/ r14 = B + 0x7867fu; CALL(swd_f_00048714, B + 0x48715u, B + 0x7867fu);
+  /*7867a*/ { r14 = B + 0x7867fu; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_7867e: RC_BLOCK(0x7867eu);
   /*7867e*/ { RC_TICK(); goto L_78616; }
 L_78680: RC_BLOCK(0x78680u);
@@ -2959,21 +2954,17 @@ void swd_f_000789e4(rc_state *s) {
   if (s->r[15] != B + 0x789e4u) switch (s->r[15] - B) {
     case 0x78a68u: goto L_78a68;
     case 0x78a96u: goto L_78a96;
-    case 0x78aacu: goto L_78aac;
-    case 0x78ab6u: goto L_78ab6;
     case 0x78ac6u: goto L_78ac6;
     case 0x78ad2u: goto L_78ad2;
     case 0x78b04u: goto L_78b04;
     case 0x78b34u: goto L_78b34;
     case 0x78b3cu: goto L_78b3c;
-    case 0x78b46u: goto L_78b46;
     case 0x78b4eu: goto L_78b4e;
     case 0x78b74u: goto L_78b74;
     case 0x78b82u: goto L_78b82;
     case 0x78ba8u: goto L_78ba8;
     case 0x78c08u: goto L_78c08;
     case 0x78c6au: goto L_78c6a;
-    case 0x78c74u: goto L_78c74;
     case 0x78c84u: goto L_78c84;
     case 0x78c8au: goto L_78c8a;
     case 0x78cccu: goto L_78ccc;
@@ -2983,10 +2974,8 @@ void swd_f_000789e4(rc_state *s) {
     case 0x78d3eu: goto L_78d3e;
     case 0x78d92u: goto L_78d92;
     case 0x78dbau: goto L_78dba;
-    case 0x78dd6u: goto L_78dd6;
     case 0x78e00u: goto L_78e00;
     case 0x78e60u: goto L_78e60;
-    case 0x78e72u: goto L_78e72;
     case 0x78e94u: goto L_78e94;
     case 0x78eb4u: goto L_78eb4;
     case 0x78ef6u: goto L_78ef6;
@@ -3067,11 +3056,11 @@ L_78a96: RC_BLOCK(0x78a96u);
   /*78aa2*/ r4 = ADDS(r7, 0x1u, 0);
   /*78aa4*/ r0 = r3;
   /*78aa6*/ ST32((r13 + 0x20u), r3);
-  /*78aa8*/ r14 = B + 0x78aadu; CALL(swd_f_00048714, B + 0x48715u, B + 0x78aadu);
+  /*78aa8*/ { r14 = B + 0x78aadu; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_78aac: RC_BLOCK(0x78aacu);
   /*78aac*/ r0 = LD32((r13 + 0x20u));
   /*78aae*/ r1 = 0xfffeu;
-  /*78ab2*/ r14 = B + 0x78ab7u; CALL(swd_f_00048714, B + 0x48715u, B + 0x78ab7u);
+  /*78ab2*/ { r14 = B + 0x78ab7u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_78ab6: RC_BLOCK(0x78ab6u);
   /*78ab6*/ /* =78f64 */ r3 = 0xffffeff8u;
   /*78aba*/ r1 = r9;
@@ -3123,7 +3112,7 @@ L_78b34: RC_BLOCK(0x78b34u);
 L_78b3c: RC_BLOCK(0x78b3cu);
   /*78b3c*/ r0 = LD32((r13 + 0x20u));
   /*78b3e*/ r1 = 0xfffeu;
-  /*78b42*/ r14 = B + 0x78b47u; CALL(swd_f_00048714, B + 0x48715u, B + 0x78b47u);
+  /*78b42*/ { r14 = B + 0x78b47u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_78b46: RC_BLOCK(0x78b46u);
   /*78b46*/ r0 = LD32((r13 + 0x20u));
   /*78b48*/ { uint32_t r_ = 0x10u; NZ(r_); r1 = r_; }
@@ -3241,7 +3230,7 @@ L_78c5c: RC_BLOCK(0x78c5cu);
 L_78c6a: RC_BLOCK(0x78c6au);
   /*78c6a*/ r0 = LD32((r13 + 0x20u));
   /*78c6c*/ r1 = 0xfffeu;
-  /*78c70*/ r14 = B + 0x78c75u; CALL(swd_f_00048714, B + 0x48715u, B + 0x78c75u);
+  /*78c70*/ { r14 = B + 0x78c75u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_78c74: RC_BLOCK(0x78c74u);
   /*78c74*/ /* =78f8c */ r3 = 0xffffe808u;
   /*78c76*/ r1 = 0x195u;
@@ -3383,7 +3372,7 @@ L_78dba: RC_BLOCK(0x78dbau);
 L_78dcc: RC_BLOCK(0x78dccu);
   /*78dcc*/ r0 = LD32((r13 + 0x20u));
   /*78dce*/ r1 = 0xfffeu;
-  /*78dd2*/ r14 = B + 0x78dd7u; CALL(swd_f_00048714, B + 0x48715u, B + 0x78dd7u);
+  /*78dd2*/ { r14 = B + 0x78dd7u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_78dd6: RC_BLOCK(0x78dd6u);
   /*78dd6*/ { RC_TICK(); goto L_78c4e; }
 L_78dd8: RC_BLOCK(0x78dd8u);
@@ -3445,7 +3434,7 @@ L_78e60: RC_BLOCK(0x78e60u);
   /*78e64*/ r0 = LD32((r13 + 0x20u));
   /*78e66*/ r1 = 0xfffeu;
   /*78e6a*/ ST32((r13 + 0x14u), r12);
-  /*78e6e*/ r14 = B + 0x78e73u; CALL(swd_f_00048714, B + 0x48715u, B + 0x78e73u);
+  /*78e6e*/ { r14 = B + 0x78e73u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_78e72: RC_BLOCK(0x78e72u);
   /*78e72*/ r12 = LD32((r13 + 0x14u));
   /*78e76*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
@@ -3558,7 +3547,6 @@ void swd_f_00078fb4(rc_state *s) {
     case 0x790c0u: goto L_790c0;
     case 0x790eau: goto L_790ea;
     case 0x790f2u: goto L_790f2;
-    case 0x790fcu: goto L_790fc;
     case 0x79104u: goto L_79104;
     case 0x79128u: goto L_79128;
     case 0x7913cu: goto L_7913c;
@@ -3567,13 +3555,10 @@ void swd_f_00078fb4(rc_state *s) {
     case 0x79212u: goto L_79212;
     case 0x79222u: goto L_79222;
     case 0x7924cu: goto L_7924c;
-    case 0x7925cu: goto L_7925c;
     case 0x79270u: goto L_79270;
-    case 0x7927au: goto L_7927a;
     case 0x7928cu: goto L_7928c;
     case 0x79292u: goto L_79292;
     case 0x792dau: goto L_792da;
-    case 0x792e4u: goto L_792e4;
     case 0x79300u: goto L_79300;
     case 0x7932eu: goto L_7932e;
     case 0x79354u: goto L_79354;
@@ -3709,7 +3694,7 @@ L_790ea: RC_BLOCK(0x790eau);
 L_790f2: RC_BLOCK(0x790f2u);
   /*790f2*/ r0 = LD32((r13 + 0x2cu));
   /*790f4*/ r1 = 0xfffeu;
-  /*790f8*/ r14 = B + 0x790fdu; CALL(swd_f_00048714, B + 0x48715u, B + 0x790fdu);
+  /*790f8*/ { r14 = B + 0x790fdu; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_790fc: RC_BLOCK(0x790fcu);
   /*790fc*/ r1 = r6;
   /*790fe*/ r0 = LD32((r13 + 0x2cu));
@@ -3855,7 +3840,7 @@ L_7924c: RC_BLOCK(0x7924cu);
 L_79252: RC_BLOCK(0x79252u);
   /*79252*/ r0 = LD32((r13 + 0x2cu));
   /*79254*/ r1 = 0xfffeu;
-  /*79258*/ r14 = B + 0x7925du; CALL(swd_f_00048714, B + 0x48715u, B + 0x7925du);
+  /*79258*/ { r14 = B + 0x7925du; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_7925c: RC_BLOCK(0x7925cu);
   /*7925c*/ { RC_TICK(); goto L_79194; }
 L_7925e: RC_BLOCK(0x7925eu);
@@ -3867,7 +3852,7 @@ L_7925e: RC_BLOCK(0x7925eu);
 L_79270: RC_BLOCK(0x79270u);
   /*79270*/ r0 = LD32((r13 + 0x2cu));
   /*79272*/ r1 = 0xfffeu;
-  /*79276*/ r14 = B + 0x7927bu; CALL(swd_f_00048714, B + 0x48715u, B + 0x7927bu);
+  /*79276*/ { r14 = B + 0x7927bu; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_7927a: RC_BLOCK(0x7927au);
   /*7927a*/ /* =79394 */ r3 = 0xffffe808u;
   /*7927c*/ r1 = 0x195u;
@@ -3912,7 +3897,7 @@ L_792a4: RC_BLOCK(0x792a4u);
 L_792da: RC_BLOCK(0x792dau);
   /*792da*/ r0 = LD32((r13 + 0x2cu));
   /*792dc*/ r1 = 0xfffeu;
-  /*792e0*/ r14 = B + 0x792e5u; CALL(swd_f_00048714, B + 0x48715u, B + 0x792e5u);
+  /*792e0*/ { r14 = B + 0x792e5u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_792e4: RC_BLOCK(0x792e4u);
   /*792e4*/ r1 = ADDS(r7, 0xfffffffbu, 1);
   /*792e6*/ { uint32_t r_ = 0x1fu; NZ(r_); r2 = r_; }
@@ -4660,9 +4645,7 @@ void swd_f_00079994(rc_state *s) {
     case 0x79af0u: goto L_79af0;
     case 0x79b28u: goto L_79b28;
     case 0x79b58u: goto L_79b58;
-    case 0x79b68u: goto L_79b68;
     case 0x79b86u: goto L_79b86;
-    case 0x79b92u: goto L_79b92;
     case 0x79bacu: goto L_79bac;
     case 0x79bd0u: goto L_79bd0;
     default: rc_bad_entry(s); return;
@@ -4856,7 +4839,7 @@ L_79b5a: RC_BLOCK(0x79b5au);
 L_79b5e: RC_BLOCK(0x79b5eu);
   /*79b5e*/ r0 = r9;
   /*79b60*/ r1 = 0xf000u;
-  /*79b64*/ r14 = B + 0x79b69u; CALL(swd_f_00048714, B + 0x48715u, B + 0x79b69u);
+  /*79b64*/ { r14 = B + 0x79b69u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_79b68: RC_BLOCK(0x79b68u);
   /*79b68*/ r4 = LD32((r13 + 0x18u));
   /*79b6a*/ r3 = LD32((r11 + (r5 << 2)));
@@ -4876,7 +4859,7 @@ L_79b86: RC_BLOCK(0x79b86u);
 L_79b88: RC_BLOCK(0x79b88u);
   /*79b88*/ r0 = r9;
   /*79b8a*/ r1 = 0xfffeu;
-  /*79b8e*/ r14 = B + 0x79b93u; CALL(swd_f_00048714, B + 0x48715u, B + 0x79b93u);
+  /*79b8e*/ { r14 = B + 0x79b93u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_79b92: RC_BLOCK(0x79b92u);
   /*79b92*/ r3 = LD32((r13 + 0x20u));
   /*79b94*/ { RC_TICK(); goto L_79afa; }

@@ -1,3 +1,4 @@
+#include <SDL.h>
 #include <stdio.h>
 #include <signal.h>
 #include <stdlib.h>
@@ -57,7 +58,7 @@ void swd_f_0002bbd0(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
 L_2bbd0: RC_BLOCK(0x2bbd0u);
-  /*2bbd0*/ EXIT((B + 0xd4b61u));
+  /*2bbd0*/ { r0 = SDL_GetTicks(); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -3436,45 +3437,6 @@ L_2e420: RC_BLOCK(0x2e420u);
 L_2e42c: RC_BLOCK(0x2e42cu);
   /*2e42c*/ r13 = r13 + 0xe4u;
   /*2e42e*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
-/* _ZN5cFILEC1Ev */
-void swd_f_0002e754(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-  if (s->r[15] != B + 0x2e754u) switch (s->r[15] - B) {
-    case 0x2e76au: goto L_2e76a;
-    default: rc_bad_entry(s); return;
-  }
-L_2e754: RC_BLOCK(0x2e754u);
-  /*2e754*/ { uint32_t a_ = (r13 - 16u); uint32_t w_ = (r13 - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); r13 = w_; }
-  /*2e756*/ r4 = r0;
-  /*2e758*/ { uint32_t r_ = 0x0u; NZ(r_); r5 = r_; }
-  /*2e75a*/ { uint32_t r_ = 0x40u; NZ(r_); r2 = r_; }
-  /*2e75c*/ swd_store_stream(m + r4, NULL);
-  /*2e75e*/ r1 = r5;
-  /*2e760*/ ST32((r4 + 0xcu), r5);
-  /*2e762*/ r0 = ADDS(r0, 0x20u, 0);
-  /*2e764*/ ST32((r4 + 0x1cu), r5);
-  /*2e766*/ { r14 = B + 0x2e76bu; r0 = swd_memory_fill(r0, (int)r1, r2); }
-L_2e76a: RC_BLOCK(0x2e76au);
-  /*2e76a*/ ST32((r4 + 0x6cu), r5);
-  /*2e76c*/ ST32((r4 + 0x70u), r5);
-  /*2e76e*/ r0 = r4;
-  /*2e770*/ ST8((r4 + 0x78u), r5);
-  /*2e774*/ ST8((r4 + 0x79u), r5);
-  /*2e778*/ ST8((r4 + 0x7au), r5);
-  /*2e77c*/ ST32((r4 + 0x64u), r5);
-  /*2e77e*/ ST8((r4 + 0x60u), r5);
-  /*2e782*/ ST32((r4 + 0x68u), r5);
-  /*2e784*/ ST32((r4 + 0x8u), r5);
-  /*2e786*/ ST32((r4 + 0x10u), r5);
-  /*2e788*/ ST32((r4 + 0x74u), r5);
-  /*2e78c*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);

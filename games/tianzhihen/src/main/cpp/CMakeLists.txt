@@ -113,10 +113,10 @@ add_library(swd3e_aot SHARED
     swd_sdl_rw.cpp
     swd_sdl_surface.cpp
     swd_aot.cpp
+    swd_allocator.cpp
     static_images.cpp
     armbat/src/armbat/version.cpp
     armbat/src/cpu/guest_arena.cpp
-    armbat/src/heap/guest_heap.cpp
     armbat/src/hle/hle_format.cpp
     armbat/src/kernel/guest_memory.cpp
     armbat/src/runtime/log.cpp

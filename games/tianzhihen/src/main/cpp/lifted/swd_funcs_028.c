@@ -4,6 +4,7 @@
 #include "swd_decls.h"
 #include "swd_game_state.h"
 #include "swd_runtime.h"
+#include "swd_game_objects.h"
 
 /* _Z4Menutiiiiii */
 void swd_f_000c3138(rc_state *s) {
@@ -728,10 +729,8 @@ void swd_f_000c3730(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
   if (s->r[15] != B + 0xc3730u) switch (s->r[15] - B) {
-    case 0xc375cu: goto L_c375c;
     case 0xc376cu: goto L_c376c;
     case 0xc378eu: goto L_c378e;
-    case 0xc3798u: goto L_c3798;
     default: rc_bad_entry(s); return;
   }
 L_c3730: RC_BLOCK(0xc3730u);
@@ -751,7 +750,7 @@ L_c3730: RC_BLOCK(0xc3730u);
   /*c3750*/ r7 = r2;
   /*c3752*/ ST32((r13 + 0x14u), r3);
   /*c3754*/ r10 = LD32((r13 + 0x48u));
-  /*c3758*/ r14 = B + 0xc375du; CALL(swd_f_00048714, B + 0x48715u, B + 0xc375du);
+  /*c3758*/ { r14 = B + 0xc375du; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_c375c: RC_BLOCK(0xc375cu);
   /*c375c*/ r5 = r5 + (B + 0xc3760u);
   /*c375e*/ r5 = LD32((r5 + 0x0u));
@@ -776,7 +775,7 @@ L_c376c: RC_BLOCK(0xc376cu);
 L_c378e: RC_BLOCK(0xc378eu);
   /*c378e*/ r0 = r4;
   /*c3790*/ r1 = 0xfffeu;
-  /*c3794*/ r14 = B + 0xc3799u; CALL(swd_f_00048714, B + 0x48715u, B + 0xc3799u);
+  /*c3794*/ { r14 = B + 0xc3799u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_c3798: RC_BLOCK(0xc3798u);
   /*c3798*/ r0 = r4;
   /*c379a*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
@@ -796,7 +795,6 @@ void swd_f_000c37b4(rc_state *s) {
   if (s->r[15] != B + 0xc37b4u) switch (s->r[15] - B) {
     case 0xc37dau: goto L_c37da;
     case 0xc37e4u: goto L_c37e4;
-    case 0xc3802u: goto L_c3802;
     case 0xc380cu: goto L_c380c;
     case 0xc3816u: goto L_c3816;
     case 0xc38deu: goto L_c38de;
@@ -842,7 +840,7 @@ L_c37e4: RC_BLOCK(0xc37e4u);
   /*c37f8*/ r0 = LD32((r13 + 0x1cu));
   /*c37fa*/ r3 = (uint32_t)(uint16_t)r3;
   /*c37fc*/ ST32((r13 + 0x30u), r3);
-  /*c37fe*/ r14 = B + 0xc3803u; CALL(swd_f_00048714, B + 0x48715u, B + 0xc3803u);
+  /*c37fe*/ { r14 = B + 0xc3803u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_c3802: RC_BLOCK(0xc3802u);
   /*c3802*/ { uint32_t r_ = 0x3u; NZ(r_); r2 = r_; }
   /*c3804*/ { uint32_t r_ = 0x4u; NZ(r_); r1 = r_; }
@@ -1427,7 +1425,6 @@ void swd_f_000c3d30(rc_state *s) {
     case 0xc3db4u: goto L_c3db4;
     case 0xc3dcau: goto L_c3dca;
     case 0xc3dd4u: goto L_c3dd4;
-    case 0xc3df0u: goto L_c3df0;
     case 0xc3df6u: goto L_c3df6;
     case 0xc3e0cu: goto L_c3e0c;
     case 0xc3ed2u: goto L_c3ed2;
@@ -1450,14 +1447,12 @@ void swd_f_000c3d30(rc_state *s) {
     case 0xc448au: goto L_c448a;
     case 0xc44c2u: goto L_c44c2;
     case 0xc44d2u: goto L_c44d2;
-    case 0xc44f6u: goto L_c44f6;
     case 0xc4544u: goto L_c4544;
     case 0xc45cau: goto L_c45ca;
     case 0xc4630u: goto L_c4630;
     case 0xc48e2u: goto L_c48e2;
     case 0xc49d6u: goto L_c49d6;
     case 0xc4a66u: goto L_c4a66;
-    case 0xc4a70u: goto L_c4a70;
     case 0xc4ad8u: goto L_c4ad8;
     case 0xc4b3cu: goto L_c4b3c;
     case 0xc4c82u: goto L_c4c82;
@@ -1543,7 +1538,7 @@ L_c3dd4: RC_BLOCK(0xc3dd4u);
   /*c3de4*/ r2 = r2 + (r1 << 1);
   /*c3de8*/ { uint32_t c_ = ((r1 >> 29) & 1); uint32_t r_ = (r1 << 3); NZ(r_); fc = c_; r1 = r_; }
   /*c3dea*/ ST32((r13 + 0x90u), r3);
-  /*c3dec*/ r14 = B + 0xc3df1u; CALL(swd_f_000486a8, B + 0x486a9u, B + 0xc3df1u);
+  /*c3dec*/ { r14 = B + 0xc3df1u; if (!swd_set_font_screen_size((SwdFont*)(m + r0), r1, r2)) r0 = 0; }
 L_c3df0: RC_BLOCK(0xc3df0u);
   /*c3df0*/ r0 = LD32((r13 + 0x80u));
   /*c3df2*/ r14 = B + 0xc3df7u; CALL(swd_f_00035574, B + 0x35575u, B + 0xc3df7u);
@@ -2237,7 +2232,7 @@ L_c44d8: RC_BLOCK(0xc44d8u);
   /*c44ea*/ r3 = LD32((r8 + r3));
   /*c44ee*/ r1 = LD32((r2 + 0x0u));
   /*c44f0*/ r2 = LD32((r3 + 0x0u));
-  /*c44f2*/ r14 = B + 0xc44f7u; CALL(swd_f_000486a8, B + 0x486a9u, B + 0xc44f7u);
+  /*c44f2*/ { r14 = B + 0xc44f7u; if (!swd_set_font_screen_size((SwdFont*)(m + r0), r1, r2)) r0 = 0; }
 L_c44f6: RC_BLOCK(0xc44f6u);
   /*c44f6*/ r12 = LD32((r13 + 0x9cu));
   /*c44fa*/ r2 = LD32((r13 + 0x1bcu));
@@ -2731,7 +2726,7 @@ L_c4a16: RC_BLOCK(0xc4a16u);
 L_c4a66: RC_BLOCK(0xc4a66u);
   /*c4a66*/ r0 = LD32((r13 + 0x90u));
   /*c4a68*/ r1 = 0xfffeu;
-  /*c4a6c*/ r14 = B + 0xc4a71u; CALL(swd_f_00048714, B + 0x48715u, B + 0xc4a71u);
+  /*c4a6c*/ { r14 = B + 0xc4a71u; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_c4a70: RC_BLOCK(0xc4a70u);
   /*c4a70*/ r2 = LD16((r9 + 0x0u));
   /*c4a74*/ r12 = LD32((r13 + 0x24u));
@@ -5197,7 +5192,6 @@ void swd_f_000c6220(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
   if (s->r[15] != B + 0xc6220u) switch (s->r[15] - B) {
-    case 0xc623cu: goto L_c623c;
     case 0xc6244u: goto L_c6244;
     case 0xc632cu: goto L_c632c;
     case 0xc636eu: goto L_c636e;
@@ -5246,7 +5240,7 @@ L_c6220: RC_BLOCK(0xc6220u);
   /*c6230*/ r1 = 0xfffeu;
   /*c6234*/ r5 = LD32((r4 + r3));
   /*c6236*/ r0 = r5;
-  /*c6238*/ r14 = B + 0xc623du; CALL(swd_f_00048714, B + 0x48715u, B + 0xc623du);
+  /*c6238*/ { r14 = B + 0xc623du; swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1); }
 L_c623c: RC_BLOCK(0xc623cu);
   /*c623c*/ r0 = r5;
   /*c623e*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }

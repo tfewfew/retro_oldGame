@@ -8,7 +8,7 @@ SDL2 使用上游 2.0.4，对应原版游戏的 SDL API。游戏循环和标题�
 
 - SDL_mixer 2.0.0 入库的源码支持 WAV、AIFF、VOC 和 MP3。源包 SHA-256 为 `a8ce0e161793791adeff258ca6214267fdd41b3c073d2581cd5265c8646f725b`。游戏直接持有 SDL_mixer 分配的采样块与音乐对象。[SDL_mixer 源包](https://www.libsdl.org/projects/SDL_mixer/release/SDL2_mixer-2.0.0.tar.gz)
 - SMPEG2 2.0.0 提供原生 MPEG 音视频解码。源包 SHA-256 为 `979a65b211744a44fa641a9b6e4d64e64a12ff703ae776bafe3c4c4cd85494b3`，许可证随源码入库。[SMPEG2 源包](https://www.libsdl.org/projects/smpeg/release/smpeg2-2.0.0.tar.gz)
-- SDL_image 2.0.0 包含 libpng 1.6.2，源包 SHA-256 为 `b29815c73b17633baca9f07113e8ac476ae66412dec0d29a5045825c27a47234`。[SDL_image 源包](https://www.libsdl.org/projects/SDL_image/release/SDL2_image-2.0.0.tar.gz)
+- SDL_image 2.0.0 包含 libpng 1.6.2 和用于 PNG 写入的上游 `miniz.h`，源包 SHA-256 为 `b29815c73b17633baca9f07113e8ac476ae66412dec0d29a5045825c27a47234`。[SDL_image 源包](https://www.libsdl.org/projects/SDL_image/release/SDL2_image-2.0.0.tar.gz)
 - SDL_ttf 2.0.12 包含 FreeType 2.4.12，源包 SHA-256 为 `8728605443ea1cca5cad501dc34dc0cb15135d1e575551da6d151d213d356f6e`。[SDL_ttf 源包](https://www.libsdl.org/projects/SDL_ttf/release/SDL2_ttf-2.0.12.tar.gz)
 
 预编译库由 NDK r29 按 Android API 28 构建。上游源码的 SHA-256 为 `da55e540bf6331824153805d58b590a29c39d2d506c6d02fa409aedeab21174b`，入库二进制的 SHA-256 为 `cf2b0dbc82b175751d7a831667f7be2118dd48b96e309cbdd97e87c10d772031`。更新二进制时，从仓库根目录运行 `python -B games/tianzhihen/tools/build_sdl2_binary.py --work .local/tianzhihen/native-sdl2 --ndk <NDK> --cmake <CMake> --ninja <Ninja>`。脚本将 SDL2 的 Android JNI 符号改为本模块专用前缀，以便和同 APK 的 SDL3 共存。[SDL 2.0.4 源码](https://www.libsdl.org/release/SDL2-2.0.4.tar.gz)
