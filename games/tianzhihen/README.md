@@ -15,6 +15,8 @@
 
 游戏运行需要原版 `main.56.com.softstar.swd3e.obb`。数据导入路径见 [游戏库说明](../../README.md#导入游戏库)。
 
+转译源码的访存、调用和字段偏移可以通过布局扫描工具重建索引。当前已还原的布局与原生化范围见[数据结构迁移记录](native-layout.md)。
+
 只有重新生成转译源码和静态数据时才需要原版 Android 3.1.0 APK。从仓库根目录运行 `python -B games/tianzhihen/tools/regenerate_sources.py --apk .local/tianzhihen/source.apk`。Windows 重新转译时加 `--zig <Zig 0.15.2 可执行文件>`。该工具校验六个 ARMv7 条目的 SHA-256，并应用工程中的转译修正。[原版校验值](tools/source_inputs.py) · [转译修正](tools/lifted-fixes.patch)
 
 - [droidlift，MIT，71df8d4](https://github.com/thedankest/droidlift/tree/71df8d4157b5ebb17cffc14230bff2dea5eb4a64)

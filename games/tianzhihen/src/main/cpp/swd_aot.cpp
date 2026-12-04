@@ -10,6 +10,7 @@
 
 #include "armbat/guest_arena.h"
 #include "armbat/log.h"
+#include "playfield.h"
 
 extern "C" {
 extern const rc_module sdl_module, image_module, mixer_module, ttf_module, smpeg_module, swd_module;
@@ -38,7 +39,6 @@ std::mutex registration;
 // projects Role[MainActor].x/y to the 640x480 playfield by subtracting gView.x/y.
 constexpr std::uint32_t kMainActor = 0x1093ac;
 constexpr std::uint32_t kRoles = 0xf7748;
-constexpr std::uint32_t kRoleSize = 0xd8;
 constexpr int kRoleCount = 300;
 constexpr std::uint32_t kView = 0xece28;
 constexpr std::uint32_t kInputLocked = 0xeb698;
@@ -159,28 +159,29 @@ int AotPlayerScreenPosition() {
     if (!arena || !base) {
         return -1;
     }
-    const auto read = [&](std::uint32_t offset) {
-        std::int32_t value;
-        std::memcpy(&value, arena->Ptr(base + offset), sizeof(value));
-        return value;
+    const auto read = [&]<typename T>(std::uint32_t offset, T& value) {
+        const auto address = base + offset;
+        if (!arena->IsMapped(address, sizeof(value))) {
+            return false;
+        }
+        std::memcpy(&value, arena->Ptr(address), sizeof(value));
+        return true;
     };
-    // All of these offsets are in the game's writable data segment.
-    if (!arena->IsMapped(base + kMainActor, 4) || !arena->IsMapped(base + kView, 8) ||
-        !arena->IsMapped(base + kInputLocked, 4) || !arena->IsMapped(base + kUiMode, 4) ||
-        read(kInputLocked) != 0 || read(kUiMode) != 0) {
+    std::int32_t input_locked, ui_mode, actor;
+    swd::Viewport viewport;
+    if (!read(kInputLocked, input_locked) || input_locked != 0 ||
+        !read(kUiMode, ui_mode) || ui_mode != 0 ||
+        !read(kMainActor, actor) || actor < 0 || actor >= kRoleCount || !read(kView, viewport)) {
         return -1;
     }
-    const int actor = read(kMainActor);
-    if (actor < 0 || actor >= kRoleCount) {
+    const auto role_position = kRoles + actor * sizeof(swd::RoleRecordLayout) +
+        offsetof(swd::RoleRecordLayout, position);
+    swd::WorldPosition position;
+    if (!read(role_position, position)) {
         return -1;
     }
-    const auto role = kRoles + actor * kRoleSize;
-    if (!arena->IsMapped(base + role + 4, 8)) {
-        return -1;
-    }
-    const auto x = std::int64_t{read(role + 4)} - read(kView);
-    const auto y = std::int64_t{read(role + 8)} - read(kView + 4);
-    return x >= 0 && x < 640 && y >= 0 && y < 480 ? (y << 16) | x : -1;
+    const auto screen = swd::ProjectToPlayfield(position, viewport);
+    return screen ? (screen->y << 16) | screen->x : -1;
 }
 }  // namespace armbat
 
