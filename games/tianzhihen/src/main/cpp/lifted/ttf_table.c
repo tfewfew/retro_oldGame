@@ -5925,4 +5925,4 @@ static const rc_func funcs[] = {
   {0x00052be8u, ttf_f_00052be8, "sub_52be8"},
 };
 
-const rc_module ttf_module = {"libSDL2_ttf.so", &ttf_base, funcs, 5919u};
+const rc_module ttf_module = {"libSDL2_ttf.so", &ttf_base, funcs, sizeof(funcs) / sizeof(funcs[0])};

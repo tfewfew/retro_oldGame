@@ -920,4 +920,4 @@ static const rc_func funcs[] = {
   {0x0000b378u, mixer_f_0000b378, "sub_b378"},
 };
 
-const rc_module mixer_module = {"libSDL2_mixer.so", &mixer_base, funcs, 914u};
+const rc_module mixer_module = {"libSDL2_mixer.so", &mixer_base, funcs, sizeof(funcs) / sizeof(funcs[0])};

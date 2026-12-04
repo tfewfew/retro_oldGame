@@ -3503,4 +3503,4 @@ static const rc_func funcs[] = {
   {0x0002de8cu, image_f_0002de8c, "sub_2de8c"},
 };
 
-const rc_module image_module = {"libSDL2_image.so", &image_base, funcs, 3498u};
+const rc_module image_module = {"libSDL2_image.so", &image_base, funcs, sizeof(funcs) / sizeof(funcs[0])};

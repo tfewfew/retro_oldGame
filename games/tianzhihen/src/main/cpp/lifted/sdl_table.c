@@ -7118,4 +7118,4 @@ static const rc_func funcs[] = {
   {0x00081a44u, sdl_f_00081a44, "sub_81a44"},
 };
 
-const rc_module sdl_module = {"libSDL2.so", &sdl_base, funcs, 7127u};
+const rc_module sdl_module = {"libSDL2.so", &sdl_base, funcs, sizeof(funcs) / sizeof(funcs[0])};

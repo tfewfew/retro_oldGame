@@ -31,7 +31,6 @@ public class jnihelp {
     static int InstalledAPKX = 0;
     public static long APKXfilelen = 0;
     public static long APKXfileoff = 0;
-    public static String APKXreadpath = "";
     public static int dataPlace = 0;
     public static String dataLocation = null;
     public static int savePlace = 0;
@@ -100,21 +99,6 @@ public class jnihelp {
             Log.e("getAPKXfd", filename);
         }
         return afd;
-    }
-
-    public static int APKX_SetFile(String dir, String filename) {
-        if (dir.equals("")) {
-            APKXreadpath = filename.trim();
-            Log.v("APKX_SetFile", filename);
-            return 1;
-        }
-        APKXreadpath = String.valueOf(dir) + "/" + filename.trim();
-        Log.v("APKX_SetFile", String.valueOf(dir) + "/" + filename);
-        return 1;
-    }
-
-    public static String GetAPKXreadpath() {
-        return APKXreadpath;
     }
 
     public static long GetAPKXFileLen() {
@@ -338,20 +322,6 @@ public class jnihelp {
 
     public static String getDownloadDir() {
         return Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).getAbsolutePath().toString();
-    }
-
-    public static boolean isExists(String path) {
-        File file = new File(path);
-        boolean ret = file.exists();
-        return ret;
-    }
-
-    public static long GetFileLastWriteTime(String path) {
-        File file = new File(path);
-        if (file.exists()) {
-            return file.lastModified();
-        }
-        return 0L;
     }
 
     public static String nativeGetGAMESAVEPath() {

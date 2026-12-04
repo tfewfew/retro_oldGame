@@ -3,14 +3,21 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <climits>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
+#include <optional>
+#include <string>
+#include <string_view>
+
+#include <sys/stat.h>
 
 #include "armbat/guest_arena.h"
 #include "armbat/log.h"
 #include "playfield.h"
+#include "swd_files.h"
 
 extern "C" {
 extern const rc_module sdl_module, image_module, mixer_module, ttf_module, smpeg_module, swd_module;
@@ -34,6 +41,42 @@ Module modules[] = {
 };
 std::atomic<const armbat::GuestArena*> arena_owner{nullptr};
 std::mutex registration;
+std::mutex obb_entry_mutex;
+std::string obb_entry;
+
+std::optional<std::string_view> ReadPath(std::uint32_t address) {
+    const auto* arena = arena_owner.load(std::memory_order_acquire);
+    if (!arena || !address || address >= arena->Size()) {
+        return std::nullopt;
+    }
+    const std::uint64_t limit = std::min<std::uint64_t>(
+        PATH_MAX, arena->Size() - address);
+    const auto* path = reinterpret_cast<const char*>(arena->Ptr(address));
+    for (std::uint64_t length = 0; length < limit; ++length) {
+        if (!arena->IsMapped(address + length)) {
+            break;
+        }
+        if (path[length] == '\0') {
+            return std::string_view(path, length);
+        }
+    }
+    return std::nullopt;
+}
+
+bool ReadFileStatus(std::uint32_t address, struct stat& status) {
+    const auto path = ReadPath(address);
+    return path && !path->empty() && stat(path->data(), &status) == 0;
+}
+
+std::string_view TrimArchiveFilename(std::string_view filename) {
+    while (!filename.empty() && static_cast<unsigned char>(filename.front()) <= ' ') {
+        filename.remove_prefix(1);
+    }
+    while (!filename.empty() && static_cast<unsigned char>(filename.back()) <= ' ') {
+        filename.remove_suffix(1);
+    }
+    return filename;
+}
 
 // libSWD3E.so globals from the fingerprinted Android release. PlayConsole
 // projects Role[MainActor].x/y to the 640x480 playfield by subtracting gView.x/y.
@@ -145,6 +188,59 @@ int AotPlayerScreenPosition() {
     return screen ? (screen->y << 16) | screen->x : -1;
 }
 }  // namespace armbat
+
+extern "C" int swd_file_exists(std::uint32_t path) {
+    struct stat status;
+    return ReadFileStatus(path, status);
+}
+
+extern "C" std::uint64_t swd_file_last_modified(std::uint32_t path) {
+    struct stat status;
+    if (!ReadFileStatus(path, status)) {
+        return 0;
+    }
+    return static_cast<std::uint64_t>(status.st_mtim.tv_sec) * 1000 +
+        status.st_mtim.tv_nsec / 1000000;
+}
+
+extern "C" int swd_select_obb_entry(std::uint32_t directory, std::uint32_t filename) {
+    const auto dir = ReadPath(directory);
+    const auto name = ReadPath(filename);
+    const std::lock_guard held(obb_entry_mutex);
+    obb_entry.clear();
+    if (!dir || !name) {
+        return 0;
+    }
+    const auto trimmed = TrimArchiveFilename(*name);
+    if (dir->size() + !dir->empty() + trimmed.size() >= SWD_OBB_ENTRY_CAPACITY) {
+        return 0;
+    }
+    if (!dir->empty()) {
+        obb_entry.assign(*dir);
+        obb_entry.push_back('/');
+    }
+    obb_entry.append(trimmed);
+    return 1;
+}
+
+extern "C" void swd_copy_obb_entry(std::uint32_t output, std::uint32_t capacity) {
+    const auto* arena = arena_owner.load(std::memory_order_acquire);
+    if (!arena || !output || !capacity) {
+        return;
+    }
+    const auto end = std::uint64_t{output} + capacity;
+    if (end > arena->Size() || arena->AccessibleEnd(output, end) < end) {
+        return;
+    }
+    const std::lock_guard held(obb_entry_mutex);
+    // Both lifted consumers pass a 1 KiB scratch buffer.
+    auto* destination = g_mem + output;
+    if (obb_entry.size() >= capacity) {
+        destination[0] = '\0';
+        return;
+    }
+    std::memcpy(destination, obb_entry.c_str(), obb_entry.size() + 1);
+}
 
 extern "C" int rc_call(rc_state* state, std::uint32_t ret, std::uint32_t sp) {
     // Propagate the saved guest state to the CPU dispatcher. The generated

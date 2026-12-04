@@ -1739,4 +1739,4 @@ static const rc_func funcs[] = {
   {0x00026944u, smpeg_f_00026944, "sub_26944"},
 };
 
-const rc_module smpeg_module = {"libsmpeg2.so", &smpeg_base, funcs, 1734u};
+const rc_module smpeg_module = {"libsmpeg2.so", &smpeg_base, funcs, sizeof(funcs) / sizeof(funcs[0])};
