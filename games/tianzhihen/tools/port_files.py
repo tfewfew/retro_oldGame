@@ -4,7 +4,7 @@ from port_events import replace_instructions
 
 
 FILE_IMPORTS = {0xe0ec4: "IMG_Load_RW"}
-REMOVED_FILE_ENTRIES = (0x2abac, 0x4c7a8)
+REMOVED_FILE_ENTRIES = (0x2abac, 0x4c7a8, 0x4fbec)
 
 FILE_CHANGES = {
     0x2e754: {
@@ -94,6 +94,9 @@ FILE_CHANGES = {
         0x4c846: "",
         0x4c84c: "r0 = swd_image_load(swd_open_asset_stream(r0));",
     },
+    0x4fcac: {
+        0x4fd10: "swd_copy_game_file(swd_open_asset_stream(r0), swd_format_string(r1)); r0 = 0;",
+    },
     0xcf09c: {
         0xcf0b2: "FILE* probe = r0 && r1 ? fopen((const char*)(m + r0), (const char*)(m + r1)) : NULL;\n"
                  "r0 = probe != NULL;\n"
@@ -115,6 +118,7 @@ FILE_RESUME_POINTS = {
     0x2edbc: (0x2edcd,),
     0x485b0: (0x485e3, 0x48615),
     0x4c840: (0x4c84b, 0x4c851),
+    0x4fcac: (0x4fd15,),
     0xcf09c: (0xcf0b7, 0xcf0bf),
 }
 

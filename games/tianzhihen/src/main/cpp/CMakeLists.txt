@@ -2,8 +2,7 @@ cmake_minimum_required(VERSION 3.24)
 project(retro_swd3e LANGUAGES C CXX)
 
 file(GLOB lifted_sources CONFIGURE_DEPENDS lifted/*.c)
-add_library(swd3e_lifted STATIC ${lifted_sources} lifted/swd_funcs_allocator.cpp)
-target_compile_features(swd3e_lifted PRIVATE cxx_std_20)
+add_library(swd3e_lifted STATIC ${lifted_sources})
 target_include_directories(swd3e_lifted PUBLIC lifted/runtime)
 target_compile_options(swd3e_lifted PRIVATE -O1 -fexceptions -fstack-protector-strong -ffp-contract=off -fno-math-errno
     -Wno-parentheses-equality -ffunction-sections -fdata-sections -fvisibility=hidden)

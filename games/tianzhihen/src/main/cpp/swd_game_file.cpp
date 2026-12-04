@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <mutex>
+#include <vector>
 
 #include <android/log.h>
 #include <sys/mman.h>
@@ -41,20 +42,8 @@ const char* DiskMode(const char* path, std::uint32_t access, std::uint32_t dispo
     return "wb+";
 }
 
-RwStream OpenGameFile(Address path, std::uint32_t access, std::uint32_t disposition) {
-    const auto name = ReadGameString(path);
-    if (!name) {
-        return {};
-    }
-    if (name->empty()) {
-        const auto* tag = Mapped(path, 2);
-        if (!tag || tag[1] != std::byte{1}) {
-            return {};
-        }
-        const auto entry = SelectedObbEntry();
-        return OpenArchiveStream(entry.c_str());
-    }
-    auto* file = std::fopen(name->data(), DiskMode(name->data(), access, disposition));
+RwStream OpenDiskFile(const char* path, std::uint32_t access, std::uint32_t disposition) {
+    auto* file = std::fopen(path, DiskMode(path, access, disposition));
     if (!file) {
         return {};
     }
@@ -64,6 +53,22 @@ RwStream OpenGameFile(Address path, std::uint32_t access, std::uint32_t disposit
         return {};
     }
     return stream;
+}
+
+RwStream OpenGameFile(Address path, std::uint32_t access, std::uint32_t disposition) {
+    const auto name = ReadGameString(path);
+    if (!name) {
+        return {};
+    }
+    if (!name->empty()) {
+        return OpenDiskFile(name->data(), access, disposition);
+    }
+    const auto* tag = Mapped(path, 2);
+    if (!tag || tag[1] != std::byte{1}) {
+        return {};
+    }
+    const auto entry = SelectedObbEntry();
+    return OpenArchiveStream(entry.c_str());
 }
 
 bool TransferStream(SDL_RWops* stream, Address buffer, std::uint32_t length,
@@ -100,6 +105,33 @@ SDL_RWops* swd_open_file(std::uint32_t path, std::uint32_t access, std::uint32_t
 
 SDL_RWops* swd_open_asset_stream(std::uint32_t path) {
     return swd_open_file(path, swd::kRead, swd::kOpenExisting);
+}
+
+void swd_copy_game_file(SDL_RWops* source, const char* destination) {
+    swd::RwStream input(source);
+    if (!input) {
+        __android_log_print(ANDROID_LOG_DEBUG, "SWD3E DebugLog", "FileCopy: unable to open source");
+        return;
+    }
+    if (!destination || !*destination) {
+        return;
+    }
+    const auto size = swd_file_size(input.get());
+    std::vector<std::byte> data;
+    if (size <= 0 || static_cast<Uint64>(size) > data.max_size()) {
+        return;
+    }
+    data.resize(static_cast<std::size_t>(size));
+    if (SDL_RWread(input.get(), data.data(), 1, data.size()) != data.size()) {
+        return;
+    }
+    input.reset();
+    // CREATE_ALWAYS with read/write access. Read fully before truncating.
+    constexpr Uint32 kCreateAlways = 2;
+    auto output = swd::OpenDiskFile(destination, swd::kRead | swd::kWrite, kCreateAlways);
+    if (output) {
+        SDL_RWwrite(output.get(), data.data(), 1, data.size());
+    }
 }
 
 SDL_RWops* swd_open_act_stream(std::uint32_t path) {

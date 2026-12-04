@@ -77,7 +77,7 @@ ORDER BY offset;
 
 混音频道、音乐、采样块和音频转换对象由原生 SDL_mixer 管理。游戏播放列表保存原生 `Mix_Music*`，标题菜单与音效数据库的播放记录保存原生 `Mix_Chunk*`。PCM、视频音轨、音乐和频道结束回调都直接进入 ARM64 函数。播放器和视频打开原生 `SDL_RWops`。[音频对象](src/main/cpp/swd_media.h) · [音频回调](src/main/cpp/swd_sdl_audio.cpp) · [视频对象](src/main/cpp/swd_video.cpp)
 
-分配器锁和线程池 TLS 使用 Android 的 `pthread_mutex_t`、`pthread_key_t`。游戏的分配与释放共用地址空间内的同一堆，仍持有偏移的调用方可以交叉释放。分配失败抛出 `std::bad_alloc`，节点分配器可以回收更大的空闲块，持锁路径通过 C++ 作用域析构解锁。C++ 异常的 TLS、类型匹配和展开由 NDK 运行时管理。静态镜像已移除 `.ARM.exidx`、`.ARM.extab` 和两个 `__gnu_Unwind_Find_exidx` 导入。[运行时实现](src/main/cpp/swd_runtime.cpp) · [分配器清理](src/main/cpp/lifted/swd_funcs_allocator.cpp)
+C++ 异常的 TLS、类型匹配和展开由 NDK 运行时管理。静态镜像已移除 `.ARM.exidx`、`.ARM.extab` 和两个 `__gnu_Unwind_Find_exidx` 导入。[运行时实现](src/main/cpp/swd_runtime.cpp)
 
 字符串查找、比较、复制和数字解析通过边界检查后直接调用 ARM64 实现。数学函数按原调用约定接收和返回浮点位模式。游戏日期和 PNG 时间写入直接读取原生 `tm` 的命名字段，原日期字符串格式和 PNG 时间字段宽度继续沿用。PNG 校验直接调用系统 zlib 的 `crc32` 和 `adler32`。[运行时调用点](tools/port_runtime.py) · [运行时实现](src/main/cpp/swd_runtime.cpp)
 
@@ -87,4 +87,14 @@ libpng 和 FreeType 的跳转缓冲与 `setjmp`、`longjmp` 均由 Android C 运
 
 控制台输出、Android 日志和调试界面文本按调用点传入 ARM64 的参数类型。游戏核心的整数除法与取余使用原生运算，保留商、余数、符号溢出和除零处理。断言和致命退出调用 Android C 运行时。转译函数的局部缓冲仍位于游戏地址空间，其栈保护使用独立的随机值，检测失败后直接调用 Bionic。弹窗日志按原调用帧读取变参并将结果写入 ARM64 SDL2 日志。[格式化调用点](tools/port_stdio.py) · [C 运行时调用点](tools/port_runtime.py) · [弹窗日志](src/main/cpp/swd_native_sdl.cpp)
 
-游戏内部的部分表面仍有旧布局。游戏核心继续使用 Armbat 的转译分派、地址空间、游戏堆和部分系统调用。进入转译代码的线程由 Armbat 准备执行上下文。[表面](src/main/cpp/swd_sdl_surface.cpp)
+## 栈、堆和数据缓冲区
+
+游戏分配和释放走同一堆。旧 STL 节点池、线程池、TLS 和空闲链表已移除。18 处节点分配直接传递字节数，保留原来的 8 字节取整。C++ 分配失败时调用当前的 `new_handler`，无法恢复时抛出 `std::bad_alloc`。资源文件复制的临时流由 C++ 作用域管理，文件内容读入原生动态缓冲区。存档校验的整数按原有小端顺序逐字节计算，由原生函数接收标量及缓冲区。[分配调用点](tools/port_heap.py) · [运行时实现](src/main/cpp/swd_runtime.cpp) · [资源复制](src/main/cpp/swd_game_file.cpp)
+
+大量游戏对象及表面像素仍由游戏地址空间持有。角色、资源、存档对象等转译逻辑仍直接访问原游戏栈和堆内的字段。
+
+## 函数分派和调用约定
+
+已迁移的分配和释放、节点大小、存档校验、文件状态以及游戏模式调用直接进入 ARM64 函数。原入口和已失去调用来源的恢复地址从分派表移除。游戏入口直接更新原生游戏模式。[调用点生成规则](tools/port_android.py) · [游戏入口](src/main/cpp/swd_game.cpp)
+
+转译核心仍使用 `rc_state` 和 Armbat。间接调用、跳表、未迁移的调用恢复及游戏线程接入继续依赖原分派和地址空间。[分派实现](src/main/cpp/swd_aot.cpp)

@@ -44,6 +44,7 @@ static inline SDL_RWops* swd_resource_stream(SDL_RWops* const* streams, uint32_t
 
 SDL_RWops* swd_open_file(uint32_t path, uint32_t access, uint32_t disposition);
 SDL_RWops* swd_open_asset_stream(uint32_t path);
+void swd_copy_game_file(SDL_RWops* source, const char* destination);
 SDL_RWops* swd_open_act_stream(uint32_t path);
 uint32_t swd_image_load(SDL_RWops* stream);
 int swd_close_cfile(uint8_t* file);

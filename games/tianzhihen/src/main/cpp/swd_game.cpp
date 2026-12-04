@@ -1,6 +1,7 @@
 #include "swd_android.h"
 #include "swd_font.h"
 #include "swd_game_state.h"
+#include "swd_input.h"
 #include "swd_random.h"
 
 #define SDL_MAIN_HANDLED
@@ -20,7 +21,6 @@ SwdGameState swd_game_state{};
 namespace swd {
 namespace {
 enum class GameFunction : Address {
-    SetGameMode = 0x2c0cd,
     Big5Init = 0x2fcd5,
     StringDbInit = 0x305ed,
     StringDbFree = 0x2fecd,
@@ -183,7 +183,7 @@ struct GameThread {
 void RunRootDialog() {
     GameThread thread;
     for (;;) {
-        Call(GameFunction::SetGameMode, {0});
+        swd_update_game_mode(0);
         SWD_GAME_WRITE(extension_paused, 0);
         SWD_GAME_WRITE(in_background, 1);
         Log("main", "RootDialog start.");

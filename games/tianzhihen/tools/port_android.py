@@ -7,19 +7,30 @@ from extract_static import BASES
 from port_display import (DISPLAY_IMPORTS, DISPLAY_RESUME_POINTS, NATIVE_DISPLAY_ENTRIES,
                           REMOVED_DISPLAY_ENTRIES, port_display_source)
 from port_events import EVENT_RESUME_POINTS, port_event_source
-from port_exceptions import (ALLOCATOR_HEADER, ALLOCATOR_LOCKS, EXCEPTION_DATA_WORDS, EXCEPTION_IMPORTS,
-                             NATIVE_EXCEPTIONS, REMOVED_EXCEPTIONS, port_allocator_exceptions)
+from port_exceptions import EXCEPTION_DATA_WORDS, EXCEPTION_IMPORTS, NATIVE_EXCEPTIONS, REMOVED_EXCEPTIONS
 from port_file_streams import (BORROWED_FRAMES, RETIRED_STREAM_ENTRIES, RETIRED_STREAM_GLOBALS, RETIRED_STREAM_SLOTS,
                                port_standalone_streams)
 from port_files import FILE_IMPORTS, FILE_RESUME_POINTS, REMOVED_FILE_ENTRIES, port_file_source
 from port_fonts import FONT_IMPORTS, REMOVED_FONT_ENTRIES, port_font_source
+from port_heap import HEAP_DATA_WORDS, RETIRED_HEAP_ENTRIES, port_heap_source
 from port_media import MEDIA_GLOBALS, MEDIA_IMPORTS, NATIVE_MEDIA, REMOVED_MEDIA, port_media_source
-from port_runtime import NATIVE_RUNTIME, REMOVED_RUNTIME, RUNTIME_IMPORTS, port_runtime_source
+from port_runtime import (NATIVE_RUNTIME, REMOVED_RUNTIME, RUNTIME_IMPORTS, port_runtime_source,
+                          replace_direct_calls)
 from port_stdio import REMOVED_STDIO, STDIO_IMPORTS, port_stdio_source
 from port_surfaces import (NATIVE_SURFACE_ENTRIES, RETIRED_SURFACE_ENTRIES, SURFACE_IMPORTS,
                            SURFACE_RESUME_POINTS, port_surface_source)
 from source_inputs import LIBRARIES, write_changed
 
+
+NATIVE_CALLS = {
+    0x2c0cc: "swd_update_game_mode((int32_t)r0);",
+    0x2c0fc: "r0 = (uint32_t)swd_file_exists(r0);",
+    0x2c140: "r0 = (uint32_t)swd_file_last_modified(r0);",
+    0x4fb74: "swd_checksum_add_byte(m + r0, (uint8_t)r1);",
+    0x4fb94: "swd_checksum_add_word(m + r0, r1);",
+    0x4fbb8: "swd_checksum_add_halfword(m + r0, (uint16_t)r1);",
+    0x4fbd0: "swd_checksum_add_buffer(m + r0, r1, r2);",
+}
 
 # The entry addresses still called by game logic now resolve to ARM64 code
 # in the game sources. Their old resume points cannot be reached.
@@ -45,7 +56,7 @@ REMOVED_ENTRIES = {
         0xd0410, 0xd0514, 0xd054c, 0xd080c, 0xd08e0, 0xd0998, 0xd1168,
         *REMOVED_MEDIA, *REMOVED_RUNTIME["swd"], *REMOVED_STDIO["swd"], *REMOVED_FONT_ENTRIES,
         *REMOVED_EXCEPTIONS, *REMOVED_DISPLAY_ENTRIES, *RETIRED_SURFACE_ENTRIES, *REMOVED_FILE_ENTRIES,
-        *RETIRED_STREAM_ENTRIES,
+        *RETIRED_STREAM_ENTRIES, *RETIRED_HEAP_ENTRIES, *NATIVE_CALLS,
     ),
 }
 
@@ -91,7 +102,7 @@ RETIRED_DATA_WORDS = {
     ("swd", offset) for offset in (
         0xdf4b4, 0xdf4b8, 0xdf4bc, 0xdf894, 0xe0c5c, 0xe0c64, *EXCEPTION_DATA_WORDS,
         *range(0xe1148, 0xe1534, 4),
-        *MEDIA_GLOBALS, *RETIRED_STREAM_SLOTS,
+        *MEDIA_GLOBALS, *RETIRED_STREAM_SLOTS, *HEAP_DATA_WORDS,
     )
 }
 
@@ -101,7 +112,7 @@ DISABLED_CALLBACKS = {0x2bf30: "  s->r[0] = 0;\n", 0x2c09c: "", 0x2c0b4: ""}
 FUNCTION = re.compile(r"^/\* [^\n]* \*/\nvoid (\w+)_f_([0-9a-f]{8})\(rc_state \*s\) \{\n.*?^\}\n\n", re.S | re.M)
 
 
-def prune_body(source, module, address, audio_resumes, stream_resumes):
+def prune_body(source, module, address, audio_resumes, stream_resumes, native_resumes):
     if address in (*NATIVE_ENTRIES[module], *REMOVED_ENTRIES[module]):
         return ""
     if module == "swd" and address in DISABLED_CALLBACKS:
@@ -117,9 +128,14 @@ def prune_body(source, module, address, audio_resumes, stream_resumes):
         # Mix_OpenAudio gets scalar arguments. This SDL_AudioSpec callback
         # was written by the constructor but never registered or read.
         source = re.sub(r"^  /\*(?:4d628|4d634|4d636|4d658)\*/[^\n]*\n", "", source, flags=re.M)
-    source = port_runtime_source(source, module, address)
+    source = port_runtime_source(source, module)
     if module == "swd":
-        source = port_allocator_exceptions(source, address)
+        resumes = native_resumes[address]
+        source = port_heap_source(source, address, resumes)
+        source = replace_direct_calls(source, NATIVE_CALLS, resumes)
+        for resume in resumes:
+            block = resume & ~1
+            source = source.replace(f"    case 0x{block:x}u: goto L_{block:x};\n", "")
         source = port_event_source(source, address)
         source = port_display_source(source, address)
         source = port_surface_source(source, address)
@@ -140,17 +156,14 @@ def port_android(lifted, image_path):
         retired_reference = re.compile(rf"\b{module}_f_(?:{retired_functions})\b")
         audio_resumes = set()
         stream_resumes = defaultdict(set)
-        allocator_bodies = {}
+        native_resumes = defaultdict(set)
         for path in sorted(lifted.glob(f"{module}_funcs_*.c")):
             source = path.read_text(encoding="utf-8")
 
             def port(match):
                 address = int(match[2], 16)
-                body = prune_body(match[0], match[1], address, audio_resumes, stream_resumes)
-                if module == "swd" and address in ALLOCATOR_LOCKS:
-                    allocator_bodies[address] = body
-                    return ""
-                return body
+                return prune_body(match[0], match[1], address, audio_resumes, stream_resumes,
+                                  native_resumes)
 
             updated = FUNCTION.sub(port, source)
             if match := retired_reference.search(updated):
@@ -161,7 +174,8 @@ def port_android(lifted, image_path):
                                           '#include "swd_decls.h"\n#include "swd_font.h"\n', 1)
             if re.search(r"\b(?:pthread_mutex_\w+|"
                          r"__stack_chk_fail|swd_(?:heap|memory|text|double|float|time|checksum|sort|format|throw|log)_\w+|"
-                         r"swd_(?:signed|unsigned)_divmod)\(",
+                         r"swd_(?:signed_divmod|unsigned_divmod|allocate_or_throw|try_allocate|"
+                         r"allocate_zeroed_buffer|try_zeroed_buffer))\(",
                          updated):
                 declarations = f'#include "{module}_decls.h"\n'
                 updated = updated.replace(declarations, declarations + '#include "swd_runtime.h"\n', 1)
@@ -188,6 +202,9 @@ def port_android(lifted, image_path):
             if re.search(r"\bswd_surface_\w+\(", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_surface.h"\n', 1)
+            if "swd_update_game_mode(" in updated and "swd_input.h" not in updated:
+                updated = updated.replace('#include "swd_decls.h"\n',
+                                          '#include "swd_decls.h"\n#include "swd_input.h"\n', 1)
             if "swd_current_event()" in updated or "SDL_GetKeyboardState(&key_count)" in updated:
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_event.h"\n', 1)
@@ -199,7 +216,8 @@ def port_android(lifted, image_path):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_display.h"\n', 1)
             if re.search(r"\bswd_(?:load_stream|truncate_file|unmap_disk_file|open_asset_stream|"
-                         r"close_file|close_resource_streams)\(", updated):
+                         r"close_file|close_resource_streams|copy_game_file|"
+                         r"file_exists|file_last_modified)\(", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_files.h"\n', 1)
             if "FILE* probe =" in updated:
@@ -210,14 +228,6 @@ def port_android(lifted, image_path):
                                           '#include "swd_decls.h"\n#include <SDL_log.h>\n', 1)
             if updated != source:
                 write_changed(path, updated.encode("utf-8"))
-
-        if module == "swd":
-            if allocator_bodies.keys() != ALLOCATOR_LOCKS.keys():
-                raise ValueError("Missing C++ allocator cleanup scopes")
-            allocators = ALLOCATOR_HEADER + "".join(allocator_bodies.values())
-            if match := retired_reference.search(allocators):
-                raise ValueError(f"Allocator still references retired function {match[0]}")
-            write_changed(lifted / "swd_funcs_allocator.cpp", allocators.encode("utf-8"))
 
         table = lifted / f"{module}_table.c"
         source = table.read_text(encoding="utf-8")
@@ -245,7 +255,7 @@ def port_android(lifted, image_path):
                 return ""
             if module == "swd" and int(offset, 16) == 0x2b7c1:
                 return ""
-            if module == "swd" and address == 0xd1d94 and int(offset, 16) in (0xd1dcf, 0xd1dd5, 0xd1de7):
+            if module == "swd" and int(offset, 16) in native_resumes.get(address, ()):
                 return ""
             return match[0]
 

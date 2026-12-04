@@ -6874,7 +6874,6 @@ void swd_f_000758ec(rc_state *s) {
     case 0x759b0u: goto L_759b0;
     case 0x75a02u: goto L_75a02;
     case 0x75a08u: goto L_75a08;
-    case 0x75a2cu: goto L_75a2c;
     case 0x75a36u: goto L_75a36;
     case 0x75a5cu: goto L_75a5c;
     case 0x75a72u: goto L_75a72;
@@ -7012,7 +7011,7 @@ L_75a1c: RC_BLOCK(0x75a1cu);
   /*75a20*/ if (!fz) { { RC_TICK(); goto L_75a1a; } }
   /*75a22*/ { uint32_t r_ = 0xb4u; NZ(r_); r0 = r_; }
   /*75a24*/ ST32((r13 + 0x4u), r12);
-  /*75a28*/ r14 = B + 0x75a2du; CALL(swd_f_0002e43c, B + 0x2e43du, B + 0x75a2du);
+  /*75a28*/ { r14 = B + 0x75a2du; r0 = swd_allocate_zeroed_buffer((int32_t)r0); }
 L_75a2c: RC_BLOCK(0x75a2cu);
   /*75a2c*/ r1 = r4;
   /*75a2e*/ { uint32_t r_ = 0xb4u; NZ(r_); r2 = r_; }

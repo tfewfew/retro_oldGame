@@ -1,9 +1,6 @@
 """Replace pinned C runtime imports and allocator locks with direct ARM64 calls."""
 import re
 
-from port_events import replace_instructions
-
-
 # Each row describes the original import slot and its ARM PLT entry.
 CALL_IMPORTS = {
     "swd": {
@@ -124,7 +121,7 @@ PTHREAD_IMPORTS = {
 }
 
 NATIVE_RUNTIME = {
-    "swd": (0x2bac4, 0x2baec, 0x2bb4c, 0x2bb90, 0xd20d0),
+    "swd": (0x2bac4, 0x2baec, 0x2bb4c, 0x2bb90),
 }
 REMOVED_RUNTIME = {
     module: (*replacements, *(entry + 4 for entry in CALL_VENEERS[module]))
@@ -157,51 +154,6 @@ RUNTIME_IMPORTS = {
     ("swd", 0xe0fb8): "fseek",
 }
 
-LOCK_CALLS = {
-    0xd1d94: {
-        0xd1db8: "pthread_mutex_lock(&swd_malloc_handler_mutex)",
-        0xd1dc0: "pthread_mutex_unlock(&swd_malloc_handler_mutex)",
-    },
-    0xd1df8: {
-        0xd1e02: "pthread_mutex_lock(&swd_malloc_handler_mutex)",
-        0xd1e10: "pthread_mutex_unlock(&swd_malloc_handler_mutex)",
-    },
-    0xd1e20: {
-        0xd1e2e: "pthread_mutex_lock(&swd_allocator_chunks_mutex)",
-        0xd1e46: "pthread_mutex_unlock(&swd_allocator_chunks_mutex); EXIT(r14)",
-    },
-    0xd2028: {
-        0xd203c: "pthread_mutex_lock(&swd_allocator_chunks_mutex)",
-        0xd2056: "pthread_mutex_unlock(&swd_allocator_chunks_mutex)",
-    },
-    0xd21b8: {
-        0xd222a: "pthread_mutex_unlock(&swd_allocator_pools_mutex)",
-        0xd2238: "pthread_mutex_lock(&swd_allocator_pools_mutex)",
-        0xd225e: "pthread_mutex_unlock(&swd_allocator_pools_mutex)",
-    },
-    0xd2374: {
-        0xd238e: "pthread_mutex_lock(swd_thread_pool_mutex(m + r6))",
-        0xd23a8: "pthread_mutex_unlock(swd_thread_pool_mutex(m + r6))",
-    },
-    0xd23cc: {
-        0xd23e2: "pthread_mutex_lock(swd_thread_pool_mutex(m + r6))",
-        0xd23f8: "pthread_mutex_unlock(swd_thread_pool_mutex(m + r0)); EXIT(r14)",
-    },
-}
-
-# Remove calculations of old mutex addresses. Keep the pool base across the
-# register restore in the deallocation tail call.
-LOCK_ARGUMENTS = {
-    0xd1d94: {0xd1da0: "", 0xd1da4: "", 0xd1db6: "", 0xd1dbe: ""},
-    0xd1df8: {0xd1dfc: "", 0xd1dfe: "", 0xd1e00: "", 0xd1e08: ""},
-    0xd1e20: {0xd1e24: "", 0xd1e28: "", 0xd1e2c: "", 0xd1e34: ""},
-    0xd2028: {0xd202e: "", 0xd2036: "", 0xd2052: "", 0xd2054: ""},
-    0xd21b8: {0xd21d6: "", 0xd2212: "", 0xd221a: "", 0xd2228: "", 0xd2230: "",
-              0xd2232: "", 0xd2258: "", 0xd225c: ""},
-    0xd2374: {0xd2380: "", 0xd238c: "", 0xd23a6: ""},
-    0xd23cc: {0xd23d8: "r7 = r2;", 0xd23de: ""},
-}
-
 DIRECT_CALL = re.compile(
     r"(r14 = B \+ 0x[0-9a-f]+u; )CALL\(\w+_f_([0-9a-f]+), "
     r"B \+ 0x[0-9a-f]+u, B \+ 0x[0-9a-f]+u\);"
@@ -209,10 +161,14 @@ DIRECT_CALL = re.compile(
 TAIL_CALL = re.compile(r"EXIT\(\(B \+ 0x([0-9a-f]+)u\)\);")
 
 
-def replace_direct_calls(source, replacements):
+def replace_direct_calls(source, replacements, resumes=None):
     def direct_call(match):
         replacement = replacements.get(int(match[2], 16))
-        return "{ " + match[1] + replacement + " }" if replacement is not None else match[0]
+        if replacement is None:
+            return match[0]
+        if resumes is not None:
+            resumes.add(int(match[1].removeprefix("r14 = B + ").removesuffix("u; "), 16))
+        return "{ " + match[1] + replacement + " }"
 
     def tail_call(match):
         replacement = replacements.get(int(match[1], 16) & ~1)
@@ -221,12 +177,5 @@ def replace_direct_calls(source, replacements):
     return TAIL_CALL.sub(tail_call, DIRECT_CALL.sub(direct_call, source))
 
 
-def port_runtime_source(source, module, address):
-    if module == "swd" and address in LOCK_CALLS:
-        changes = dict(LOCK_ARGUMENTS[address])
-        for pc, call in LOCK_CALLS[address].items():
-            instruction = re.search(rf"^  /\*{pc:x}\*/ (.*)$", source, re.M)[1]
-            direct = DIRECT_CALL.fullmatch(instruction)
-            changes[pc] = (direct[1] if direct else "") + f"r0 = (uint32_t){call};"
-        source = replace_instructions(source, changes)
+def port_runtime_source(source, module):
     return replace_direct_calls(source, REPLACEMENTS[module])

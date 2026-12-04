@@ -4,6 +4,7 @@
 #include <cstdarg>
 #include <csignal>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -26,16 +27,8 @@
 #include "rc_runtime.h"
 #include "swd_android.h"
 
-extern "C" {
-pthread_mutex_t swd_allocator_chunks_mutex = PTHREAD_MUTEX_INITIALIZER;
-pthread_mutex_t swd_allocator_pools_mutex = PTHREAD_MUTEX_INITIALIZER;
-pthread_mutex_t swd_malloc_handler_mutex = PTHREAD_MUTEX_INITIALIZER;
-}
-
 namespace {
 using swd::Address;
-
-static_assert(offsetof(SwdThreadPool, bins) == 0);
 
 struct SystemTime {
     std::uint16_t year;
@@ -49,137 +42,13 @@ struct SystemTime {
 };
 static_assert(sizeof(SystemTime) == 16);
 
-pthread_key_t allocator_key;
-pthread_once_t allocator_key_once = PTHREAD_ONCE_INIT;
-SwdThreadPool* available_thread_pools;
-
 Address Offset(const void* value) {
     return value ? static_cast<Address>(static_cast<const uint8_t*>(value) - g_mem) : 0;
-}
-
-void RecycleThreadPool(void* value) {
-    auto* pool = static_cast<SwdThreadPool*>(value);
-    pthread_mutex_lock(&swd_allocator_pools_mutex);
-    pool->next = available_thread_pools;
-    available_thread_pools = pool;
-    pthread_mutex_unlock(&swd_allocator_pools_mutex);
-}
-
-void CreateAllocatorKey() {
-    if (pthread_key_create(&allocator_key, RecycleThreadPool) != 0) {
-        std::abort();
-    }
-}
-
-SwdThreadPool* ThreadPool() {
-    pthread_once(&allocator_key_once, CreateAllocatorKey);
-    auto* pool = static_cast<SwdThreadPool*>(pthread_getspecific(allocator_key));
-    if (pool) {
-        return pool;
-    }
-    pthread_mutex_lock(&swd_allocator_pools_mutex);
-    pool = available_thread_pools;
-    if (pool) {
-        available_thread_pools = pool->next;
-        pool->next = nullptr;
-    }
-    pthread_mutex_unlock(&swd_allocator_pools_mutex);
-    if (!pool) {
-        const auto offset = swd::Game()->Heap().AllocateAligned(alignof(SwdThreadPool),
-                                                                sizeof(SwdThreadPool));
-        if (!offset) {
-            throw std::bad_alloc{};
-        }
-        pool = ::new (g_mem + offset) SwdThreadPool{};
-        if (pthread_mutex_init(&pool->mutex, nullptr) != 0) {
-            swd_heap_release(offset);
-            std::abort();
-        }
-    }
-    if (pthread_setspecific(allocator_key, pool) != 0) {
-        RecycleThreadPool(pool);
-        std::abort();
-    }
-    return pool;
 }
 
 void Return(rc_state* state, Address value) {
     state->r[0] = value;
     rc_set_pc(state, state->r[14]);
-}
-
-Address AllocateCpp(std::size_t bytes) {
-    bytes = std::max<std::size_t>(bytes, 1);
-    for (;;) {
-        if (const auto result = swd_heap_allocate(bytes)) {
-            return result;
-        }
-        const auto handler = std::get_new_handler();
-        if (!handler) {
-            throw std::bad_alloc{};
-        }
-        handler();
-    }
-}
-
-// The node allocator still shares these offsets with its translated free path.
-// The caller holds the chunk mutex for the entire refill, including recovery.
-Address RefillNodePool(Address size, Address count_word) {
-    constexpr Address kFreeLists = 0x198624;
-    constexpr Address kPoolStart = 0x198620;
-    constexpr Address kPoolEnd = 0x19867c;
-    constexpr Address kGrowth = 0x198668;
-    constexpr Address kAlignment = 8;
-    constexpr Address kMaxNodeSize = 128;
-    const auto slot = [](Address size) {
-        return swd_base + kFreeLists + ((size - 1) / kAlignment) * sizeof(Address);
-    };
-    const auto start_word = swd_base + kPoolStart;
-    const auto end_word = swd_base + kPoolEnd;
-    const auto growth_word = swd_base + kGrowth;
-    const auto requested = rc_ld32(g_mem, count_word);
-
-    for (;;) {
-        const auto start = rc_ld32(g_mem, start_word);
-        const auto available = rc_ld32(g_mem, end_word) - start;
-        const auto count = std::min(requested, available / size);
-        if (count) {
-            rc_st32(g_mem, count_word, count);
-            rc_st32(g_mem, start_word, start + count * size);
-            return start;
-        }
-        if (available) {
-            const auto free_list = slot(available);
-            rc_st32(g_mem, start, rc_ld32(g_mem, free_list));
-            rc_st32(g_mem, free_list, start);
-        }
-        rc_st32(g_mem, start_word, 0);
-        rc_st32(g_mem, end_word, 0);
-
-        const auto growth = rc_ld32(g_mem, growth_word);
-        const auto bytes = 2 * requested * size + ((growth + kAlignment - 1) & ~(kAlignment - 1));
-        Address chunk;
-        try {
-            chunk = AllocateCpp(bytes);
-        } catch (const std::bad_alloc&) {
-            for (Address candidate = size; candidate <= kMaxNodeSize; candidate += kAlignment) {
-                const auto free_list = slot(candidate);
-                if (const auto block = rc_ld32(g_mem, free_list)) {
-                    rc_st32(g_mem, free_list, rc_ld32(g_mem, block));
-                    rc_st32(g_mem, start_word, block);
-                    rc_st32(g_mem, end_word, block + candidate);
-                    break;
-                }
-            }
-            if (rc_ld32(g_mem, start_word)) {
-                continue;
-            }
-            chunk = AllocateCpp(bytes);
-        }
-        rc_st32(g_mem, start_word, chunk);
-        rc_st32(g_mem, end_word, chunk + bytes);
-        rc_st32(g_mem, growth_word, growth + (bytes >> 4));
-    }
 }
 
 void ReportMemoryFault(const char* operation, Address first, Address second, std::size_t size) {
@@ -276,6 +145,97 @@ extern "C" Address swd_heap_resize(Address address, std::size_t size) {
 extern "C" void swd_heap_release(Address address) {
     if (address && !swd::Game()->Heap().Release(address)) {
         __android_log_print(ANDROID_LOG_ERROR, "SwdRuntime", "Invalid game allocation: %08x", address);
+    }
+}
+
+extern "C" Address swd_allocate_or_throw(std::size_t size) {
+    size = std::max<std::size_t>(size, 1);
+    for (;;) {
+        if (const auto address = swd_heap_allocate(size)) {
+            return address;
+        }
+        const auto handler = std::get_new_handler();
+        if (!handler) {
+            throw std::bad_alloc{};
+        }
+        handler();
+    }
+}
+
+extern "C" Address swd_try_allocate(std::size_t size) {
+    try {
+        return swd_allocate_or_throw(size);
+    } catch (...) {
+        return 0;
+    }
+}
+
+namespace {
+
+Address AllocateZeroedBuffer(std::int32_t size, bool retry) {
+    if (size <= 0) {
+        return 0;
+    }
+    // The game's byte buffers have room for the trailing word accesses.
+    const auto padded = (static_cast<std::size_t>(size) + 15) & ~std::size_t{3};
+    const auto address = retry ? swd_allocate_or_throw(padded) : swd_heap_allocate(padded);
+    if (address) {
+        std::memset(g_mem + address, 0, padded);
+    }
+    return address;
+}
+
+}  // namespace
+
+extern "C" Address swd_allocate_zeroed_buffer(std::int32_t size) {
+    return AllocateZeroedBuffer(size, true);
+}
+
+extern "C" Address swd_try_zeroed_buffer(std::int32_t size) {
+    return AllocateZeroedBuffer(size, false);
+}
+
+namespace {
+
+struct GameChecksum {
+    std::uint16_t rolling, multiplier, increment, reserved;
+    std::uint32_t sum;
+};
+static_assert(sizeof(GameChecksum) == 12 && offsetof(GameChecksum, sum) == 8);
+
+template<class T>
+void AddChecksumInteger(std::uint8_t* state, T value) {
+    for (unsigned shift = 0; shift < sizeof(T) * 8; shift += 8) {
+        swd_checksum_add_byte(state, static_cast<std::uint8_t>(value >> shift));
+    }
+}
+
+}  // namespace
+
+extern "C" void swd_checksum_add_byte(std::uint8_t* state, std::uint8_t byte) {
+    GameChecksum checksum;
+    std::memcpy(&checksum, state, sizeof(checksum));
+    const auto value = byte ^ (checksum.rolling >> 8);
+    const auto next = static_cast<std::uint16_t>(
+        (static_cast<std::uint32_t>(checksum.rolling) + value) * checksum.multiplier + checksum.increment);
+    const auto sum = checksum.sum + static_cast<std::uint32_t>(value);
+    std::memcpy(state + offsetof(GameChecksum, sum), &sum, sizeof(sum));
+    std::memcpy(state + offsetof(GameChecksum, rolling), &next, sizeof(next));
+}
+
+extern "C" void swd_checksum_add_halfword(std::uint8_t* state, std::uint16_t value) {
+    AddChecksumInteger(state, value);
+}
+
+extern "C" void swd_checksum_add_word(std::uint8_t* state, std::uint32_t value) {
+    AddChecksumInteger(state, value);
+}
+
+extern "C" void swd_checksum_add_buffer(std::uint8_t* state, Address buffer, std::size_t size) {
+    if (const auto* bytes = swd::Mapped(buffer, size)) {
+        for (std::size_t index = 0; index < size; ++index) {
+            swd_checksum_add_byte(state, std::to_integer<std::uint8_t>(bytes[index]));
+        }
     }
 }
 
@@ -573,38 +533,6 @@ extern "C" void swd_f_0002bb90(rc_state* state) {
         }
     }
     Return(state, state->r[0]);
-}
-
-extern "C" void swd_throw_bad_alloc() {
-    throw std::bad_alloc{};
-}
-
-extern "C" void swd_f_000d1b18(rc_state* state) {
-    Return(state, AllocateCpp(state->r[0]));
-}
-
-extern "C" void swd_f_000d1b60(rc_state* state) {
-    try {
-        Return(state, AllocateCpp(state->r[0]));
-    } catch (...) {
-        Return(state, 0);
-    }
-}
-
-extern "C" void swd_f_000d1b84(rc_state* state) {
-    Return(state, AllocateCpp(state->r[0]));
-}
-
-extern "C" void swd_f_000d1b98(rc_state* state) {
-    swd_f_000d1b60(state);
-}
-
-extern "C" void swd_f_000d1e54(rc_state* state) {
-    Return(state, RefillNodePool(state->r[0], state->r[1]));
-}
-
-extern "C" void swd_f_000d20d0(rc_state* state) {
-    Return(state, Offset(ThreadPool()));
 }
 
 extern "C" void swd_f_000d2ee4(rc_state* state) {

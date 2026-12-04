@@ -1,6 +1,5 @@
 #pragma once
 
-#include <pthread.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <string.h>
@@ -9,16 +8,18 @@
 extern "C" {
 #endif
 
-extern pthread_mutex_t swd_allocator_chunks_mutex;
-extern pthread_mutex_t swd_allocator_pools_mutex;
-extern pthread_mutex_t swd_malloc_handler_mutex;
-
-
 uint32_t swd_heap_allocate(size_t size);
 uint32_t swd_heap_zero_allocate(size_t count, size_t size);
 uint32_t swd_heap_resize(uint32_t address, size_t size);
 void swd_heap_release(uint32_t address);
-void swd_throw_bad_alloc(void) __attribute__((noreturn));
+uint32_t swd_allocate_or_throw(size_t size);
+uint32_t swd_try_allocate(size_t size);
+uint32_t swd_allocate_zeroed_buffer(int32_t size);
+uint32_t swd_try_zeroed_buffer(int32_t size);
+void swd_checksum_add_byte(uint8_t* state, uint8_t byte);
+void swd_checksum_add_halfword(uint8_t* state, uint16_t value);
+void swd_checksum_add_word(uint8_t* state, uint32_t value);
+void swd_checksum_add_buffer(uint8_t* state, uint32_t buffer, size_t size);
 
 uint32_t swd_memory_move(uint32_t destination, uint32_t source, size_t size);
 uint32_t swd_memory_fill(uint32_t destination, int value, size_t size);
@@ -58,16 +59,6 @@ void swd_signed_divmod(uint32_t* dividend, uint32_t* divisor);
 #ifdef __cplusplus
 }
 #endif
-
-typedef struct SwdThreadPool {
-    uint32_t bins[16];
-    struct SwdThreadPool* next;
-    pthread_mutex_t mutex;
-} SwdThreadPool;
-
-static inline pthread_mutex_t* swd_thread_pool_mutex(uint8_t* pool) {
-    return &((SwdThreadPool*)pool)->mutex;
-}
 
 static inline double swd_double_from_words(uint32_t low, uint32_t high) {
     const uint64_t bits = (uint64_t)low | ((uint64_t)high << 32);

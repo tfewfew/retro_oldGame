@@ -27,7 +27,6 @@ void swd_f_00093d10(rc_state *s) {
     case 0x93dd2u: goto L_93dd2;
     case 0x93de0u: goto L_93de0;
     case 0x93de8u: goto L_93de8;
-    case 0x93df4u: goto L_93df4;
     case 0x93e16u: goto L_93e16;
     default: rc_bad_entry(s); return;
   }
@@ -123,7 +122,7 @@ L_93de8: RC_BLOCK(0x93de8u);
   /*93dea*/ if (r3 == 0) goto L_93df8;
   /*93dec*/ r0 = LD32((r6 + 0xcu));
   /*93dee*/ if (r0 == 0) goto L_93df8;
-  /*93df0*/ r14 = B + 0x93df5u; CALL(swd_f_0002e494, B + 0x2e495u, B + 0x93df5u);
+  /*93df0*/ { r14 = B + 0x93df5u; swd_heap_release(r0); r0 = 0; }
 L_93df4: RC_BLOCK(0x93df4u);
   /*93df4*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
   /*93df6*/ ST32((r6 + 0xcu), r3);
@@ -579,7 +578,6 @@ void swd_f_00094188(rc_state *s) {
   RC_TICK();
   if (s->r[15] != B + 0x94188u) switch (s->r[15] - B) {
     case 0x941ccu: goto L_941cc;
-    case 0x94212u: goto L_94212;
     case 0x9421cu: goto L_9421c;
     case 0x9429au: goto L_9429a;
     case 0x942a4u: goto L_942a4;
@@ -607,17 +605,11 @@ void swd_f_00094188(rc_state *s) {
     case 0x94750u: goto L_94750;
     case 0x948a0u: goto L_948a0;
     case 0x94972u: goto L_94972;
-    case 0x94a56u: goto L_94a56;
     case 0x94a66u: goto L_94a66;
-    case 0x94a6eu: goto L_94a6e;
     case 0x94a7eu: goto L_94a7e;
-    case 0x94a88u: goto L_94a88;
     case 0x94a98u: goto L_94a98;
-    case 0x94aa2u: goto L_94aa2;
     case 0x94ab2u: goto L_94ab2;
-    case 0x94abcu: goto L_94abc;
     case 0x94accu: goto L_94acc;
-    case 0x94ad6u: goto L_94ad6;
     case 0x94ae6u: goto L_94ae6;
     default: rc_bad_entry(s); return;
   }
@@ -680,7 +672,7 @@ L_941fe: RC_BLOCK(0x941feu);
   /*94206*/ { uint32_t c_ = 0u; uint32_t r_ = r3 & 0x10000u; NZ(r_); fc = c_; r11 = r_; }
   /*9420a*/ if (!fz) { goto L_94252; }
   /*9420c*/ { uint32_t r_ = 0xb0u; NZ(r_); r0 = r_; }
-  /*9420e*/ r14 = B + 0x94213u; CALL(swd_f_0002e43c, B + 0x2e43du, B + 0x94213u);
+  /*9420e*/ { r14 = B + 0x94213u; r0 = swd_allocate_zeroed_buffer((int32_t)r0); }
 L_94212: RC_BLOCK(0x94212u);
   /*94212*/ { uint32_t r_ = 0xb0u; NZ(r_); r2 = r_; }
   /*94214*/ r1 = r11;
@@ -1454,7 +1446,7 @@ L_94a46: RC_BLOCK(0x94a46u);
   /*94a4e*/ { RC_TICK(); goto L_943e2; }
 L_94a50: RC_BLOCK(0x94a50u);
   /*94a50*/ r0 = r4;
-  /*94a52*/ r14 = B + 0x94a57u; CALL(swd_f_0002e494, B + 0x2e495u, B + 0x94a57u);
+  /*94a52*/ { r14 = B + 0x94a57u; swd_heap_release(r0); r0 = 0; }
 L_94a56: RC_BLOCK(0x94a56u);
   /*94a56*/ r2 = LD32((r13 + 0xcu));
   /*94a58*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
@@ -1466,7 +1458,7 @@ L_94a66: RC_BLOCK(0x94a66u);
   /*94a66*/ { RC_TICK(); goto L_9426a; }
 L_94a68: RC_BLOCK(0x94a68u);
   /*94a68*/ r0 = r4;
-  /*94a6a*/ r14 = B + 0x94a6fu; CALL(swd_f_0002e494, B + 0x2e495u, B + 0x94a6fu);
+  /*94a6a*/ { r14 = B + 0x94a6fu; swd_heap_release(r0); r0 = 0; }
 L_94a6e: RC_BLOCK(0x94a6eu);
   /*94a6e*/ r2 = LD32((r13 + 0xcu));
   /*94a70*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
@@ -1478,7 +1470,7 @@ L_94a7e: RC_BLOCK(0x94a7eu);
   /*94a7e*/ { RC_TICK(); goto L_9426a; }
 L_94a82: RC_BLOCK(0x94a82u);
   /*94a82*/ r0 = r4;
-  /*94a84*/ r14 = B + 0x94a89u; CALL(swd_f_0002e494, B + 0x2e495u, B + 0x94a89u);
+  /*94a84*/ { r14 = B + 0x94a89u; swd_heap_release(r0); r0 = 0; }
 L_94a88: RC_BLOCK(0x94a88u);
   /*94a88*/ r2 = LD32((r13 + 0xcu));
   /*94a8a*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
@@ -1490,7 +1482,7 @@ L_94a98: RC_BLOCK(0x94a98u);
   /*94a98*/ { RC_TICK(); goto L_9426a; }
 L_94a9c: RC_BLOCK(0x94a9cu);
   /*94a9c*/ r0 = r4;
-  /*94a9e*/ r14 = B + 0x94aa3u; CALL(swd_f_0002e494, B + 0x2e495u, B + 0x94aa3u);
+  /*94a9e*/ { r14 = B + 0x94aa3u; swd_heap_release(r0); r0 = 0; }
 L_94aa2: RC_BLOCK(0x94aa2u);
   /*94aa2*/ r2 = LD32((r13 + 0xcu));
   /*94aa4*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
@@ -1502,7 +1494,7 @@ L_94ab2: RC_BLOCK(0x94ab2u);
   /*94ab2*/ { RC_TICK(); goto L_9426a; }
 L_94ab6: RC_BLOCK(0x94ab6u);
   /*94ab6*/ r0 = r4;
-  /*94ab8*/ r14 = B + 0x94abdu; CALL(swd_f_0002e494, B + 0x2e495u, B + 0x94abdu);
+  /*94ab8*/ { r14 = B + 0x94abdu; swd_heap_release(r0); r0 = 0; }
 L_94abc: RC_BLOCK(0x94abcu);
   /*94abc*/ r2 = LD32((r13 + 0xcu));
   /*94abe*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
@@ -1514,7 +1506,7 @@ L_94acc: RC_BLOCK(0x94accu);
   /*94acc*/ { RC_TICK(); goto L_9426a; }
 L_94ad0: RC_BLOCK(0x94ad0u);
   /*94ad0*/ r0 = r4;
-  /*94ad2*/ r14 = B + 0x94ad7u; CALL(swd_f_0002e494, B + 0x2e495u, B + 0x94ad7u);
+  /*94ad2*/ { r14 = B + 0x94ad7u; swd_heap_release(r0); r0 = 0; }
 L_94ad6: RC_BLOCK(0x94ad6u);
   /*94ad6*/ r2 = LD32((r13 + 0xcu));
   /*94ad8*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
@@ -1539,7 +1531,6 @@ void swd_f_00094b00(rc_state *s) {
     case 0x94b4eu: goto L_94b4e;
     case 0x94bfeu: goto L_94bfe;
     case 0x94c94u: goto L_94c94;
-    case 0x94ccau: goto L_94cca;
     case 0x94cd6u: goto L_94cd6;
     case 0x94de0u: goto L_94de0;
     case 0x94e08u: goto L_94e08;
@@ -1730,7 +1721,7 @@ L_94cbc: RC_BLOCK(0x94cbcu);
   /*94cbe*/ if (fn) { { RC_TICK(); goto L_94b40; } }
   /*94cc2*/ { uint32_t r_ = 0xb0u; NZ(r_); r0 = r_; }
   /*94cc4*/ ST32((r13 + 0x8u), r3);
-  /*94cc6*/ r14 = B + 0x94ccbu; CALL(swd_f_0002e43c, B + 0x2e43du, B + 0x94ccbu);
+  /*94cc6*/ { r14 = B + 0x94ccbu; r0 = swd_allocate_zeroed_buffer((int32_t)r0); }
 L_94cca: RC_BLOCK(0x94ccau);
   /*94cca*/ r3 = LD32((r13 + 0x8u));
   /*94ccc*/ { uint32_t r_ = 0xb0u; NZ(r_); r2 = r_; }
@@ -6111,7 +6102,6 @@ void swd_f_00097518(rc_state *s) {
     case 0x97870u: goto L_97870;
     case 0x97878u: goto L_97878;
     case 0x978b4u: goto L_978b4;
-    case 0x978ecu: goto L_978ec;
     case 0x978f6u: goto L_978f6;
     case 0x97906u: goto L_97906;
     default: rc_bad_entry(s); return;
@@ -6505,7 +6495,7 @@ L_978dc: RC_BLOCK(0x978dcu);
 L_978e4: RC_BLOCK(0x978e4u);
   /*978e4*/ r3 = LD32((r0 + 0x0u));
   /*978e6*/ ST32((r4 + 0x0u), r3);
-  /*978e8*/ r14 = B + 0x978edu; CALL(swd_f_0002e494, B + 0x2e495u, B + 0x978edu);
+  /*978e8*/ { r14 = B + 0x978edu; swd_heap_release(r0); r0 = 0; }
 L_978ec: RC_BLOCK(0x978ecu);
   /*978ec*/ r0 = LD32((r4 + 0x0u));
   /*978ee*/ { RC_TICK(); goto L_976f2; }
@@ -6947,9 +6937,6 @@ void swd_f_00097c88(rc_state *s) {
   RC_TICK();
   if (s->r[15] != B + 0x97c88u) switch (s->r[15] - B) {
     case 0x97d3au: goto L_97d3a;
-    case 0x97da6u: goto L_97da6;
-    case 0x97dc2u: goto L_97dc2;
-    case 0x97e18u: goto L_97e18;
     case 0x97e22u: goto L_97e22;
     case 0x97e2cu: goto L_97e2c;
     case 0x97e3eu: goto L_97e3e;
@@ -7087,7 +7074,7 @@ L_97d7e: RC_BLOCK(0x97d7eu);
 L_97d9e: RC_BLOCK(0x97d9eu);
   /*97d9e*/ r0 = LD32((r4 + 0x38u));
   /*97da0*/ if (r0 == 0) goto L_97dae;
-  /*97da2*/ r14 = B + 0x97da7u; CALL(swd_f_0002e494, B + 0x2e495u, B + 0x97da7u);
+  /*97da2*/ { r14 = B + 0x97da7u; swd_heap_release(r0); r0 = 0; }
 L_97da6: RC_BLOCK(0x97da6u);
   /*97da6*/ r1 = LD32((r13 + 0x30u));
   /*97da8*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
@@ -7103,7 +7090,7 @@ L_97dae: RC_BLOCK(0x97daeu);
 L_97dba: RC_BLOCK(0x97dbau);
   /*97dba*/ r0 = LD32((r4 + 0x38u));
   /*97dbc*/ if (r0 == 0) goto L_97dca;
-  /*97dbe*/ r14 = B + 0x97dc3u; CALL(swd_f_0002e494, B + 0x2e495u, B + 0x97dc3u);
+  /*97dbe*/ { r14 = B + 0x97dc3u; swd_heap_release(r0); r0 = 0; }
 L_97dc2: RC_BLOCK(0x97dc2u);
   /*97dc2*/ r1 = LD32((r13 + 0x30u));
   /*97dc4*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
@@ -7142,7 +7129,7 @@ L_97dfc: RC_BLOCK(0x97dfcu);
   /*97e0c*/ ST32((r4 + 0x18u), r5);
   /*97e0e*/ r3 = r1 + (r3 << 1);
   /*97e12*/ ST32((r13 + 0x30u), r3);
-  /*97e14*/ r14 = B + 0x97e19u; CALL(swd_f_0002e43c, B + 0x2e43du, B + 0x97e19u);
+  /*97e14*/ { r14 = B + 0x97e19u; r0 = swd_allocate_zeroed_buffer((int32_t)r0); }
 L_97e18: RC_BLOCK(0x97e18u);
   /*97e18*/ r2 = r8;
   /*97e1a*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
