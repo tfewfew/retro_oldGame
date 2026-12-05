@@ -11,7 +11,6 @@ typedef struct SwdFile SwdFile;
 typedef struct SwdButton SwdButton;
 typedef struct SwdSaveSlot SwdSaveSlot;
 typedef struct SwdFontFaces SwdFontFaces;
-typedef struct SwdGhost SwdGhost;
 typedef struct SwdOpponentData SwdOpponentData;
 typedef struct SwdAnimationFrame SwdAnimationFrame;
 typedef struct SwdItemProperty SwdItemProperty;
@@ -21,6 +20,22 @@ typedef struct SwdManData {
 typedef struct SwdManData2 {
     uint32_t limit;
 } SwdManData2;
+
+// cGHOST saves these numeric fields directly as a 0x148-byte record.
+typedef struct SwdGhost {
+    uint8_t state_00[0x10];
+    uint32_t initial_health;
+    uint8_t state_14[0xb4];
+    uint32_t field_c8;
+    uint8_t state_cc[0x24];
+    uint32_t stats[5];
+    uint32_t health;
+    uint16_t kind, field_10a;
+    uint32_t field_10c;
+    uint8_t state_110[8];
+    uint32_t magic_ids[7];
+    uint8_t state_134[0x14];
+} SwdGhost;
 
 enum { SWD_OPPONENT_DATA_SIZE = 0xa8 };
 
@@ -66,6 +81,33 @@ typedef struct SwdRoleZoom {
     int32_t angle;
 } SwdRoleZoom;
 
+typedef struct SwdParticle {
+    uint16_t colors[4];
+    int32_t steps_per_frame, remaining_steps;
+    int32_t start_x, start_y, target_x, target_y, x, y;
+    uint8_t reserved_28[8];
+    struct SwdParticle* previous;
+    struct SwdParticle* next;
+} SwdParticle;
+
+typedef struct SwdParticleEffect {
+    uint8_t reserved_00[4];
+    uint16_t width, height;
+    int32_t x, y;
+    int32_t target_x, target_width, target_y, target_height;
+    uint16_t field_20, field_22, field_24, field_26, flags, reserved_2a;
+    uint32_t field_2c[3], initialized, pixel_count, remaining, field_44, field_48, field_4c;
+    uint16_t* pixels;
+    SwdParticle* first;
+    SwdParticle* last;
+} SwdParticleEffect;
+
+enum { SWD_BATTLE_PARTY_CAPACITY = 10 };
+
+extern SwdParticle* swd_particle_pool;
+void swd_reset_particle_effect(SwdParticleEffect* effect);
+void swd_release_particle_pool(void);
+
 typedef struct SwdBattleRole {
     SwdBattlePartyData* party;
     SwdOpponentData* opponent_data; // Monster, keeper or NPC combat data.
@@ -107,6 +149,8 @@ typedef struct SwdBattleRole {
     SwdRoleSmoke* smoke;
     void* owned_buffer;
     SwdRoleZoom zoom;
+    SwdParticleEffect particle;
+    SwdParticleEffect party_particles[SWD_BATTLE_PARTY_CAPACITY];
 } SwdBattleRole;
 
 typedef struct SwdBattleInventory {
@@ -123,11 +167,12 @@ typedef struct SwdBattlePartyMember {
 } SwdBattlePartyMember;
 
 typedef struct SwdBattleParticipants {
-    SwdBattlePartyMember party[10];
+    SwdBattlePartyMember party[SWD_BATTLE_PARTY_CAPACITY];
     SwdBattleRole monsters[20];
 } SwdBattleParticipants;
 
 extern SwdBattleParticipants* swd_battle_participants;
+void swd_reset_role_particles(SwdBattleRole* role);
 
 static inline SwdManData* swd_battle_party_copy(const SwdBattleRole* role) {
     return role->party ? &role->party->copy : NULL;

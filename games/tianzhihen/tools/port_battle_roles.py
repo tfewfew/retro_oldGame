@@ -58,6 +58,13 @@ GHOST_ACCESS = {
     0x85d70: (0x85d74,),
 }
 GHOST_STORE = 0x7ec64
+GHOST_FIELDS = {
+    "0x10u": "initial_health", "0xc8u": "field_c8",
+    "0xf0u": "stats[0]", "0xf4u": "stats[1]", "0xfcu": "stats[3]", "0x100u": "stats[4]",
+    "0x104u": "health", "0x10cu": "field_10c",
+    "0x118u": "magic_ids[0]", "0x11cu": "magic_ids[1]", "0x120u": "magic_ids[2]",
+    "(r2 << 2)": "magic_ids[r2 - 0x46u]",
+}
 
 
 def port_battle_role_source(source):
@@ -90,8 +97,11 @@ def port_battle_role_source(source):
                 raise ValueError(f"Unexpected cGHOST data access at {consumer:#x}")
             target, operation, offset, value = use.groups()
             member = f"((const SwdBattleRole*)(m + {owner}))->party->ghost"
+            field = f"{member}->{GHOST_FIELDS[offset]}"
             if operation == "ST32":
-                changes[consumer] = f"rc_st32((uint8_t*){member} + {offset}, {value});"
+                changes[consumer] = f"{field} = {value};"
+            elif operation == "LD16":
+                changes[consumer] = f"{target} = (uint16_t){field};"
             else:
-                changes[consumer] = f"{target} = rc_{operation.lower()}((const uint8_t*){member} + {offset});"
+                changes[consumer] = f"{target} = {field};"
     return replace_instructions(source, changes)

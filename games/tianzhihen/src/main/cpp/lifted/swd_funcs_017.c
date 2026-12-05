@@ -470,7 +470,7 @@ void swd_f_00087c68(rc_state *s) {
   }
 L_87c68: RC_BLOCK(0x87c68u);
   /*87c68*/ { uint8_t *a_ = (sp - 8u); uint8_t *w_ = (sp - 8u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r14); sp = w_; }
-  /*87c6a*/ r4 = r0;
+  /*87c6a*/ r4 = r0; swd_reset_role_particles((SwdBattleRole*)(m + r4));
   /*87c6c*/ SwdBattleRole* role = (SwdBattleRole*)(m + r0);
   /*87c6e*/ if (!role->opponent_data) { r0 = 0; goto L_87c78; }
   /*87c70*/ r14 = B + 0x87c75u; swd_heap_release(role->opponent_data); r0 = 0;

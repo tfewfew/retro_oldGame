@@ -4884,7 +4884,7 @@ L_8f814: RC_BLOCK(0x8f814u);
   /*8f81a*/ sp = sp - 0x1cu;
   /*8f81c*/ r0 = r2;
   /*8f81e*/ r7 = r2;
-  /*8f820*/ r5 = r1;
+  /*8f820*/ r5 = r1; if (r5 >= SWD_BATTLE_PARTY_CAPACITY) goto L_8f92a;
   /*8f822*/ r14 = B + 0x8f827u; CALL(swd_f_00089978, B + 0x89979u, B + 0x8f827u);
 L_8f826: RC_BLOCK(0x8f826u);
   /*8f826*/ r6 = r4 + 0x2840u;
@@ -4895,12 +4895,8 @@ L_8f826: RC_BLOCK(0x8f826u);
   /*8f836*/ r0 = r7;
   /*8f838*/ r14 = B + 0x8f83du; CALL(swd_f_0008b05c, B + 0x8b05du, B + 0x8f83du);
 L_8f83c: RC_BLOCK(0x8f83cu);
-  /*8f83c*/ { uint32_t r_ = 0x58u; NZ(r_); r2 = r_; }
-  /*8f83e*/ r5 = r2 * r5;
-  /*8f842*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
-  /*8f844*/ r0 = ADDS(r4, r5, 0);
-  /*8f846*/ r0 = r0 + 0xfecu;
-  /*8f84a*/ { r14 = B + 0x8f84fu; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
+  /*8f83e*/ r5 = swd_game_offset(&((SwdBattleRole*)(m + r4))->party_particles[r5]);
+  /*8f84a*/ r14 = B + 0x8f84fu; swd_reset_particle_effect((SwdParticleEffect*)(m + r5)); r0 = r5;
 L_8f84e: RC_BLOCK(0x8f84eu);
   /*8f84e*/ uint8_t* role_member_8f84e = (uint8_t*)((SwdBattleRole*)(m + (r6 - 0x2840u)))->frames.dodge;
   /*8f850*/ r1 = rc_memory_offset(s, sp) + 0xcu;
@@ -4909,37 +4905,37 @@ L_8f84e: RC_BLOCK(0x8f84eu);
   /*8f856*/ r0 = LD32((role_member_8f84e + 0x0u));
   /*8f858*/ r14 = B + 0x8f85du; CALL(swd_f_00031630, B + 0x31631u, B + 0x8f85du);
 L_8f85c: RC_BLOCK(0x8f85cu);
-  /*8f85c*/ r1 = ADDS(r4, r5, 0);
+  /*8f85c*/ r1 = ADDS(r5, 0u, 0);
   /*8f85e*/ r2 = LDS16((sp + 0xau));
   /*8f862*/ r12 = r4 + 0x2c80u;
   /*8f866*/ r11 = LDS16((sp + 0x8u));
-  /*8f86a*/ r3 = r1 + 0x1000u;
+  /*8f86a*/ r3 = r1 + 0x14u;
   /*8f86e*/ r14 = 0x1u;
   /*8f872*/ r8 = r3 + 0x10u;
   /*8f876*/ ST32((sp + 0x4u), r2);
   /*8f878*/ r2 = r11 + 0xffffffffu;
   /*8f87c*/ ST32((sp + 0x0u), r2);
-  /*8f87e*/ r11 = r1 + 0x1020u;
+  /*8f87e*/ r11 = r1 + 0x34u;
   /*8f882*/ r5 = r3;
   /*8f884*/ { uint32_t r_ = 0x5u; NZ(r_); r2 = r_; }
-  /*8f886*/ ST32((r1 + 0xfecu), r0);
+  /*8f886*/ ((SwdParticleEffect*)(m + r1))->pixels = (uint16_t*)swd_game_pointer(m, r0);
   /*8f88a*/ r0 = r7;
   /*8f88c*/ uint8_t* role_member_8f88c = (uint8_t*)((SwdBattleRole*)(m + (r6 - 0x2840u)))->frames.dodge;
   /*8f88e*/ r7 = LD16((role_member_8f88c + 0xcu));
-  /*8f890*/ ST16((r1 + 0xff0u), r7);
+  /*8f890*/ ((SwdParticleEffect*)(m + r1))->width = (uint16_t)r7;
   /*8f894*/ r7 = LD16((role_member_8f88c + 0xeu));
-  /*8f896*/ ST16((r1 + 0xff2u), r7);
+  /*8f896*/ ((SwdParticleEffect*)(m + r1))->height = (uint16_t)r7;
   /*8f89a*/ r7 = LD32((sp + 0x0u));
-  /*8f89c*/ ST32((r1 + 0xff4u), r7);
+  /*8f89c*/ ((SwdParticleEffect*)(m + r1))->x = (int32_t)r7;
   /*8f8a0*/ r7 = LD32((sp + 0x4u));
-  /*8f8a2*/ ST32((r1 + 0xff8u), r7);
+  /*8f8a2*/ ((SwdParticleEffect*)(m + r1))->y = (int32_t)r7;
   /*8f8a6*/ r7 = LDS16((r12 + 0x36u));
   /*8f8aa*/ r9 = LDS16((r4 + 0xeeau));
   /*8f8ae*/ r12 = LDS16((r12 + 0x30u));
   /*8f8b2*/ r7 = r9 - r7;
   /*8f8b6*/ r7 = r7 + r12;
   /*8f8b8*/ r7 = ADDS(r7, 0xffffffcdu, 1);
-  /*8f8ba*/ ST32((r1 + 0xffcu), r7);
+  /*8f8ba*/ ((SwdParticleEffect*)(m + r1))->target_x = (int32_t)r7;
   /*8f8be*/ r7 = LDS16((r4 + 0xeecu));
   /*8f8c2*/ r1 = LD32((r4 + 0x2c8u));
   /*8f8c6*/ r1 = ADDS(r7, ~r1, 1);
@@ -4996,18 +4992,17 @@ void swd_f_0008f934(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_8f934: RC_BLOCK(0x8f934u);
-  /*8f934*/ { uint32_t r_ = 0x58u; NZ(r_); r2 = r_; }
   /*8f936*/ /* =8f998 */ r3 = 0x4fd24u;
-  /*8f938*/ r1 = r2 * r1;
   /*8f93c*/ r3 = r3 + (B + 0x8f940u);
   /*8f93e*/ r3 = LD32((r3 + 0x0u));
   /*8f940*/ { uint8_t *a_ = (sp - 24u); uint8_t *w_ = (sp - 24u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r14); sp = w_; }
   /*8f944*/ r7 = r0 + 0x2dc0u;
-  /*8f948*/ r5 = ADDS(r0, r1, 0);
+  /*8f948*/ if (r1 >= SWD_BATTLE_PARTY_CAPACITY) { r0 = 0; goto L_8f992; }
+  r5 = ADDS(swd_game_offset(&((SwdBattleRole*)(m + r0))->party_particles[r1]), 0u, 0);
   /*8f94a*/ /* =8f99c */ r8 = 0x501a4u;
-  /*8f94e*/ r1 = r5 + 0x1000u;
-  /*8f952*/ r6 = r5 + 0xfecu;
-  /*8f956*/ r12 = r5 + 0x1020u;
+  /*8f94e*/ r1 = r5 + 0x14u;
+  /*8f952*/ r6 = r5;
+  /*8f956*/ r12 = r5 + 0x34u;
   /*8f95a*/ { uint32_t r_ = 0x5u; NZ(r_); r4 = r_; }
   /*8f95c*/ r14 = 0x1u;
   /*8f960*/ ST32((r1 + 0x18u), r4);
@@ -5022,14 +5017,8 @@ L_8f934: RC_BLOCK(0x8f934u);
   /*8f976*/ r14 = B + 0x8f97bu; CALL(swd_f_00047fc8, B + 0x47fc9u, B + 0x8f97bu);
 L_8f97a: RC_BLOCK(0x8f97au);
   /*8f97a*/ if (r0 == 0) goto L_8f992;
-  /*8f97c*/ r0 = LD32((r5 + 0xfecu));
-  /*8f980*/ if (r0 == 0) goto L_8f986;
-  /*8f982*/ { r14 = B + 0x8f987u; swd_heap_release(swd_game_pointer(m, r0)); r0 = 0; }
 L_8f986: RC_BLOCK(0x8f986u);
-  /*8f986*/ r0 = r6;
-  /*8f988*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
-  /*8f98a*/ { uint32_t r_ = 0x58u; NZ(r_); r2 = r_; }
-  /*8f98c*/ { r14 = B + 0x8f991u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
+  /*8f98c*/ r14 = B + 0x8f991u; swd_reset_particle_effect((SwdParticleEffect*)(m + r6)); r0 = r6;
 L_8f990: RC_BLOCK(0x8f990u);
   /*8f990*/ { uint32_t r_ = 0x1u; NZ(r_); r0 = r_; }
 L_8f992: RC_BLOCK(0x8f992u);
@@ -10200,12 +10189,12 @@ L_92bd0: RC_BLOCK(0x92bd0u);
   /*92bd8*/ r3 = LDS16((r12 + 0x18u));
   /*92bdc*/ (void)ADDS(r3, 0xffffff9bu, 1);
   /*92bde*/ if (fz) { goto L_93830; }
-  /*92be2*/ r1 = LD32((r4 + 0xf94u));
+  /*92be2*/ r1 = swd_game_offset(((SwdBattleRole*)(m + r4))->particle.pixels);
   /*92be6*/ (void)ADDS(r1, 0xffffffffu, 1);
   /*92be8*/ if (fz) { goto L_93a6a; }
 L_92bec: RC_BLOCK(0x92becu);
   /*92bec*/ /* =933c0 */ r3 = 0xffffee3cu;
-  /*92bf0*/ r6 = r4 + 0xf94u;
+  /*92bf0*/ r6 = swd_game_offset(&((SwdBattleRole*)(m + r4))->particle);
   /*92bf4*/ r12 = swd_game_offset(swd_main_effect);
 L_92bf8: RC_BLOCK(0x92bf8u);
   /*92bf8*/ /* =933c4 */ r3 = 0xffffe98cu;
@@ -10347,13 +10336,13 @@ L_92d78: RC_BLOCK(0x92d78u);
   /*92d80*/ r3 = LDS16((r12 + 0x18u));
   /*92d84*/ (void)ADDS(r3, 0xffffff9bu, 1);
   /*92d86*/ if (fz) { goto L_93830; }
-  /*92d8a*/ r1 = LD32((r4 + 0xf94u));
+  /*92d8a*/ r1 = swd_game_offset(((SwdBattleRole*)(m + r4))->particle.pixels);
   /*92d8e*/ (void)ADDS(r1, 0xffffffffu, 1);
   /*92d90*/ if (!fz) { { RC_TICK(); goto L_92bec; } }
-  /*92d94*/ r6 = r4 + 0xf94u;
+  /*92d94*/ r6 = swd_game_offset(&((SwdBattleRole*)(m + r4))->particle);
   /*92d98*/ { uint32_t r_ = 0x58u; NZ(r_); r2 = r_; }
   /*92d9a*/ r0 = r6;
-  /*92d9c*/ { r14 = B + 0x92da1u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
+  /*92d9c*/ r14 = B + 0x92da1u; swd_reset_particle_effect((SwdParticleEffect*)(m + r0));
 L_92da0: RC_BLOCK(0x92da0u);
   /*92da0*/ r5 = LD32((sp + 0x1cu));
   /*92da2*/ r1 = rc_memory_offset(s, sp) + 0x34u;
@@ -10364,7 +10353,7 @@ L_92da0: RC_BLOCK(0x92da0u);
   /*92dac*/ r14 = B + 0x92db1u; CALL(swd_f_00031630, B + 0x31631u, B + 0x92db1u);
 L_92db0: RC_BLOCK(0x92db0u);
   /*92db0*/ r5 = r0;
-  /*92db2*/ ST32((r4 + 0xf94u), r0);
+  /*92db2*/ ((SwdBattleRole*)(m + r4))->particle.pixels = (uint16_t*)swd_game_pointer(m, r0);
   /*92db6*/ (void)ADDS(r0, 0xffffffffu, 1);
   /*92db8*/ if (fz) { goto L_93caa; }
 L_92dbc: RC_BLOCK(0x92dbcu);
@@ -10379,39 +10368,39 @@ L_92dbc: RC_BLOCK(0x92dbcu);
   /*92dd4*/ r2 = LD16((r5 + 0xcu));
   /*92dd6*/ r7 = ADDS(r7, ~r3, 1);
   /*92dd8*/ r8 = r8 - r0;
-  /*92ddc*/ ST16((r4 + 0xf98u), r2);
+  /*92ddc*/ ((SwdBattleRole*)(m + r4))->particle.width = (uint16_t)r2;
   /*92de0*/ r3 = LD16((r5 + 0xeu));
-  /*92de2*/ ST32((r4 + 0xfa0u), r7);
-  /*92de6*/ ST32((r4 + 0xf9cu), r8);
-  /*92dea*/ ST16((r4 + 0xf9au), r3);
+  /*92de2*/ ((SwdBattleRole*)(m + r4))->particle.y = (int32_t)r7;
+  /*92de6*/ ((SwdBattleRole*)(m + r4))->particle.x = (int32_t)r8;
+  /*92dea*/ ((SwdBattleRole*)(m + r4))->particle.height = (uint16_t)r3;
   /*92dee*/ r0 = LD16((r5 + 0xcu));
   /*92df0*/ { r14 = B + 0x92df5u; r0 = r1 ? r0 / r1 : (uint32_t)raise(SIGFPE); }
 L_92df4: RC_BLOCK(0x92df4u);
-  /*92df4*/ r10 = LD16((r4 + 0xfbcu));
+  /*92df4*/ r10 = (uint32_t)((SwdBattleRole*)(m + r4))->particle.flags;
   /*92df8*/ { uint32_t r_ = 0x2u; NZ(r_); r3 = r_; }
   /*92dfa*/ r14 = 0xfau;
   /*92dfe*/ r10 = r10 | 0x16u;
   /*92e02*/ { uint32_t r_ = 0x1u; NZ(r_); r1 = r_; }
   /*92e04*/ { uint32_t r_ = 0xau; NZ(r_); r2 = r_; }
   /*92e06*/ r0 = r8 + (uint32_t)(uint16_t)r0;
-  /*92e0a*/ ST32((r4 + 0xfa4u), r0);
+  /*92e0a*/ ((SwdBattleRole*)(m + r4))->particle.target_x = (int32_t)r0;
   /*92e0e*/ r5 = LD16((r5 + 0xeu));
   /*92e10*/ r0 = r4;
-  /*92e12*/ ST16((r4 + 0xfbcu), r10);
-  /*92e16*/ ST32((r4 + 0xfa8u), r3);
+  /*92e12*/ ((SwdBattleRole*)(m + r4))->particle.flags = (uint16_t)r10;
+  /*92e16*/ ((SwdBattleRole*)(m + r4))->particle.target_width = (int32_t)r3;
   /*92e1a*/ r7 = r7 + (r5 >> 1);
-  /*92e1e*/ ST32((r4 + 0xfb0u), r3);
-  /*92e22*/ ST32((r4 + 0xfacu), r7);
-  /*92e26*/ ST16((r4 + 0xfb6u), r9);
-  /*92e2a*/ ST16((r4 + 0xfb4u), r14);
-  /*92e2e*/ ST16((r4 + 0xfb8u), r1);
-  /*92e32*/ ST16((r4 + 0xfbau), r2);
+  /*92e1e*/ ((SwdBattleRole*)(m + r4))->particle.target_height = (int32_t)r3;
+  /*92e22*/ ((SwdBattleRole*)(m + r4))->particle.target_y = (int32_t)r7;
+  /*92e26*/ ((SwdBattleRole*)(m + r4))->particle.field_22 = (uint16_t)r9;
+  /*92e2a*/ ((SwdBattleRole*)(m + r4))->particle.field_20 = (uint16_t)r14;
+  /*92e2e*/ ((SwdBattleRole*)(m + r4))->particle.field_24 = (uint16_t)r1;
+  /*92e32*/ ((SwdBattleRole*)(m + r4))->particle.field_26 = (uint16_t)r2;
   /*92e36*/ r14 = B + 0x92e3bu; CALL(swd_f_0008a980, B + 0x8a981u, B + 0x92e3bu);
 L_92e3a: RC_BLOCK(0x92e3au);
   /*92e3a*/ if (r0 == 0) goto L_92e48;
-  /*92e3c*/ r3 = LD16((r4 + 0xfbcu));
+  /*92e3c*/ r3 = (uint32_t)((SwdBattleRole*)(m + r4))->particle.flags;
   /*92e40*/ r3 = r3 | 0x1u;
-  /*92e44*/ ST16((r4 + 0xfbcu), r3);
+  /*92e44*/ ((SwdBattleRole*)(m + r4))->particle.flags = (uint16_t)r3;
 L_92e48: RC_BLOCK(0x92e48u);
   /*92e48*/ /* =933c0 */ r3 = 0xffffee3cu;
   /*92e4c*/ r1 = 0x280u;
@@ -11172,11 +11161,11 @@ L_936b4: RC_BLOCK(0x936b4u);
 L_936e2: RC_BLOCK(0x936e2u);
   /*936e2*/ { RC_TICK(); goto L_9315e; }
 L_936e4: RC_BLOCK(0x936e4u);
-  /*936e4*/ r1 = LD32((r4 + 0xf94u));
+  /*936e4*/ r1 = swd_game_offset(((SwdBattleRole*)(m + r4))->particle.pixels);
   /*936e8*/ (void)ADDS(r1, 0xffffffffu, 1);
   /*936ea*/ if (fz) { goto L_93b7a; }
   /*936ee*/ /* =93ce8 */ r2 = 0xffffee3cu;
-  /*936f2*/ r6 = r4 + 0xf94u;
+  /*936f2*/ r6 = swd_game_offset(&((SwdBattleRole*)(m + r4))->particle);
   /*936f6*/ r12 = swd_game_offset(swd_main_effect);
 L_936fa: RC_BLOCK(0x936fau);
   /*936fa*/ r3 = ADDS(r3, 0x1u, 0);
@@ -11197,7 +11186,7 @@ L_936fa: RC_BLOCK(0x936fau);
   /*93726*/ r1 = r1 + (r1 << 1);
   /*9372a*/ r3 = ADDS(r3, ~r1, 1);
   /*9372c*/ r3 = r6 + (uint32_t)(int32_t)(int16_t)r3;
-  /*93730*/ ST32((r4 + 0xf9cu), r3);
+  /*93730*/ ((SwdBattleRole*)(m + r4))->particle.x = (int32_t)r3;
   /*93734*/ r3 = LD32((r11 + r5));
   /*93738*/ r1 = LD32((r3 + 0x0u));
   /*9373a*/ r14 = B + 0x9373fu; CALL(swd_f_00047fc8, B + 0x47fc9u, B + 0x9373fu);
@@ -11224,9 +11213,6 @@ L_93760: RC_BLOCK(0x93760u);
 L_93770: RC_BLOCK(0x93770u);
   /*93770*/ { RC_TICK(); goto L_922e2; }
 L_93774: RC_BLOCK(0x93774u);
-  /*93774*/ r0 = LD32((r4 + 0xf94u));
-  /*93778*/ if (r0 == 0) goto L_9377e;
-  /*9377a*/ { r14 = B + 0x9377fu; swd_heap_release(swd_game_pointer(m, r0)); r0 = 0; }
 L_9377e: RC_BLOCK(0x9377eu);
   /*9377e*/ r7 = LD32((sp + 0x18u));
   /*93780*/ r10 = 0x0u;
@@ -11237,10 +11223,7 @@ L_9377e: RC_BLOCK(0x9377eu);
   /*9378e*/ ST16((r6 + 0x22u), r10);
   /*93792*/ { r14 = B + 0x93797u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_93796: RC_BLOCK(0x93796u);
-  /*93796*/ r1 = r10;
-  /*93798*/ r0 = r4 + 0xf94u;
-  /*9379c*/ { uint32_t r_ = 0x58u; NZ(r_); r2 = r_; }
-  /*9379e*/ { RC_TICK(); goto L_9333c; }
+  /*9379e*/ swd_reset_particle_effect(&((SwdBattleRole*)(m + r4))->particle); RC_TICK(); goto L_93340;
 L_937a0: RC_BLOCK(0x937a0u);
   /*937a0*/ r3 = 0x400u;
   /*937a4*/ ((SwdBattleRole*)(m + r4))->zoom.scale_x = (int32_t)r3;
@@ -11302,15 +11285,12 @@ L_93830: RC_BLOCK(0x93830u);
   /*9383c*/ ST16((r6 + 0x22u), r3);
   /*9383e*/ { r14 = B + 0x93843u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_93842: RC_BLOCK(0x93842u);
-  /*93842*/ r0 = LD32((r4 + 0xf94u));
-  /*93846*/ if (r0 == 0) goto L_9384c;
-  /*93848*/ { r14 = B + 0x9384du; swd_heap_release(swd_game_pointer(m, r0)); r0 = 0; }
 L_9384c: RC_BLOCK(0x9384cu);
   /*9384c*/ { uint32_t r_ = 0x58u; NZ(r_); r2 = r_; }
   /*9384e*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
-  /*93850*/ r0 = r4 + 0xf94u;
+  /*93850*/ r0 = swd_game_offset(&((SwdBattleRole*)(m + r4))->particle);
   /*93854*/ r7 = r9;
-  /*93856*/ { r14 = B + 0x9385bu; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
+  /*93856*/ r14 = B + 0x9385bu; swd_reset_particle_effect((SwdParticleEffect*)(m + r0));
 L_9385a: RC_BLOCK(0x9385au);
   /*9385a*/ r0 = r4;
   /*9385c*/ r14 = B + 0x93861u; CALL(swd_f_0008eadc, B + 0x8eaddu, B + 0x93861u);
@@ -11479,10 +11459,7 @@ L_939f0: RC_BLOCK(0x939f0u);
   /*939f4*/ r0 = r4 + 0x514u;
   /*939f8*/ { r14 = B + 0x939fdu; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_939fc: RC_BLOCK(0x939fcu);
-  /*939fc*/ r1 = r10;
-  /*939fe*/ r0 = r4 + 0xf94u;
-  /*93a02*/ { uint32_t r_ = 0x58u; NZ(r_); r2 = r_; }
-  /*93a04*/ { RC_TICK(); goto L_9330e; }
+  /*93a04*/ swd_reset_particle_effect(&((SwdBattleRole*)(m + r4))->particle); RC_TICK(); goto L_93312;
 L_93a06: RC_BLOCK(0x93a06u);
   /*93a06*/ /* =93cd8 */ r3 = 0xffffe7a8u;
   /*93a08*/ { uint32_t r_ = 0x31u; NZ(r_); r0 = r_; }
@@ -11525,10 +11502,10 @@ L_93a58: RC_BLOCK(0x93a58u);
 L_93a68: RC_BLOCK(0x93a68u);
   /*93a68*/ { RC_TICK(); goto L_9353e; }
 L_93a6a: RC_BLOCK(0x93a6au);
-  /*93a6a*/ r6 = r4 + 0xf94u;
+  /*93a6a*/ r6 = swd_game_offset(&((SwdBattleRole*)(m + r4))->particle);
   /*93a6e*/ { uint32_t r_ = 0x58u; NZ(r_); r2 = r_; }
   /*93a70*/ r0 = r6;
-  /*93a72*/ { r14 = B + 0x93a77u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
+  /*93a72*/ r14 = B + 0x93a77u; swd_reset_particle_effect((SwdParticleEffect*)(m + r0));
 L_93a76: RC_BLOCK(0x93a76u);
   /*93a76*/ r7 = LD32((sp + 0x1cu));
   /*93a78*/ r1 = rc_memory_offset(s, sp) + 0x34u;
@@ -11539,7 +11516,7 @@ L_93a76: RC_BLOCK(0x93a76u);
   /*93a82*/ r14 = B + 0x93a87u; CALL(swd_f_00031630, B + 0x31631u, B + 0x93a87u);
 L_93a86: RC_BLOCK(0x93a86u);
   /*93a86*/ r7 = r0;
-  /*93a88*/ ST32((r4 + 0xf94u), r0);
+  /*93a88*/ ((SwdBattleRole*)(m + r4))->particle.pixels = (uint16_t*)swd_game_pointer(m, r0);
   /*93a8c*/ (void)ADDS(r0, 0xffffffffu, 1);
   /*93a8e*/ if (fz) { goto L_93c8a; }
 L_93a92: RC_BLOCK(0x93a92u);
@@ -11553,41 +11530,41 @@ L_93a92: RC_BLOCK(0x93a92u);
   /*93aaa*/ r2 = LD32((r4 + 0x3f8u));
   /*93aae*/ r14 = LD16((r3 + 0xcu));
   /*93ab2*/ r2 = ADDS(r0, ~r2, 1);
-  /*93ab4*/ ST16((r4 + 0xf98u), r14);
+  /*93ab4*/ ((SwdBattleRole*)(m + r4))->particle.width = (uint16_t)r14;
   /*93ab8*/ r0 = LD16((r3 + 0xeu));
-  /*93aba*/ ST32((r4 + 0xf9cu), r7);
-  /*93abe*/ ST32((r4 + 0xfa0u), r2);
-  /*93ac2*/ ST16((r4 + 0xf9au), r0);
-  /*93ac6*/ ST32((r4 + 0xfa4u), r1);
+  /*93aba*/ ((SwdBattleRole*)(m + r4))->particle.x = (int32_t)r7;
+  /*93abe*/ ((SwdBattleRole*)(m + r4))->particle.y = (int32_t)r2;
+  /*93ac2*/ ((SwdBattleRole*)(m + r4))->particle.height = (uint16_t)r0;
+  /*93ac6*/ ((SwdBattleRole*)(m + r4))->particle.target_x = (int32_t)r1;
   /*93aca*/ r1 = LD8((r5 + 0x2eu));
   /*93ace*/ if (r1 == 0) goto L_93ad8;
   /*93ad0*/ r1 = 0x29eu;
-  /*93ad4*/ ST32((r4 + 0xfa4u), r1);
+  /*93ad4*/ ((SwdBattleRole*)(m + r4))->particle.target_x = (int32_t)r1;
 L_93ad8: RC_BLOCK(0x93ad8u);
   /*93ad8*/ r2 = ADDS(r2, 0xfffffff5u, 1);
   /*93ada*/ { uint32_t r_ = 0x2u; NZ(r_); r1 = r_; }
-  /*93adc*/ ST32((r4 + 0xfacu), r2);
+  /*93adc*/ ((SwdBattleRole*)(m + r4))->particle.target_y = (int32_t)r2;
   /*93ae0*/ r0 = r4;
-  /*93ae2*/ ST32((r4 + 0xfa8u), r1);
+  /*93ae2*/ ((SwdBattleRole*)(m + r4))->particle.target_width = (int32_t)r1;
   /*93ae6*/ { uint32_t r_ = 0x64u; NZ(r_); r2 = r_; }
   /*93ae8*/ r7 = LD16((r3 + 0xeu));
   /*93aea*/ { uint32_t r_ = 0x1u; NZ(r_); r1 = r_; }
-  /*93aec*/ r5 = LD16((r4 + 0xfbcu));
+  /*93aec*/ r5 = (uint32_t)((SwdBattleRole*)(m + r4))->particle.flags;
   /*93af0*/ { uint32_t r_ = 0xau; NZ(r_); r3 = r_; }
-  /*93af2*/ ST16((r4 + 0xfb6u), r2);
+  /*93af2*/ ((SwdBattleRole*)(m + r4))->particle.field_22 = (uint16_t)r2;
   /*93af6*/ r7 = r7 + r3;
   /*93af8*/ r5 = r5 | 0x16u;
-  /*93afc*/ ST32((r4 + 0xfb0u), r7);
-  /*93b00*/ ST16((r4 + 0xfb4u), r2);
-  /*93b04*/ ST16((r4 + 0xfbcu), r5);
-  /*93b08*/ ST16((r4 + 0xfb8u), r1);
-  /*93b0c*/ ST16((r4 + 0xfbau), r3);
+  /*93afc*/ ((SwdBattleRole*)(m + r4))->particle.target_height = (int32_t)r7;
+  /*93b00*/ ((SwdBattleRole*)(m + r4))->particle.field_20 = (uint16_t)r2;
+  /*93b04*/ ((SwdBattleRole*)(m + r4))->particle.flags = (uint16_t)r5;
+  /*93b08*/ ((SwdBattleRole*)(m + r4))->particle.field_24 = (uint16_t)r1;
+  /*93b0c*/ ((SwdBattleRole*)(m + r4))->particle.field_26 = (uint16_t)r3;
   /*93b10*/ r14 = B + 0x93b15u; CALL(swd_f_0008a980, B + 0x8a981u, B + 0x93b15u);
 L_93b14: RC_BLOCK(0x93b14u);
   /*93b14*/ if (r0 == 0) goto L_93b22;
-  /*93b16*/ r3 = LD16((r4 + 0xfbcu));
+  /*93b16*/ r3 = (uint32_t)((SwdBattleRole*)(m + r4))->particle.flags;
   /*93b1a*/ r3 = r3 | 0x1u;
-  /*93b1e*/ ST16((r4 + 0xfbcu), r3);
+  /*93b1e*/ ((SwdBattleRole*)(m + r4))->particle.flags = (uint16_t)r3;
 L_93b22: RC_BLOCK(0x93b22u);
   /*93b22*/ /* =93ce8 */ r3 = 0xffffee3cu;
   /*93b24*/ r1 = 0x280u;
@@ -11624,10 +11601,10 @@ L_93b72: RC_BLOCK(0x93b72u);
   /*93b74*/ r3 = LDS16((r4 + 0x18u));
   /*93b78*/ { RC_TICK(); goto L_93518; }
 L_93b7a: RC_BLOCK(0x93b7au);
-  /*93b7a*/ r6 = r4 + 0xf94u;
+  /*93b7a*/ r6 = swd_game_offset(&((SwdBattleRole*)(m + r4))->particle);
   /*93b7e*/ { uint32_t r_ = 0x58u; NZ(r_); r2 = r_; }
   /*93b80*/ r0 = r6;
-  /*93b82*/ { r14 = B + 0x93b87u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
+  /*93b82*/ r14 = B + 0x93b87u; swd_reset_particle_effect((SwdParticleEffect*)(m + r0));
 L_93b86: RC_BLOCK(0x93b86u);
   /*93b86*/ r7 = LD32((sp + 0x1cu));
   /*93b88*/ r1 = rc_memory_offset(s, sp) + 0x34u;
@@ -11638,7 +11615,7 @@ L_93b86: RC_BLOCK(0x93b86u);
   /*93b92*/ r14 = B + 0x93b97u; CALL(swd_f_00031630, B + 0x31631u, B + 0x93b97u);
 L_93b96: RC_BLOCK(0x93b96u);
   /*93b96*/ r7 = r0;
-  /*93b98*/ ST32((r4 + 0xf94u), r0);
+  /*93b98*/ ((SwdBattleRole*)(m + r4))->particle.pixels = (uint16_t*)swd_game_pointer(m, r0);
   /*93b9c*/ (void)ADDS(r0, 0xffffffffu, 1);
   /*93b9e*/ if (fz) { goto L_93c6a; }
 L_93ba0: RC_BLOCK(0x93ba0u);
@@ -11653,48 +11630,48 @@ L_93ba0: RC_BLOCK(0x93ba0u);
   /*93bba*/ r2 = LD32((r4 + 0x3f8u));
   /*93bbe*/ r8 = LD16((r3 + 0xcu));
   /*93bc2*/ r2 = ADDS(r7, ~r2, 1);
-  /*93bc4*/ ST16((r4 + 0xf98u), r8);
+  /*93bc4*/ ((SwdBattleRole*)(m + r4))->particle.width = (uint16_t)r8;
   /*93bc8*/ r7 = LD16((r3 + 0xeu));
-  /*93bca*/ ST32((r4 + 0xf9cu), r14);
-  /*93bce*/ ST32((r4 + 0xfa0u), r2);
-  /*93bd2*/ ST16((r4 + 0xf9au), r7);
-  /*93bd6*/ ST32((r4 + 0xfa4u), r0);
-  /*93bda*/ ST32((r4 + 0xfacu), r1);
+  /*93bca*/ ((SwdBattleRole*)(m + r4))->particle.x = (int32_t)r14;
+  /*93bce*/ ((SwdBattleRole*)(m + r4))->particle.y = (int32_t)r2;
+  /*93bd2*/ ((SwdBattleRole*)(m + r4))->particle.height = (uint16_t)r7;
+  /*93bd6*/ ((SwdBattleRole*)(m + r4))->particle.target_x = (int32_t)r0;
+  /*93bda*/ ((SwdBattleRole*)(m + r4))->particle.target_y = (int32_t)r1;
   /*93bde*/ r2 = LD8((r5 + 0x2eu));
   /*93be2*/ if (r2 == 0) goto L_93bec;
   /*93be4*/ r2 = 0x154u;
-  /*93be8*/ ST32((r4 + 0xfa4u), r2);
+  /*93be8*/ ((SwdBattleRole*)(m + r4))->particle.target_x = (int32_t)r2;
 L_93bec: RC_BLOCK(0x93becu);
   /*93bec*/ r1 = 0x140u;
   /*93bf0*/ { uint32_t r_ = 0x1u; NZ(r_); r2 = r_; }
-  /*93bf2*/ ST32((r4 + 0xfa8u), r1);
+  /*93bf2*/ ((SwdBattleRole*)(m + r4))->particle.target_width = (int32_t)r1;
   /*93bf6*/ { uint32_t r_ = 0x18u; NZ(r_); r1 = r_; }
-  /*93bf8*/ ST32((r4 + 0xfb0u), r2);
+  /*93bf8*/ ((SwdBattleRole*)(m + r4))->particle.target_height = (int32_t)r2;
   /*93bfc*/ { uint32_t r_ = 0x64u; NZ(r_); r2 = r_; }
-  /*93bfe*/ ST16((r4 + 0xfb6u), r1);
+  /*93bfe*/ ((SwdBattleRole*)(m + r4))->particle.field_22 = (uint16_t)r1;
   /*93c02*/ r0 = r4;
-  /*93c04*/ ST16((r4 + 0xfb4u), r2);
+  /*93c04*/ ((SwdBattleRole*)(m + r4))->particle.field_20 = (uint16_t)r2;
   /*93c08*/ { uint32_t r_ = 0x28u; NZ(r_); r1 = r_; }
   /*93c0a*/ r3 = LD16((r3 + 0xeu));
   /*93c0c*/ { uint32_t r_ = 0x56u; NZ(r_); r2 = r_; }
-  /*93c0e*/ ST16((r4 + 0xfbau), r1);
-  /*93c12*/ ST16((r4 + 0xfbcu), r2);
+  /*93c0e*/ ((SwdBattleRole*)(m + r4))->particle.field_26 = (uint16_t)r1;
+  /*93c12*/ ((SwdBattleRole*)(m + r4))->particle.flags = (uint16_t)r2;
   /*93c16*/ { uint32_t c_ = ((r3 >> 1) & 1); uint32_t r_ = (uint32_t)((int32_t)r3 >> 2); NZ(r_); fc = c_; r3 = r_; }
-  /*93c18*/ ST16((r4 + 0xfb8u), r3);
+  /*93c18*/ ((SwdBattleRole*)(m + r4))->particle.field_24 = (uint16_t)r3;
   /*93c1c*/ r14 = B + 0x93c21u; CALL(swd_f_0008a980, B + 0x8a981u, B + 0x93c21u);
 L_93c20: RC_BLOCK(0x93c20u);
   /*93c20*/ if (r0 == 0) goto L_93c2e;
-  /*93c22*/ r3 = LD16((r4 + 0xfbcu));
+  /*93c22*/ r3 = (uint32_t)((SwdBattleRole*)(m + r4))->particle.flags;
   /*93c26*/ r3 = r3 | 0x1u;
-  /*93c2a*/ ST16((r4 + 0xfbcu), r3);
+  /*93c2a*/ ((SwdBattleRole*)(m + r4))->particle.flags = (uint16_t)r3;
 L_93c2e: RC_BLOCK(0x93c2eu);
   /*93c2e*/ /* =93ce8 */ r0 = 0xffffee3cu;
   /*93c30*/ { uint32_t r_ = 0xfu; NZ(r_); r3 = r_; }
-  /*93c32*/ ST32((r4 + 0xfc0u), r3);
+  /*93c32*/ ((SwdBattleRole*)(m + r4))->particle.field_2c[0] = (uint32_t)r3;
   /*93c36*/ r1 = 0x280u;
-  /*93c3a*/ ST32((r4 + 0xfc4u), r3);
+  /*93c3a*/ ((SwdBattleRole*)(m + r4))->particle.field_2c[1] = (uint32_t)r3;
   /*93c3e*/ r2 = 0x1e0u;
-  /*93c42*/ ST32((r4 + 0xfc8u), r3);
+  /*93c42*/ ((SwdBattleRole*)(m + r4))->particle.field_2c[2] = (uint32_t)r3;
   /*93c46*/ r12 = swd_game_offset(swd_main_effect);
   /*93c4a*/ r0 = r12;
   /*93c4c*/ ST32((sp + 0x14u), r12);

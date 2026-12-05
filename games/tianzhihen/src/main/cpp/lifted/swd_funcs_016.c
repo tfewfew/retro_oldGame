@@ -4953,7 +4953,7 @@ void swd_f_000851dc(rc_state *s) {
 L_851dc: RC_BLOCK(0x851dcu);
   /*851dc*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); sp = w_; }
   /*851de*/ r5 = r0 + 0x2e80u;
-  /*851e2*/ r4 = r0;
+  /*851e2*/ r4 = r0; swd_reset_role_particles((SwdBattleRole*)(m + r4));
   /*851e4*/ r0 = LD32((r5 + 0x1cu));
   /*851e6*/ if (r0 == 0) goto L_851f0;
   /*851e8*/ { r14 = B + 0x851edu; swd_heap_release(swd_game_pointer(m, r0)); r0 = 0; }
@@ -5426,7 +5426,7 @@ L_85584: RC_BLOCK(0x85584u);
   /*85590*/ if (r1 == 0) goto L_855a8;
   /*85592*/ r2 = r2 & 0xfffffffbu;
   /*85596*/ ST16((r3 + 0xeu), r2);
-  /*8559a*/ r0 = rc_ld32((const uint8_t*)((const SwdBattleRole*)(m + r0))->party->ghost + 0x104u);
+  /*8559a*/ r0 = ((const SwdBattleRole*)(m + r0))->party->ghost->health;
   /*8559e*/ (void)ADDS(r0, 0xffffffcdu, 1);
   /*855a0*/ ;
   /*855a2*/ if ((fz || fn != fv)) { r0 = 0x0u; }
@@ -5459,7 +5459,7 @@ L_855ac: RC_BLOCK(0x855acu);
   /*855c8*/ { uint32_t c_ = ((r3 >> 15) & 1); uint32_t r_ = (r3 >> 16); NZ(r_); fc = c_; r3 = r_; }
   /*855ca*/ (void)ADDS(r3, 0xfffffffeu, 1);
   /*855cc*/ if (!fz) { goto L_855de; }
-  /*855d0*/ r0 = rc_ld32((const uint8_t*)((const SwdBattleRole*)(m + r0))->party->ghost + 0x104u);
+  /*855d0*/ r0 = ((const SwdBattleRole*)(m + r0))->party->ghost->health;
   /*855d4*/ (void)ADDS(r0, 0xffffffafu, 1);
   /*855d6*/ ;
   /*855d8*/ if ((fz || fn != fv)) { r0 = 0x0u; }
@@ -5486,7 +5486,7 @@ L_855e4: RC_BLOCK(0x855e4u);
   /*855f0*/ if (r1 == 0) goto L_85608;
   /*855f2*/ r2 = r2 & 0xffffffefu;
   /*855f6*/ ST16((r3 + 0xeu), r2);
-  /*855fa*/ r0 = rc_ld32((const uint8_t*)((const SwdBattleRole*)(m + r0))->party->ghost + 0x104u);
+  /*855fa*/ r0 = ((const SwdBattleRole*)(m + r0))->party->ghost->health;
   /*855fe*/ (void)ADDS(r0, 0xffffffafu, 1);
   /*85600*/ ;
   /*85602*/ if ((fz || fn != fv)) { r0 = 0x0u; }
@@ -5544,7 +5544,7 @@ L_8563a: RC_BLOCK(0x8563au);
   /*8563a*/ { uint32_t r_ = 0x64u; NZ(r_); r0 = r_; }
   /*8563c*/ r14 = B + 0x85641u; CALL(swd_f_0002e500, B + 0x2e501u, B + 0x85641u);
 L_85640: RC_BLOCK(0x85640u);
-  /*85642*/ r3 = rc_ld32((const uint8_t*)((const SwdBattleRole*)(m + r5))->party->ghost + 0x104u);
+  /*85642*/ r3 = ((const SwdBattleRole*)(m + r5))->party->ghost->health;
   /*85646*/ r0 = ADDS(r0, 0x1u, 0);
   /*85648*/ r0 = (uint32_t)(int32_t)(int16_t)r0;
   /*8564a*/ (void)ADDS(r0, ~r3, 1);
@@ -5696,7 +5696,7 @@ L_85706: RC_BLOCK(0x85706u);
   /*85706*/ ST16((r5 + 0x0u), r0);
   /*85708*/ r2 = (uint32_t)(uint16_t)r0;
   /*8570c*/ r2 = ADDS(r2, 0x46u, 0);
-  /*8570e*/ r1 = rc_ld32((const uint8_t*)((const SwdBattleRole*)(m + r4))->party->ghost + (r2 << 2));
+  /*8570e*/ r1 = ((const SwdBattleRole*)(m + r4))->party->ghost->magic_ids[r2 - 0x46u];
   /*85712*/ if (r1 != 0) goto L_8571a;
   /*85714*/ ST8((r5 + 0x13u), r1);
   /*85716*/ { uint32_t r_ = 0x1u; NZ(r_); r0 = r_; }
@@ -5819,7 +5819,7 @@ L_857ca: RC_BLOCK(0x857cau);
   /*857ca*/ sp = sp + 0x8u;
   /*857cc*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
 L_857d0: RC_BLOCK(0x857d0u);
-  /*857d2*/ r1 = rc_ld32((const uint8_t*)((const SwdBattleRole*)(m + r0))->party->ghost + 0x120u);
+  /*857d2*/ r1 = ((const SwdBattleRole*)(m + r0))->party->ghost->magic_ids[2];
   /*857d6*/ (void)ADDS(r1, 0xffffffffu, 1);
   /*857d8*/ if (fz) { { RC_TICK(); goto L_857b4; } }
   /*857da*/ r7 = r0 + 0x2dc0u;
@@ -5860,11 +5860,11 @@ L_85822: RC_BLOCK(0x85822u);
   /*85836*/ ST16((r4 + 0xeu), r3);
   /*85838*/ { RC_TICK(); goto L_857ca; }
 L_8583a: RC_BLOCK(0x8583au);
-  /*8583c*/ r2 = rc_ld32((const uint8_t*)((const SwdBattleRole*)(m + r0))->party->ghost + 0x118u);
+  /*8583c*/ r2 = ((const SwdBattleRole*)(m + r0))->party->ghost->magic_ids[0];
   /*85840*/ (void)ADDS(r2, 0xffffffffu, 1);
   /*85842*/ if (!fz) { goto L_85a16; }
 L_85846: RC_BLOCK(0x85846u);
-  /*85846*/ r3 = rc_ld32((const uint8_t*)((const SwdBattleRole*)(m + r4))->party->ghost + 0x11cu);
+  /*85846*/ r3 = ((const SwdBattleRole*)(m + r4))->party->ghost->magic_ids[1];
   /*8584a*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*8584c*/ if (!fz) { goto L_859e2; }
 L_85850: RC_BLOCK(0x85850u);
@@ -5888,7 +5888,7 @@ L_85874: RC_BLOCK(0x85874u);
   /*8587e*/ r2 = r7 + 0x46u;
   /*85882*/ r6 = ADDS(r6, 0x38u, 0);
   /*85884*/ r8 = r4 + 0x2e00u;
-  /*85888*/ r1 = rc_ld16((const uint8_t*)((const SwdBattleRole*)(m + r4))->party->ghost + (r2 << 2));
+  /*85888*/ r1 = (uint16_t)((const SwdBattleRole*)(m + r4))->party->ghost->magic_ids[r2 - 0x46u];
   /*8588c*/ r0 = r6;
   /*8588e*/ r14 = B + 0x85893u; CALL(swd_f_000883c8, B + 0x883c9u, B + 0x85893u);
 L_85892: RC_BLOCK(0x85892u);
@@ -5921,11 +5921,11 @@ L_858cc: RC_BLOCK(0x858ccu);
   /*858d6*/ ST16((r5 + 0x0u), r7);
   /*858d8*/ { RC_TICK(); goto L_857ca; }
 L_858da: RC_BLOCK(0x858dau);
-  /*858dc*/ r2 = rc_ld32((const uint8_t*)((const SwdBattleRole*)(m + r0))->party->ghost + 0x118u);
+  /*858dc*/ r2 = ((const SwdBattleRole*)(m + r0))->party->ghost->magic_ids[0];
   /*858e0*/ (void)ADDS(r2, 0xffffffffu, 1);
   /*858e2*/ if (!fz) { goto L_859ac; }
 L_858e4: RC_BLOCK(0x858e4u);
-  /*858e4*/ r3 = rc_ld32((const uint8_t*)((const SwdBattleRole*)(m + r4))->party->ghost + 0x11cu);
+  /*858e4*/ r3 = ((const SwdBattleRole*)(m + r4))->party->ghost->magic_ids[1];
   /*858e8*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*858ea*/ if (!fz) { goto L_8597a; }
 L_858ec: RC_BLOCK(0x858ecu);
@@ -5949,7 +5949,7 @@ L_85912: RC_BLOCK(0x85912u);
   /*8591c*/ r2 = r7 + 0x46u;
   /*85920*/ r6 = ADDS(r6, 0x38u, 0);
   /*85922*/ r8 = r4 + 0x2e00u;
-  /*85926*/ r1 = rc_ld16((const uint8_t*)((const SwdBattleRole*)(m + r4))->party->ghost + (r2 << 2));
+  /*85926*/ r1 = (uint16_t)((const SwdBattleRole*)(m + r4))->party->ghost->magic_ids[r2 - 0x46u];
   /*8592a*/ r0 = r6;
   /*8592c*/ r14 = B + 0x85931u; CALL(swd_f_000883c8, B + 0x883c9u, B + 0x85931u);
 L_85930: RC_BLOCK(0x85930u);
@@ -5990,7 +5990,7 @@ L_8597a: RC_BLOCK(0x8597au);
   /*85986*/ { r14 = B + 0x8598bu; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_8598a: RC_BLOCK(0x8598au);
   /*8598c*/ r0 = r5;
-  /*8598e*/ r1 = rc_ld16((const uint8_t*)((const SwdBattleRole*)(m + r4))->party->ghost + 0x11cu);
+  /*8598e*/ r1 = (uint16_t)((const SwdBattleRole*)(m + r4))->party->ghost->magic_ids[1];
   /*85992*/ r14 = B + 0x85997u; CALL(swd_f_000883c8, B + 0x883c9u, B + 0x85997u);
 L_85996: RC_BLOCK(0x85996u);
   /*85996*/ r0 = r5;
@@ -6012,7 +6012,7 @@ L_859ac: RC_BLOCK(0x859acu);
   /*859b8*/ { r14 = B + 0x859bdu; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_859bc: RC_BLOCK(0x859bcu);
   /*859be*/ r0 = r5;
-  /*859c0*/ r1 = rc_ld16((const uint8_t*)((const SwdBattleRole*)(m + r4))->party->ghost + 0x118u);
+  /*859c0*/ r1 = (uint16_t)((const SwdBattleRole*)(m + r4))->party->ghost->magic_ids[0];
   /*859c4*/ r14 = B + 0x859c9u; CALL(swd_f_000883c8, B + 0x883c9u, B + 0x859c9u);
 L_859c8: RC_BLOCK(0x859c8u);
   /*859c8*/ r0 = r5;
@@ -6034,7 +6034,7 @@ L_859e2: RC_BLOCK(0x859e2u);
   /*859ee*/ { r14 = B + 0x859f3u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_859f2: RC_BLOCK(0x859f2u);
   /*859f4*/ r0 = r5;
-  /*859f6*/ r1 = rc_ld16((const uint8_t*)((const SwdBattleRole*)(m + r4))->party->ghost + 0x11cu);
+  /*859f6*/ r1 = (uint16_t)((const SwdBattleRole*)(m + r4))->party->ghost->magic_ids[1];
   /*859fa*/ r14 = B + 0x859ffu; CALL(swd_f_000883c8, B + 0x883c9u, B + 0x859ffu);
 L_859fe: RC_BLOCK(0x859feu);
   /*859fe*/ r0 = r5;
@@ -6056,7 +6056,7 @@ L_85a16: RC_BLOCK(0x85a16u);
   /*85a22*/ { r14 = B + 0x85a27u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_85a26: RC_BLOCK(0x85a26u);
   /*85a28*/ r0 = r5;
-  /*85a2a*/ r1 = rc_ld16((const uint8_t*)((const SwdBattleRole*)(m + r4))->party->ghost + 0x118u);
+  /*85a2a*/ r1 = (uint16_t)((const SwdBattleRole*)(m + r4))->party->ghost->magic_ids[0];
   /*85a2e*/ r14 = B + 0x85a33u; CALL(swd_f_000883c8, B + 0x883c9u, B + 0x85a33u);
 L_85a32: RC_BLOCK(0x85a32u);
   /*85a32*/ r0 = r5;
@@ -6332,7 +6332,7 @@ L_85c7a: RC_BLOCK(0x85c7au);
   /*85c7a*/ { uint32_t r_ = 0x64u; NZ(r_); r0 = r_; }
   /*85c7c*/ r14 = B + 0x85c81u; CALL(swd_f_0002e500, B + 0x2e501u, B + 0x85c81u);
 L_85c80: RC_BLOCK(0x85c80u);
-  /*85c82*/ r3 = rc_ld32((const uint8_t*)((const SwdBattleRole*)(m + r5))->party->ghost + 0x104u);
+  /*85c82*/ r3 = ((const SwdBattleRole*)(m + r5))->party->ghost->health;
   /*85c86*/ r0 = ADDS(r0, 0x1u, 0);
   /*85c88*/ r2 = (uint32_t)(int32_t)(int16_t)r0;
   /*85c8a*/ (void)ADDS(r2, ~r3, 1);
@@ -6467,7 +6467,7 @@ L_85d58: RC_BLOCK(0x85d58u);
   /*85d6c*/ if (r6 == 0) goto L_85d7a;
   /*85d6e*/ r2 = LD16((r3 + 0x0u));
   /*85d72*/ r2 = ADDS(r2, 0x46u, 0);
-  /*85d74*/ r1 = rc_ld32((const uint8_t*)((const SwdBattleRole*)(m + r4))->party->ghost + (r2 << 2));
+  /*85d74*/ r1 = ((const SwdBattleRole*)(m + r4))->party->ghost->magic_ids[r2 - 0x46u];
   /*85d78*/ if (r1 != 0) goto L_85d9a;
 L_85d7a: RC_BLOCK(0x85d7au);
   /*85d7a*/ r0 = r4;

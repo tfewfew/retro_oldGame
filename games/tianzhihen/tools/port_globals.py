@@ -32,6 +32,54 @@ ROLE_BUFFERS = {
 ROLE_RECORD_TYPES = {"2dfc": "SwdBattleRole", "3218": "SwdBattlePartyMember"}
 ROLE_STRIDE = re.compile(r"(\br\d+ = )0x(2dfc|3218)u;")
 
+# Thumb emits these pointer steps and array limits as two immediate operations.
+# Substitute the first part using the native size and leave the second operation
+# in place so any condition flags it produces still feed the original branch.
+SPLIT_ROLE_STRIDES = (
+    ("0x3200u", "+", "sizeof(SwdBattlePartyMember)", "0x18u", (
+        0x5774c, 0x58242, 0x58ebe, 0x590de, 0x59784, 0x5acb8, 0x5cec8, 0x5cf30, 0x5e1e8,
+        0x5e240, 0x5e93e, 0x5eec6, 0x5f260, 0x5f2d8, 0x5f3ee, 0x5f41a, 0x5f4b2, 0x5f508,
+        0x5fa1e, 0x604b2, 0x60864, 0x60b0c, 0x60d12, 0x61f86, 0x620f0, 0x6302c, 0x64574,
+        0x64ce8, 0x654aa, 0x656f6, 0x65b30, 0x65ba4, 0x65c10, 0x65d1a, 0x66356, 0x66ade,
+        0x66fc2, 0x67896, 0x678d4, 0x678e2, 0x6793c, 0x6797c, 0x6798c, 0x679ea, 0x67a2c,
+        0x67a3c, 0x67a9e, 0x67ae0, 0x67af0, 0x67b4e, 0x67b8c, 0x67b9a, 0x67bea, 0x67c28,
+        0x67c3a, 0x68220, 0x6834a, 0x684a8, 0x6856a, 0x689f2, 0x69dea, 0x69e54, 0x6b948,
+        0x6c450, 0x6cce4, 0x6d5e4, 0x6d6e8, 0x6de72, 0x6f4f2, 0x6f8ba, 0x6fff0, 0x72e2a,
+        0x75438, 0x7591a, 0x75b22, 0x7605c, 0x77b0c, 0x7ab1c, 0x7b10e, 0x7b94a, 0x7ba18,
+        0x7ba98, 0x7bcaa, 0x7bcfe, 0x7c8f6, 0x7c9f8, 0x7cb96, 0x7cce2, 0x7d7ac, 0x7d862,
+        0x7e4a2,
+    )),
+    ("0x2dc0u", "+", "sizeof(SwdBattleRole)", "0x3cu", (
+        0x57732, 0x58f08, 0x590a0, 0x59756, 0x5adf2, 0x5c422, 0x5c990, 0x5e360, 0x5e606,
+        0x5e620, 0x5eb84, 0x5eef8, 0x5f1ca, 0x5f290, 0x5f30a, 0x5f3a4, 0x5f568, 0x5f994,
+        0x5fd1e, 0x604d0, 0x6090a, 0x60938, 0x61d12, 0x61fe8, 0x62128, 0x621fc, 0x623d8,
+        0x62b06, 0x62d5e, 0x63060, 0x631e8, 0x638be, 0x6406c, 0x64088, 0x645a2, 0x6482e,
+        0x64864, 0x64f12, 0x65140, 0x65304, 0x65680, 0x657ae, 0x657ce, 0x657da, 0x6589e,
+        0x658bc, 0x658c8, 0x65954, 0x65a68, 0x65acc, 0x66098, 0x6619e, 0x6670a, 0x669a0,
+        0x66eac, 0x67fba, 0x685ca, 0x69578, 0x695b2, 0x695c0, 0x6977c, 0x697c4, 0x69df6,
+        0x69e60, 0x6bbe6, 0x6c0da, 0x6c91c, 0x6ca08, 0x6d1d0, 0x6d3a0, 0x6de48, 0x6f4c0,
+        0x6ffc4, 0x70d34, 0x732ea, 0x75fbe, 0x77a68, 0x7ab72, 0x7b9a6, 0x7b9e8, 0x7baf2,
+        0x7bd1a, 0x7c8c2, 0x7c98a, 0x7ccb6, 0x7d7ca, 0x7d880, 0x7e120, 0x7e2a4, 0x7e2ea,
+        0x7e472,
+    )),
+    ("0x3200u", "-", "sizeof(SwdBattlePartyMember)", "0x18u",
+     (0x572d0, 0x572da, 0x64fd6, 0x64fe6, 0x6b988, 0x6b998, 0x6cdbc)),
+    ("0x2dc0u", "-", "sizeof(SwdBattleRole)", "0x3cu", (0x572a4, 0x572b0, 0x6bc16, 0x6c10c)),
+    ("0x1f400u", "+", "sizeof(swd_battle_participants->party)", "0xf0u",
+     (0x57744, 0x604aa, 0x7b104, 0x7bca0, 0x7bcea, 0x7cb8c, 0x7d7a4, 0x7d85a)),
+    ("0x39400u", "+", "sizeof(swd_battle_participants->monsters)", "0x3b0u",
+     (0x57728, 0x604c6, 0x7e110, 0x7e29a, 0x7e2d4)),
+    ("0x1c200u", "+", "sizeof(swd_battle_participants->party) - sizeof(SwdBattlePartyMember)",
+     "0xd8u", (0x572cc,)),
+    ("0x36800u", "+", "sizeof(swd_battle_participants->monsters) - sizeof(SwdBattleRole)",
+     "0x1b4u", (0x572a0,)),
+)
+SPLIT_STRIDES_BY_PC = {
+    pc: (word, operator, size, tail)
+    for word, operator, size, tail, sites in SPLIT_ROLE_STRIDES for pc in sites
+}
+SPLIT_STRIDE = re.compile(r"^(  /\*([0-9a-f]+)\*/ r\d+ = r\d+) ([+-]) (0x[0-9a-f]+u);$", re.M)
+
 # At these joins the GOT base was restored from the original frame. The
 # signed literal added to that base identifies the slot in the pinned image.
 GOT_AT_JOIN = {
@@ -169,6 +217,18 @@ def rewrite_line(line, accesses):
 def port_game_globals(db, lifted, image_path):
     files, aliases, values, role_buffers = collect_accesses(db)
     strides = Counter()
+    split_strides = set(SPLIT_STRIDES_BY_PC)
+
+    def replace_split_stride(match):
+        start, pc_text, operator, word = match.groups()
+        pc = int(pc_text, 16)
+        if pc not in SPLIT_STRIDES_BY_PC:
+            return match[0]
+        old_word, old_operator, size, tail = SPLIT_STRIDES_BY_PC[pc]
+        if (word, operator) != (old_word, old_operator):
+            raise ValueError(f"Changed split ROLE stride at {pc:#x}: {match[0]}")
+        split_strides.remove(pc)
+        return f"{start} {operator} (uint32_t)({size} - {tail});"
 
     def replace_stride(match):
         strides[match[2]] += 1
@@ -182,6 +242,7 @@ def port_game_globals(db, lifted, image_path):
         for line, items in replacements.items():
             source[line - 1] = rewrite_line(source[line - 1], items)
         updated = ROLE_STRIDE.sub(replace_stride, "".join(source))
+        updated = SPLIT_STRIDE.sub(replace_split_stride, updated)
         if "SWD_GAME_" in updated:
             updated = updated.replace('#include "swd_decls.h"\n',
                                       '#include "swd_decls.h"\n#include "swd_game_state.h"\n', 1)
@@ -194,6 +255,8 @@ def port_game_globals(db, lifted, image_path):
 
     if strides != {"2dfc": 158, "3218": 229}:
         raise ValueError(f"Unexpected ROLE record strides: {strides}")
+    if split_strides:
+        raise ValueError(f"Missing split ROLE strides: {sorted(hex(pc) for pc in split_strides)}")
     image = image_path.read_text(encoding="utf-8")
     base, = db.execute("SELECT base FROM modules WHERE module = 'swd'").fetchone()
     for symbol, offset, *_ in (*GLOBALS.values(), *ROLE_BUFFERS.values()):
@@ -204,5 +267,6 @@ def port_game_globals(db, lifted, image_path):
     image_path.write_text(image, encoding="utf-8", newline="\n")
     print(f"{len(GLOBALS)} native game globals, {aliases} old pointer loads removed, "
           f"{values} direct value accesses")
-    print(f"{role_buffers} native ROLE buffer references, {sum(strides.values())} native record strides")
+    print(f"{role_buffers} native ROLE buffer references, "
+          f"{sum(strides.values()) + len(SPLIT_STRIDES_BY_PC)} native record strides and bounds")
     return {("swd", slot) for slot in (*GLOBALS, *ROLE_BUFFERS)}

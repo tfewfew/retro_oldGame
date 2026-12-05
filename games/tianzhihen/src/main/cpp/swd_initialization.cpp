@@ -41,6 +41,43 @@ extern "C" {
 SwdWater* swd_head_water = nullptr;
 SwdEffect* swd_main_effect = nullptr;
 SwdBattleParticipants* swd_battle_participants = nullptr;
+SwdParticle* swd_particle_pool = nullptr;
+}
+
+static_assert(offsetof(SwdParticle, previous) == 0x30 && offsetof(SwdParticle, next) == 0x38);
+static_assert(offsetof(SwdParticleEffect, width) == 4 && offsetof(SwdParticleEffect, flags) == 0x28 &&
+              offsetof(SwdParticleEffect, remaining) == 0x40 && offsetof(SwdParticleEffect, pixels) == 0x50);
+
+extern "C" void swd_reset_particle_effect(SwdParticleEffect* effect) {
+    swd_heap_release(effect->pixels);
+    auto* first = effect->first;
+    if (first) {
+        first->previous = nullptr;
+        auto* last = first;
+        while (last->next) {
+            last = last->next;
+        }
+        last->next = swd_particle_pool;
+        if (swd_particle_pool) {
+            swd_particle_pool->previous = last;
+        }
+        swd_particle_pool = first;
+    }
+    *effect = {};
+}
+
+extern "C" void swd_reset_role_particles(SwdBattleRole* role) {
+    swd_reset_particle_effect(&role->particle);
+    for (auto& effect : role->party_particles) {
+        swd_reset_particle_effect(&effect);
+    }
+}
+
+extern "C" void swd_release_particle_pool() {
+    while (auto* head = swd_particle_pool) {
+        swd_particle_pool = head->next;
+        swd_heap_release(head);
+    }
 }
 
 namespace {
@@ -279,6 +316,9 @@ void InitializeFont(Address address) {
     swd_set_font_screen_size(&font, 640, 480);
 }
 
+static_assert(sizeof(SwdGhost) == 0x148 && offsetof(SwdGhost, field_c8) == 0xc8 &&
+              offsetof(SwdGhost, stats) == 0xf0 && offsetof(SwdGhost, health) == 0x104 &&
+              offsetof(SwdGhost, kind) == 0x108 && offsetof(SwdGhost, magic_ids) == 0x118);
 static_assert(sizeof(SwdManData) == 0x3c && offsetof(SwdBattlePartyData, active) == 0x48);
 static_assert(sizeof(SwdRolePosition) == 4 && offsetof(SwdRolePosition, y) == 2);
 static_assert(alignof(SwdBattleRole) == alignof(void*) &&
@@ -317,6 +357,7 @@ void DestroyBattleRole(SwdBattleRole& role) {
     }
     swd_heap_release(role.owned_buffer);
     swd_heap_release(role.zoom.pixels);
+    swd_reset_role_particles(&role);
     swd_heap_release(role.party);
     swd_heap_release(role.opponent_data);
 }
@@ -463,6 +504,7 @@ void InitializeDisplay(Address offset) {
 
 void ReleaseBattleParticipants() {
     DestroyBattleParticipants(std::exchange(swd_battle_participants, nullptr));
+    swd_release_particle_pool();
 }
 
 void InitializeGameObjects() {
