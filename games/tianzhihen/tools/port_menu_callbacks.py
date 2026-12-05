@@ -215,7 +215,16 @@ def port_menu_callbacks(db, module, lifted, got):
         native_invocation(sources[file], edits[file], entry, load, call)
     # MainReset returns void and only used its volatile registers to populate
     # the former address tables. The saved registers are restored as before.
-    edits["swd_funcs_024.c"][0xae62e] += " r0 = 0u; r1 = 0u; r2 = 0u; r3 = 0u;"
+    edits["swd_funcs_024.c"][0xae62e] += " r0 = 0u; r1 = 0u; r2 = 0u; r3 = 0u; r12 = 0u;"
+    # The equip handler is assigned at 0xa231c. The next call, PLAYWAVE,
+    # takes r0/r1 and overwrites its scratch r2 before using it.
+    equip = sources["swd_funcs_022.c"]
+    require_instruction(equip, 0xa2312, "/* =a243c */ r2 = 0xfffff898u;")
+    require_instruction(equip, 0xa231a, "r2 = (B + 0xa8cc9u);")
+    require_instruction(equip, 0xa22b0, "r14 = B + 0xa22b5u; CALL(swd_f_00045c40, B + 0x45c41u, B + 0xa22b5u);")
+    wave = (lifted / "swd_funcs_004.c").read_text(encoding="utf-8")
+    require_instruction(wave, 0x45c4c, "r2 = r0;")
+    edits["swd_funcs_022.c"].update(dict.fromkeys((0xa2312, 0xa231a), ""))
 
     for slot, displacement, register, slot_load, load, call in CONSOLE_READS:
         suffix = (slot - SWD_GOT_BASE) & MASK

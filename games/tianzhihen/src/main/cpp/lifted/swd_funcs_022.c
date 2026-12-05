@@ -204,7 +204,6 @@ L_a22f6: RC_BLOCK(0xa22f6u);
   /*a230c*/ r14 = B + 0xa230fu; if (callback_a2308) { CALL(callback_a2308->fn, r3, B + 0xa230fu); } else { CALLX(0u, B + 0xa230fu); }
 L_a230e: RC_BLOCK(0xa230eu);
   /*a2316*/ swd_fMouseMain = 0;
-  /*a231a*/ r2 = (B + 0xa8cc9u);
   /*a231c*/ swd_fMouseSub = &swd_menu_equipMouse;
   /*a231e*/ { RC_TICK(); goto L_a22a8; }
 L_a2320: RC_BLOCK(0xa2320u);

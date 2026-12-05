@@ -8,11 +8,25 @@ from source_inputs import write_changed
 
 
 CALLBACK_SLOTS = (0xe1a58, 0xe1a5c)
+PIXEL_CALLBACK_BINDINGS = {
+    0xdf588: "swd_convert_pixels",
+    0xdf5f4: "swd_convert_pixels",
+    0xdf5f8: "swd_restore_pixels",
+    0xdf5fc: "swd_restore_pixels",
+    0xdf600: "swd_convert_pixels",
+    0xdf604: "swd_restore_pixels",
+    0xdf608: "swd_convert_pixels",
+    0xdf60c: "swd_convert_pixels",
+}
 RETIRED = (0x31fa0, 0x31fa4, 0x31fa8, 0x31fc0, 0x31fe8, 0x32010, 0x32974, 0x32988)
 ANALYZER_RESUMES = (0x323f3, 0x32401, 0x3240b)
 ANALYZER_CHANGES = {
     # Every incoming path enters the common color-key code with the current
     # conversion selected. The stack no longer needs its two callback slots.
+    **dict.fromkeys((0x320c2, 0x3254e, 0x325a6, 0x32608, 0x32662, 0x32698,
+                     0x3269e, 0x326a2, 0x326b0, 0x326fc, 0x32744, 0x32788,
+                     0x3278c, 0x32790, 0x327ac, 0x327f6, 0x327fa, 0x3286e,
+                     0x32874), ""),
     **dict.fromkeys((0x320d6, 0x320dc, 0x320e2, 0x320ea, 0x320f4,
                      0x323ee, 0x323f2, 0x323fa, 0x32400,
                      0x32568, 0x3256e, 0x32572, 0x3257a,

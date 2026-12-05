@@ -10,7 +10,7 @@ from layout_ir import COMMENT, OPERATION, split_arguments
 from port_exceptions import LEGACY_EXCEPTION_CODE, LEGACY_RTTI_DATA, LEGACY_RTTI_SLOTS, NATIVE_EXCEPTIONS
 from port_fx_callbacks import FX_CALLBACK_SLOTS, FX_TABLE_SLOT, port_fx_callbacks
 from port_globals import BLIT_GLOBALS, port_blit_globals
-from port_got_slots import unused_got_regions
+from port_got_slots import MOD_PATH_SLOT, port_mod_path_prefix, retired_callback_regions, unused_got_regions
 from port_lookup_tables import TABLES
 from port_menu_callbacks import port_menu_callbacks
 from port_pixel_callbacks import CALLBACK_SLOTS, port_pixel_callbacks
@@ -234,6 +234,10 @@ def port_static_references(lifted, image_path, got):
                 regions.update(port_blit_globals(db, module, lifted))
                 regions.update(port_fx_callbacks(db, module, lifted, got))
                 regions.update(port_menu_callbacks(db, module, lifted, got))
+                port_mod_path_prefix(module, lifted, got[MOD_PATH_SLOT].target)
+                retired_callbacks = retired_callback_regions(module, lifted, got)
+                verify_retired_regions(db, retired_callbacks)
+                regions.update(retired_callbacks)
         if not rewritten:
             break
         folded += rewritten

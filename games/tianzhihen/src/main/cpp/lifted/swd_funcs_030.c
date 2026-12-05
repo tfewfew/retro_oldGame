@@ -6314,10 +6314,7 @@ L_cffd0: RC_BLOCK(0xcffd0u);
   /*cffdc*/ r5 = r1;
   /*cffde*/ ST8((r0 + 0x0u), r6);
   /*cffe0*/ if (r1 == 0) goto L_d003c;
-  /*cffe2*/ /* =d0050 */ r1 = 0x10c6cu;
-  /*cffe4*/ r1 = r1 + (B + 0xcffe8u);
-  /*cffe6*/ r1 = (B + 0x2c265u);
-  /*cffe8*/ r14 = B + 0xcffedu; CALL(swd_f_000cff08, B + 0xcff09u, B + 0xcffedu);
+  /*cffe8*/ // The source build starts with an empty mod path prefix.
 L_cffec: RC_BLOCK(0xcffecu);
   /*cffec*/ r0 = r4;
   /*cffee*/ r1 = r5;

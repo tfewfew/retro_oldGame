@@ -1,10 +1,94 @@
 """Find unused words in the pinned game's address table after C lowering."""
 
 import re
+import struct
+from collections import Counter
 
 from layout_ir import COMMENT, MASK
+from port_events import replace_instructions
 from port_static_branches import read_word
-from source_inputs import HERE, SWD_GOT_BASE, SWD_GOT_END, SWD_GOT_START
+from source_inputs import HERE, SWD_GOT_BASE, SWD_GOT_END, SWD_GOT_START, write_changed
+
+
+# The old exit registrations have been removed. The runner owns shutdown.
+EXIT_DESTRUCTOR_POOLS = {
+    0xdf4d4: (),
+    0xdf4f0: (0x2b0c0, 0x2b468),
+    0xdf830: (0x2b184,),
+    0xdf868: (0x2b220,),
+    0xdf870: (0x2b228,),
+    0xdf878: (0x2b230,),
+    0xe0174: (0x2b45c,),
+    0xe0220: (0x2b508,),
+    0xe0224: (0x2b510,),
+    0xe0c60: (0x2b7d4,),
+}
+FUNCTION_POOLS = {
+    **EXIT_DESTRUCTOR_POOLS,
+    0xdf5f4: (0x32958,),
+    0xdf5fc: (0x32960,),
+    0xdf600: (0x32964,),
+    0xdf604: (0x32968,),
+    0xdf608: (0x3296c,),
+    0xdf60c: (0x32970,),
+    0xe0570: (0xa02e0, 0xa243c),  # equipMouse
+    0xe08c0: (0xae690,),           # BotlDestruct
+}
+PIXEL_OBJECT_POOLS = {
+    0xdf588: (0x328d4,),
+    0xdf5f8: (0x3295c,),
+}
+PIXEL_STATIC_ALIASES = {0xdf5f4: 0xe1a5c, 0xdf5fc: 0xe1a58}
+MOD_PATH_SLOT = 0xe0c54
+MOD_PATH_POOL = 0xd0050
+
+
+def port_mod_path_prefix(module, lifted, target):
+    # GetModPath initializes the destination to empty before the first
+    # AppendPath call. That call reads the masked first byte of GetGAMESAVEPath
+    # as an empty string. The following AppendPath sets r0/r1 and its own flags.
+    if read_word(module.initial, target, 1):
+        raise ValueError("The source build's mod path prefix is no longer empty")
+    expected = {
+        0xcffe2: "/* =d0050 */ r1 = 0x10c6cu;",
+        0xcffe4: "r1 = r1 + (B + 0xcffe8u);",
+        0xcffe6: f"r1 = (B + {target:#x}u);",
+        0xcffe8: "r14 = B + 0xcffedu; CALL(swd_f_000cff08, B + 0xcff09u, B + 0xcffedu);",
+    }
+    path = lifted / "swd_funcs_030.c"
+    source = path.read_text(encoding="utf-8")
+    for pc, statement in expected.items():
+        if f"  /*{pc:x}*/ {statement}\n" not in source:
+            raise ValueError(f"Changed mod path prefix instruction at {pc:#x}")
+    edits = dict.fromkeys(expected, "")
+    edits[0xcffe8] = "// The source build starts with an empty mod path prefix."
+    write_changed(path, replace_instructions(source, edits).encode("utf-8"))
+
+
+def retired_callback_regions(module, lifted, got):
+    pools = {**FUNCTION_POOLS, **PIXEL_OBJECT_POOLS, MOD_PATH_SLOT: (MOD_PATH_POOL,)}
+    image = bytes(module.initial.get(offset, 0) for offset in range(module.size))
+    pool_labels = Counter(int(value, 16) for path in lifted.glob("swd_funcs_*.c")
+                          for value in re.findall(r"/\* =([0-9a-f]+) \*/", path.read_text(encoding="utf-8")))
+    regions = set()
+    for slot, literals in pools.items():
+        pointer = struct.pack("<I", module.base + got[slot].target)
+        expected = {slot}
+        if alias := PIXEL_STATIC_ALIASES.get(slot):
+            expected.add(alias)
+        addresses = {ref.start() for ref in re.finditer(b"(?=" + re.escape(pointer) + b")", image)}
+        kind = "OBJECT" if slot in PIXEL_OBJECT_POOLS else "FUNCTION"
+        if got[slot].kind != kind or addresses != expected:
+            raise ValueError(f"Unexpected static references to GOT target {slot:#x}: {sorted(map(hex, addresses))}")
+        for address in (slot, *literals):
+            if struct.pack("<I", module.base + address) in image or pool_labels[address]:
+                raise ValueError(f"Reference to retired function GOT storage at {address:#x}")
+            regions.add((address, 4))
+        for literal in literals:
+            base = 0xcffe8 if slot == MOD_PATH_SLOT else SWD_GOT_BASE
+            if read_word(module.initial, literal, 4) != (slot - base) & MASK:
+                raise ValueError(f"Unexpected GOT displacement at {literal:#x}")
+    return regions
 
 
 LITERAL_LOAD = re.compile(

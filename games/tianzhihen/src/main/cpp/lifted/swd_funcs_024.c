@@ -3782,7 +3782,6 @@ L_ae574: RC_BLOCK(0xae574u);
   /*ae5c4*/ swd_MainRenderTable[5] = &swd_menu_SystemRender;
   /*ae5ce*/ swd_MainRenderTable[6] = &swd_menu_BookRender;
   /*ae5de*/ swd_MainConstructTable[0] = &swd_menu_PropConstruct;
-  /*ae5e8*/ /* =ae690 */ r12 = 0xfffffbe8u;
   /*ae5ec*/ swd_MainConstructTable[1] = &swd_menu_EquipConstruct;
   /*ae5f2*/ swd_MainConstructTable[2] = &swd_menu_MagicConstruct;
   /*ae5f8*/ swd_MainConstructTable[3] = &swd_menu_BotlConstruct;
@@ -3795,7 +3794,7 @@ L_ae574: RC_BLOCK(0xae574u);
   /*ae622*/ swd_MainDestructTable[3] = &swd_menu_BotlDestruct;
   /*ae626*/ swd_MainDestructTable[4] = &swd_menu_ghostDestruct;
   /*ae62a*/ swd_MainDestructTable[5] = &swd_menu_SystemDestruct;
-  /*ae62e*/ swd_MainDestructTable[6] = &swd_menu_BookDestruct; r0 = 0u; r1 = 0u; r2 = 0u; r3 = 0u;
+  /*ae62e*/ swd_MainDestructTable[6] = &swd_menu_BookDestruct; r0 = 0u; r1 = 0u; r2 = 0u; r3 = 0u; r12 = 0u;
   /*ae630*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; }
   /*ae634*/ EXIT(r14);
 L_exit:

@@ -11,7 +11,9 @@ import struct
 from elf_imports import content, entries, name, sections
 from port_fx_callbacks import fx_bindings
 from port_globals import BLIT_GLOBALS
+from port_got_slots import EXIT_DESTRUCTOR_POOLS, MOD_PATH_SLOT
 from port_menu_callbacks import menu_bindings, menu_function_bindings
+from port_pixel_callbacks import PIXEL_CALLBACK_BINDINGS
 from port_scalar_globals import SCALAR_GLOBALS
 from scan_layouts import SCHEMA, catalog
 from source_inputs import HERE, SWD_GOT_END, SWD_GOT_START, inputs, write_changed
@@ -95,7 +97,7 @@ def read_original_got(elf):
 
 
 def write_got_catalog(slots, image_path, lifted):
-    native_bindings = {**fx_bindings(slots), **menu_bindings(slots),
+    native_bindings = {**fx_bindings(slots), **menu_bindings(slots), **PIXEL_CALLBACK_BINDINGS,
                        **{slot: fields[1] for slot, fields in BLIT_GLOBALS.items()}}
     menu_functions = menu_function_bindings(lifted)
     with sqlite3.connect(":memory:") as db:
@@ -108,6 +110,7 @@ def write_got_catalog(slots, image_path, lifted):
         "// An empty symbol marks an unidentified target or an empty slot.",
         "// image_word is the current initialized value. A zero does not encode access counts.",
         "// A native binding records a verified direct C/C++ reference.",
+        "// A removed binding records the reason the old reference was eliminated.",
         "",
     ]
     for offset, slot in slots.items():
@@ -120,6 +123,10 @@ def write_got_catalog(slots, image_path, lifted):
                 native = menu_functions.get(slot.target)
             if native:
                 binding = f" // native: {native}"
+            elif offset in EXIT_DESTRUCTOR_POOLS:
+                binding = " // removed: ELF exit registration"
+            elif offset == MOD_PATH_SLOT:
+                binding = " // removed: empty GetModPath prefix"
         rows.append(f"SWD_GOT_SLOT({offset:#08x}, {slot.relocation}, {slot.kind}, "
                     f"{slot.target:#010x}, {slot.size:#x}, {symbol}, {word:#010x}){binding}")
     write_changed(lifted / CATALOG_NAME, ("\n".join(rows) + "\n").encode("utf-8"))
