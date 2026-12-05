@@ -48,6 +48,7 @@ private:
 
 int RunGame();
 void InitializeGameObjects();
+void ReleaseBattleParticipants();
 void InitializeMusicManager();
 void QueueVolume(int volume);
 void ApplyPendingVolume();

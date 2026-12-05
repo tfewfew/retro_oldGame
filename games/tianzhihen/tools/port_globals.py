@@ -23,6 +23,15 @@ GLOBALS = {
                                  "viewport.bottom"), 44, 143),
 }
 
+# These tables are zero-initialized in the source image; only their GOT words
+# hold addresses. The native allocation is indexed with sizeof the record.
+ROLE_BUFFERS = {
+    0xdfaf0: ("msrole", 0x13812c, "swd_battle_participants->monsters", 175),
+    0xdfaf4: ("manrole", 0x1718dc, "swd_battle_participants->party", 200),
+}
+ROLE_RECORD_TYPES = {"2dfc": "SwdBattleRole", "3218": "SwdBattlePartyMember"}
+ROLE_STRIDE = re.compile(r"(\br\d+ = )0x(2dfc|3218)u;")
+
 # At these joins the GOT base was restored from the original frame. The
 # signed literal added to that base identifies the slot in the pinned image.
 GOT_AT_JOIN = {
@@ -87,17 +96,23 @@ def collect_accesses(db):
     accesses = defaultdict(lambda: defaultdict(list))
     aliases = Counter()
     values = Counter()
+    role_buffers = Counter()
     for file, line, pc, op, raw, origin, root, offset in db.execute("""
         SELECT f.file,m.line,m.pc,m.operation,m.raw_address,m.origin,m.root,m.offset
         FROM memory m JOIN functions f USING(function)
         ORDER BY f.file,m.line,m.rowid
     """):
-        slot = offset if origin == "module" and offset in GLOBALS else GOT_AT_JOIN.get(pc)
+        slot = offset if origin == "module" and (offset in GLOBALS or offset in ROLE_BUFFERS) else GOT_AT_JOIN.get(pc)
         location = RESTORED_LOADS.get((pc, op, raw))
         if location is None and root in ALIAS_ROOTS:
             location = (ALIAS_ROOTS[root], offset)
         replacement = None
-        if slot is not None and op == "LD32":
+        if slot in ROLE_BUFFERS:
+            if op != "LD32":
+                raise ValueError(f"Unexpected ROLE buffer use at {file}:{line}")
+            role_buffers[slot] += 1
+            replacement = ROLE_BUFFERS[slot][2]
+        elif slot is not None and op == "LD32":
             aliases[slot] += 1
             replacement = "0u"
         if location is not None:
@@ -112,7 +127,10 @@ def collect_accesses(db):
         if (aliases[slot], values[slot]) != (expected_aliases, expected_values):
             raise ValueError(f"{symbol}: expected {expected_aliases} pointer loads and {expected_values} "
                              f"value accesses, found {aliases[slot]} and {values[slot]}")
-    return accesses, sum(aliases.values()), sum(values.values())
+    for slot, (symbol, _, _, expected_aliases) in ROLE_BUFFERS.items():
+        if role_buffers[slot] != expected_aliases:
+            raise ValueError(f"{symbol}: expected {expected_aliases} pointer loads, found {role_buffers[slot]}")
+    return accesses, sum(aliases.values()), sum(values.values()), sum(role_buffers.values())
 
 
 def rewrite_line(line, accesses):
@@ -126,7 +144,9 @@ def rewrite_line(line, accesses):
         mode, width, signed, operand = memory_operation(op, args)
         if match[1] != op or raw != operand:
             raise ValueError(f"Changed global access: {line.strip()}")
-        if replacement == "0u":
+        if replacement.startswith("swd_battle_participants->"):
+            text = f"rc_memory_offset(s, (const uint8_t*){replacement})"
+        elif replacement == "0u":
             text = "0u"
         elif mode == "write":
             text = f"SWD_GAME_WRITE({replacement}, {args[-1]})"
@@ -147,23 +167,36 @@ def rewrite_line(line, accesses):
 
 
 def port_game_globals(db, lifted, image_path):
-    files, aliases, values = collect_accesses(db)
+    files, aliases, values, role_buffers = collect_accesses(db)
+    strides = Counter()
+
+    def replace_stride(match):
+        strides[match[2]] += 1
+        return f"{match[1]}(uint32_t)sizeof({ROLE_RECORD_TYPES[match[2]]});"
+
     for file, accesses in files.items():
         replacements = {line: items for line, items in accesses.items()
                         if any(replacement is not None for _, _, replacement in items)}
-        if not replacements:
-            continue
         path = lifted / file
         source = path.read_text(encoding="utf-8").splitlines(keepends=True)
         for line, items in replacements.items():
             source[line - 1] = rewrite_line(source[line - 1], items)
-        updated = "".join(source).replace('#include "swd_decls.h"\n',
-                                           '#include "swd_decls.h"\n#include "swd_game_state.h"\n', 1)
+        updated = ROLE_STRIDE.sub(replace_stride, "".join(source))
+        if "SWD_GAME_" in updated:
+            updated = updated.replace('#include "swd_decls.h"\n',
+                                      '#include "swd_decls.h"\n#include "swd_game_state.h"\n', 1)
+        if ("swd_battle_participants->" in updated or any(f"sizeof({kind})" in updated
+                                                        for kind in ROLE_RECORD_TYPES.values())):
+            if '#include "swd_game_objects.h"' not in updated:
+                updated = updated.replace('#include "swd_decls.h"\n',
+                                          '#include "swd_decls.h"\n#include "swd_game_objects.h"\n', 1)
         path.write_text(updated, encoding="utf-8", newline="\n")
 
+    if strides != {"2dfc": 158, "3218": 229}:
+        raise ValueError(f"Unexpected ROLE record strides: {strides}")
     image = image_path.read_text(encoding="utf-8")
     base, = db.execute("SELECT base FROM modules WHERE module = 'swd'").fetchone()
-    for symbol, offset, *_ in GLOBALS.values():
+    for symbol, offset, *_ in (*GLOBALS.values(), *ROLE_BUFFERS.values()):
         row = f'    {{"{symbol}", {base + offset:#x}, false}},\n'
         if image.count(row) != 1:
             raise ValueError(f"Expected one static data export for {symbol}")
@@ -171,4 +204,5 @@ def port_game_globals(db, lifted, image_path):
     image_path.write_text(image, encoding="utf-8", newline="\n")
     print(f"{len(GLOBALS)} native game globals, {aliases} old pointer loads removed, "
           f"{values} direct value accesses")
-    return {("swd", slot) for slot in GLOBALS}
+    print(f"{role_buffers} native ROLE buffer references, {sum(strides.values())} native record strides")
+    return {("swd", slot) for slot in (*GLOBALS, *ROLE_BUFFERS)}

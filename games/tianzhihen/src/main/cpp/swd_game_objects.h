@@ -30,17 +30,26 @@ typedef struct SwdBattlePartyData {
     SwdGhost* ghost;
 } SwdBattlePartyData;
 
-// Both battle arrays place ROLE records on four-byte boundaries.
-typedef struct __attribute__((packed, aligned(4))) SwdBattleRole {
+typedef struct SwdRolePosition {
+    int16_t x, y;
+} SwdRolePosition;
+
+typedef struct SwdBattleRole {
     SwdBattlePartyData* party;
     SwdOpponentData* opponent_data; // Monster, keeper or NPC combat data.
-    uint8_t reserved_10[4], base_stats[0xa8], reserved_bc[0x27c0];
+    uint8_t reserved_10[4], base_stats[0xa8], reserved_bc[0xe2e];
+    SwdRolePosition position;
+    uint8_t reserved_eee[0x18];
+    SwdRolePosition alternate_position;
+    uint8_t reserved_f0a[0x1972];
     uint32_t field_287c;
     uint8_t effect_head_data[0xac], status[0x10], reserved_293c[0x28];
     uint32_t field_2964, field_2968;
     uint8_t reserved_296c[0x4c];
     uint16_t field_29b8[2];
-    uint8_t reserved_29bc[0x298];
+    uint8_t reserved_29bc[0x1a];
+    uint16_t alternate_position_active;
+    uint8_t reserved_29d8[0x27c];
     uint16_t field_2c54[3];
     uint8_t reserved_2c5a[0x48];
     uint16_t field_2ca2;
@@ -56,6 +65,22 @@ typedef struct __attribute__((packed, aligned(4))) SwdBattleRole {
     uint8_t field_2dba;
     uint8_t reserved_2dbb[0x41];
 } SwdBattleRole;
+
+typedef struct SwdBattlePartyMember {
+    SwdBattleRole role;
+    uint8_t reserved_role_tail[0x31f0 - sizeof(SwdBattleRole)];
+    uint16_t field_31f0;
+    uint8_t reserved_31f2[0x14];
+    uint16_t field_3206;
+    uint8_t reserved_3208[0x10];
+} SwdBattlePartyMember;
+
+typedef struct SwdBattleParticipants {
+    SwdBattlePartyMember party[10];
+    SwdBattleRole monsters[20];
+} SwdBattleParticipants;
+
+extern SwdBattleParticipants* swd_battle_participants;
 
 static inline SwdManData* swd_battle_party_copy(const SwdBattleRole* role) {
     return role->party ? &role->party->copy : NULL;

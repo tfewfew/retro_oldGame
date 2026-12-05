@@ -3768,20 +3768,10 @@ void swd_f_00089808(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
 L_89808: RC_BLOCK(0x89808u);
-  /*89808*/ r3 = r0 + 0x29c0u;
-  /*8980c*/ r3 = LD16((r3 + 0x16u));
-  /*8980e*/ if (r3 != 0) goto L_8981e;
-  /*89810*/ r3 = LD16((r0 + 0xeeau));
-  /*89814*/ ST16((r1 + 0x0u), r3);
-  /*89816*/ r3 = LD16((r0 + 0xeecu));
-  /*8981a*/ ST16((r2 + 0x0u), r3);
+  const SwdBattleRole* role = (const SwdBattleRole*)(m + r0);
+  r3 = swd_copy_position(role->alternate_position_active ? &role->alternate_position : &role->position,
+                         (SwdRolePositionOutput){m + r1, m + r2});
   /*8981c*/ EXIT(r14);
-L_8981e: RC_BLOCK(0x8981eu);
-  /*8981e*/ r3 = LD16((r0 + 0xf06u));
-  /*89822*/ ST16((r1 + 0x0u), r3);
-  /*89824*/ r3 = LD16((r0 + 0xf08u));
-  /*89828*/ ST16((r2 + 0x0u), r3);
-  /*8982a*/ EXIT(r14);
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -3969,7 +3959,7 @@ void swd_f_00089958(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
 L_89958: RC_BLOCK(0x89958u);
-  r3 = swd_copy_position(swd_role_position_source(m, r0 + offsetof(SwdRolePositionLayout, position)),
+  r3 = swd_copy_position(&((const SwdBattleRole*)(m + r0))->position,
                          (SwdRolePositionOutput){m + r1, m + r2});
   /*89964*/ EXIT(r14);
 L_exit:
@@ -3983,7 +3973,7 @@ void swd_f_00089968(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
 L_89968: RC_BLOCK(0x89968u);
-  r3 = swd_copy_position(swd_role_position_source(m, r0 + offsetof(SwdRolePositionLayout, alternate_position)),
+  r3 = swd_copy_position(&((const SwdBattleRole*)(m + r0))->alternate_position,
                          (SwdRolePositionOutput){m + r1, m + r2});
   /*89974*/ EXIT(r14);
 L_exit:

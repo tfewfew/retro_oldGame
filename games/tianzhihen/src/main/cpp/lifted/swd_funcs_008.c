@@ -4654,7 +4654,7 @@ L_57298: RC_BLOCK(0x57298u);
   /*57298*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); sp = w_; }
   /*5729a*/ /* =572c0 */ r5 = 0x88850u;
   /*5729c*/ r5 = r5 + (B + 0x572a0u);
-  /*5729e*/ r5 = LD32((r5 + 0x0u));
+  /*5729e*/ r5 = rc_memory_offset(s, (const uint8_t*)swd_battle_participants->monsters);
   /*572a0*/ r4 = r5 + 0x36800u;
   /*572a4*/ r5 = r5 - 0x2dc0u;
   /*572a8*/ r4 = r4 + 0x1b4u;
@@ -4686,7 +4686,7 @@ L_572c4: RC_BLOCK(0x572c4u);
   /*572c4*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); sp = w_; }
   /*572c6*/ /* =572ec */ r5 = 0x88828u;
   /*572c8*/ r5 = r5 + (B + 0x572ccu);
-  /*572ca*/ r5 = LD32((r5 + 0x0u));
+  /*572ca*/ r5 = rc_memory_offset(s, (const uint8_t*)swd_battle_participants->party);
   /*572cc*/ r4 = r5 + 0x1c200u;
   /*572d0*/ r5 = r5 - 0x3200u;
   /*572d4*/ r4 = ADDS(r4, 0xd8u, 0);
@@ -5205,7 +5205,7 @@ L_57716: RC_BLOCK(0x57716u);
   /*57720*/ { r14 = B + 0x57725u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_57724: RC_BLOCK(0x57724u);
   /*57724*/ /* =57770 */ r3 = 0xffffee18u;
-  /*57726*/ r4 = LD32((r6 + r3));
+  /*57726*/ r4 = rc_memory_offset(s, (const uint8_t*)swd_battle_participants->monsters);
   /*57728*/ r5 = r4 + 0x39400u;
   /*5772c*/ r5 = r5 + 0x3b0u;
 L_57730: RC_BLOCK(0x57730u);
@@ -5217,7 +5217,7 @@ L_5773c: RC_BLOCK(0x5773cu);
   /*5773c*/ (void)ADDS(r4, ~r5, 1);
   /*5773e*/ if (!fz) { { RC_TICK(); goto L_57730; } }
   /*57740*/ /* =57774 */ r3 = 0xffffee1cu;
-  /*57742*/ r4 = LD32((r6 + r3));
+  /*57742*/ r4 = rc_memory_offset(s, (const uint8_t*)swd_battle_participants->party);
   /*57744*/ r5 = r4 + 0x1f400u;
   /*57748*/ r5 = ADDS(r5, 0xf0u, 0);
 L_5774a: RC_BLOCK(0x5774au);
@@ -6451,7 +6451,7 @@ L_581ea: RC_BLOCK(0x581eau);
   /*58210*/ r11 = r8;
   /*58212*/ ST32((sp + 0x38u), r12);
   /*58216*/ r6 = rc_memory_offset(s, sp) + 0x74u;
-  /*58218*/ r7 = LD32((r10 + r3));
+  /*58218*/ r7 = rc_memory_offset(s, (const uint8_t*)swd_battle_participants->party);
   /*5821c*/ r9 = r8;
   /*5821e*/ ST32((sp + 0x40u), r6);
   /*58220*/ /* =58228 */ s->ext[16] = 0x42400000u;
@@ -7518,16 +7518,16 @@ L_58e50: RC_BLOCK(0x58e50u);
   /*58e50*/ (void)ADDS(r1, 0xfffffffeu, 1);
   /*58e52*/ if (fz) { goto L_58e66; }
   /*58e54*/ /* =58e78 */ r3 = 0x86c92u;
-  /*58e56*/ r2 = 0x2dfcu;
+  /*58e56*/ r2 = (uint32_t)sizeof(SwdBattleRole);
   /*58e5a*/ r3 = r3 + (B + 0x58e5eu);
-  /*58e5c*/ r3 = LD32((r3 + 0x0u));
+  /*58e5c*/ r3 = rc_memory_offset(s, (const uint8_t*)swd_battle_participants->monsters);
   /*58e5e*/ r0 = r2 * r0 + r3;
   /*58e62*/ EXIT((B + 0x89cbdu));
 L_58e66: RC_BLOCK(0x58e66u);
   /*58e66*/ /* =58e7c */ r3 = 0x86c84u;
-  /*58e68*/ r2 = 0x3218u;
+  /*58e68*/ r2 = (uint32_t)sizeof(SwdBattlePartyMember);
   /*58e6c*/ r3 = r3 + (B + 0x58e70u);
-  /*58e6e*/ r3 = LD32((r3 + 0x0u));
+  /*58e6e*/ r3 = rc_memory_offset(s, (const uint8_t*)swd_battle_participants->party);
   /*58e70*/ r0 = r2 * r0 + r3;
   /*58e74*/ EXIT((B + 0x89cbdu));
 L_exit:
@@ -7572,7 +7572,7 @@ L_58ea0: RC_BLOCK(0x58ea0u);
   /*58eac*/ if (fz) { { RC_TICK(); goto L_58e9a; } }
   /*58eae*/ /* =5900c */ r2 = 0xffffee1cu;
   /*58eb0*/ { uint32_t r_ = 0x0u; NZ(r_); r5 = r_; }
-  /*58eb2*/ r4 = LD32((r8 + r2));
+  /*58eb2*/ r4 = rc_memory_offset(s, (const uint8_t*)swd_battle_participants->party);
   /*58eb6*/ goto L_58eca;
 L_58eb8: RC_BLOCK(0x58eb8u);
   /*58eb8*/ r3 = LD32((r9 + 0x0u));
@@ -7603,7 +7603,7 @@ L_58ed4: RC_BLOCK(0x58ed4u);
   /*58ef2*/ r1 = r6;
   /*58ef4*/ r6 = r5;
   /*58ef6*/ r5 = r1;
-  /*58ef8*/ r10 = LD32((r8 + r0));
+  /*58ef8*/ r10 = rc_memory_offset(s, (const uint8_t*)swd_battle_participants->monsters);
   /*58efc*/ ST32((sp + 0x4u), r4);
   /*58efe*/ r4 = r12;
   /*58f00*/ goto L_58f16;
@@ -7763,7 +7763,7 @@ L_59072: RC_BLOCK(0x59072u);
   /*59080*/ r6 = r10 - 0x4u;
   /*59084*/ r7 = rc_memory_offset(s, sp) + 0x8u;
   /*59086*/ { uint32_t r_ = 0x0u; NZ(r_); r5 = r_; }
-  /*59088*/ r4 = LD32((r9 + r3));
+  /*59088*/ r4 = rc_memory_offset(s, (const uint8_t*)swd_battle_participants->monsters);
 L_5908c: RC_BLOCK(0x5908cu);
   /*5908c*/ r0 = r4;
   /*5908e*/ r2 = r7;
@@ -7789,7 +7789,7 @@ L_590b0: RC_BLOCK(0x590b0u);
   /*590c0*/ r10 = r10 + 0x4cu;
   /*590c4*/ r7 = rc_memory_offset(s, sp) + 0x8u;
   /*590c6*/ { uint32_t r_ = 0x14u; NZ(r_); r5 = r_; }
-  /*590c8*/ r4 = LD32((r9 + r3));
+  /*590c8*/ r4 = rc_memory_offset(s, (const uint8_t*)swd_battle_participants->party);
 L_590cc: RC_BLOCK(0x590ccu);
   /*590cc*/ r0 = r4;
   /*590ce*/ r2 = r7;
@@ -8066,8 +8066,8 @@ L_592ec: RC_BLOCK(0x592ecu);
   /*5932e*/ r7 = LD32((sp + 0xcu));
   /*59330*/ r2 = r9 - 0x14u;
   /*59334*/ /* =596c8 */ r3 = 0xffffee1cu;
-  /*59336*/ r0 = 0x3218u;
-  /*5933a*/ r3 = LD32((r7 + r3));
+  /*59336*/ r0 = (uint32_t)sizeof(SwdBattlePartyMember);
+  /*5933a*/ r3 = rc_memory_offset(s, (const uint8_t*)swd_battle_participants->party);
   /*5933c*/ r0 = r0 * r2 + r3;
   /*59340*/ r14 = B + 0x59345u; CALL(swd_f_000899ec, B + 0x899edu, B + 0x59345u);
 L_59344: RC_BLOCK(0x59344u);
@@ -8405,9 +8405,9 @@ L_59616: RC_BLOCK(0x59616u);
   /*5961c*/ { RC_TICK(); goto L_5947c; }
 L_5961e: RC_BLOCK(0x5961eu);
   /*5961e*/ r6 = LD32((sp + 0xcu));
-  /*59620*/ r0 = 0x2dfcu;
+  /*59620*/ r0 = (uint32_t)sizeof(SwdBattleRole);
   /*59624*/ /* =596e4 */ r3 = 0xffffee18u;
-  /*59626*/ r3 = LD32((r6 + r3));
+  /*59626*/ r3 = rc_memory_offset(s, (const uint8_t*)swd_battle_participants->monsters);
   /*59628*/ r0 = r0 * r9 + r3;
   /*5962c*/ r14 = B + 0x59631u; CALL(swd_f_000899ec, B + 0x899edu, B + 0x59631u);
 L_59630: RC_BLOCK(0x59630u);
@@ -8568,7 +8568,7 @@ L_5972c: RC_BLOCK(0x5972cu);
   /*59742*/ if ((fz || fn != fv)) { goto L_59762; }
   /*59744*/ /* =59e20 */ r3 = 0xffffee18u;
   /*59748*/ { uint32_t r_ = 0x0u; NZ(r_); r6 = r_; }
-  /*5974a*/ r4 = LD32((r5 + r3));
+  /*5974a*/ r4 = rc_memory_offset(s, (const uint8_t*)swd_battle_participants->monsters);
 L_5974c: RC_BLOCK(0x5974cu);
   /*5974c*/ r0 = r4;
   /*5974e*/ r6 = ADDS(r6, 0x1u, 0);
@@ -8587,7 +8587,7 @@ L_59762: RC_BLOCK(0x59762u);
   /*5976c*/ if ((fz || fn != fv)) { goto L_59790; }
   /*5976e*/ /* =59e28 */ r3 = 0xffffee1cu;
   /*59772*/ r8 = 0x0u;
-  /*59776*/ r4 = LD32((r5 + r3));
+  /*59776*/ r4 = rc_memory_offset(s, (const uint8_t*)swd_battle_participants->party);
 L_59778: RC_BLOCK(0x59778u);
   /*59778*/ r0 = r4;
   /*5977a*/ r8 = r8 + 0x1u;

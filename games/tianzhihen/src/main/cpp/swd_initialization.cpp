@@ -3,7 +3,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <memory>
 #include <stdexcept>
+#include <utility>
 
 #include <SDL_error.h>
 
@@ -38,6 +40,7 @@ static_assert(sizeof(SwdEffect) == 0xb78 && offsetof(SwdEffect, fly_width) == 0x
 extern "C" {
 SwdWater* swd_head_water = nullptr;
 SwdEffect* swd_main_effect = nullptr;
+SwdBattleParticipants* swd_battle_participants = nullptr;
 }
 
 namespace {
@@ -277,58 +280,59 @@ void InitializeFont(Address address) {
 }
 
 static_assert(sizeof(SwdManData) == 0x3c && offsetof(SwdBattlePartyData, active) == 0x48);
-static_assert(sizeof(SwdBattleRole) == 0x2dfc && alignof(SwdBattleRole) == 4 &&
+static_assert(sizeof(SwdRolePosition) == 4 && offsetof(SwdRolePosition, y) == 2);
+static_assert(sizeof(SwdBattleRole) == 0x2e00 && alignof(SwdBattleRole) == alignof(void*) &&
               offsetof(SwdBattleRole, party) == 0 && offsetof(SwdBattleRole, opponent_data) == 8 &&
               offsetof(SwdBattleRole, base_stats) == 0x14 &&
+              offsetof(SwdBattleRole, position) == 0xeea &&
+              offsetof(SwdBattleRole, alternate_position) == 0xf06 &&
+              offsetof(SwdBattleRole, alternate_position_active) == 0x29d6 &&
               offsetof(SwdBattleRole, effect_head_data) == 0x2880 &&
               offsetof(SwdBattleRole, status) == 0x292c && offsetof(SwdBattleRole, field_29b8) == 0x29b8 &&
               offsetof(SwdBattleRole, field_2d66) == 0x2d66 && offsetof(SwdBattleRole, field_2dba) == 0x2dba);
 
-struct BattlePartyMember {
-    SwdBattleRole role;
-    std::byte reserved_2dfc[0x3f4];
-    std::uint16_t field_31f0;
-    std::byte reserved_31f2[0x14];
-    std::uint16_t field_3206;
-    std::byte reserved_3208[0x10];
-};
-static_assert(sizeof(BattlePartyMember) == 0x3218 && offsetof(BattlePartyMember, field_3206) == 0x3206);
+static_assert(sizeof(SwdBattlePartyMember) == 0x3218 &&
+              offsetof(SwdBattlePartyMember, field_31f0) == 0x31f0 &&
+              offsetof(SwdBattlePartyMember, field_3206) == 0x3206);
 
 void InitializeBattleRole(SwdBattleRole& role) {
-    role.party = nullptr;
-    role.opponent_data = nullptr;
-    std::ranges::fill(role.base_stats, 0);
-    std::ranges::fill(role.status, 0);
-    role.field_287c = 0;
     role.field_2964 = 15;
     role.field_2968 = 1;
     std::ranges::fill(role.field_29b8, 0x62b);
-    std::ranges::fill(role.field_2c54, 0);
     role.field_2ca2 = 0xffff;
     role.field_2d1a = 4;
-    role.field_2d1e = 0;
     std::ranges::fill(role.field_2d66, 0xff);
-    role.field_2d76[0] = 0;
     role.field_2d76[1] = 2;
     role.field_2d76[2] = 24;
-    role.field_2d76[3] = 0;
-    role.field_2db0 = role.field_2dba = 0;
+}
+
+void DestroyBattleParticipants(SwdBattleParticipants* participants) {
+    if (!participants) {
+        return;
+    }
+    for (auto& member : participants->party) {
+        swd_heap_release(member.role.party);
+        swd_heap_release(member.role.opponent_data);
+    }
+    for (auto& monster : participants->monsters) {
+        swd_heap_release(monster.opponent_data);
+    }
+    swd_heap_release(participants);
 }
 
 void InitializeBattleParticipants() {
-    constexpr Address kParty = 0x1718dc;
-    constexpr Address kMonsters = 0x13812c;
-    for (std::size_t index = 0; index < 10; ++index) {
-        auto& member = *StaticObject<BattlePartyMember>(kParty + index * sizeof(BattlePartyMember));
+    auto* storage = static_cast<SwdBattleParticipants*>(swd_allocate_or_throw(sizeof(SwdBattleParticipants)));
+    std::unique_ptr<SwdBattleParticipants, decltype(&DestroyBattleParticipants)> participants(
+        std::construct_at(storage), DestroyBattleParticipants);
+    for (auto& member : participants->party) {
         InitializeBattleRole(member.role);
-        member.field_31f0 = member.field_3206 = 0;
         member.role.party = static_cast<SwdBattlePartyData*>(swd_allocate_zeroed_buffer(sizeof(SwdBattlePartyData)));
     }
-    for (std::size_t index = 0; index < 20; ++index) {
-        auto& monster = *StaticObject<SwdBattleRole>(kMonsters + index * sizeof(SwdBattleRole));
+    for (auto& monster : participants->monsters) {
         InitializeBattleRole(monster);
         monster.opponent_data = static_cast<SwdOpponentData*>(swd_allocate_zeroed_buffer(SWD_OPPONENT_DATA_SIZE));
     }
+    swd_battle_participants = participants.release();
 }
 
 static_assert(offsetof(SwdBattleField, positions) == 0x3aa4);
@@ -442,6 +446,10 @@ void InitializeDisplay(Address offset) {
 }
 
 }  // namespace
+
+void ReleaseBattleParticipants() {
+    DestroyBattleParticipants(std::exchange(swd_battle_participants, nullptr));
+}
 
 void InitializeGameObjects() {
     // Preserve the original order for constructors that populate other global objects.

@@ -170,6 +170,7 @@ struct GameResources {
                 Cleanup(code, GameFunction::DestroyFile, {StaticObjectArgument(offset)});
             }
         }
+        ReleaseBattleParticipants();
     }
 
     GameCode& code;
@@ -229,10 +230,10 @@ void RunRootDialog(GameCode& code) {
 int RunGame() {
     SDL_SetMainReady();
     InitializeGameStorage();
-    InitializeGameObjects();
     GameCode code;
-    ApplyPendingVolume();
     GameResources resources{code};
+    InitializeGameObjects();
+    ApplyPendingVolume();
     Log("init", "main init");
     Call(code, GameFunction::FileInit, {StaticObjectArgument(kFileIO)});
     resources.files = true;
