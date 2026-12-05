@@ -39,7 +39,11 @@ POLL_GAME = {
     0x529ec: "r0 = swd_handle_common_event(event, (LD32((r0 + 4u)) & 8u) != 0);",
     0x529f8: "r3 = event->type;",
     0x52a20: "r3 = (uint32_t)event->key.keysym.scancode;",
-    0x52a4e: "r2 = event->type;",
+    0x52a4e: """r2 = event->type;
+int menu_key = (r2 == SDL_KEYDOWN || r2 == SDL_KEYUP) && swd_consume_main_menu_key(
+    event->key.keysym.scancode, r2 == SDL_KEYDOWN, event->key.repeat,
+    LD32((B + 0x191d6cu) /* fcs_Level */));
+if (menu_key) { RC_TICK(); goto L_529d8; }""",
     0x52a6c: "r7 = (uint32_t)event->key.keysym.scancode;",
     0x52a8e: "",
     0x52a94: "r0 = swd_poll_game_event();",

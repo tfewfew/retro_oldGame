@@ -41,7 +41,7 @@ enum {
     SWD_MENU_NEXT_TAB = 2,
     SWD_MENU_OPEN_TAB = 3,
 };
-void swd_record_main_menu_key(int scancode);
+int swd_consume_main_menu_key(int scancode, int pressed, int repeat, int menu_level);
 int swd_take_main_menu_key(void);
 
 #ifdef __cplusplus

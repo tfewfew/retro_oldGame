@@ -3,7 +3,6 @@
 #include <SDL_log.h>
 
 #include "swd_aot.h"
-#include "swd_input.h"
 
 namespace {
 // The engine can suspend a translated function at a call and resume at a
@@ -46,9 +45,6 @@ extern "C" const SDL_Event* swd_current_event() {
 extern "C" int swd_poll_game_event() {
     swd::ApplyPendingVolume();
     const int available = SDL_PollEvent(&current_event);
-    if (available && current_event.type == SDL_KEYDOWN && !current_event.key.repeat) {
-        swd_record_main_menu_key(current_event.key.keysym.scancode);
-    }
     if (available && current_event.type == SDL_DROPFILE) {
         // The game has no file-drop action.
         SDL_free(current_event.drop.file);

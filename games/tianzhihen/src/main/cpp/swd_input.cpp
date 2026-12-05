@@ -6,6 +6,7 @@
 #include <jni.h>
 
 #include <atomic>
+#include <bitset>
 #include <cstring>
 #include <mutex>
 #include <optional>
@@ -37,6 +38,7 @@ std::atomic<unsigned> movement{0};
 bool moving_with_controller = false;
 int root_menu_selection = 0;
 int main_menu_key = 0;
+std::bitset<SDL_NUM_SCANCODES> consumed_menu_keys;
 
 bool field_movement_active() {
     // The save/load extension can run while the last published mode is still 7.
@@ -169,17 +171,31 @@ extern "C" int swd_root_menu_key(int scancode, int repeat) {
     return 0;
 }
 
-extern "C" void swd_record_main_menu_key(int scancode) {
-    if (SWD_GAME_READ(ui_mode) != kMainMenu) {
-        return;
-    }
+extern "C" int swd_consume_main_menu_key(int scancode, int pressed, int repeat, int menu_level) {
+    int action;
     switch (scancode) {
-        case SDL_SCANCODE_LEFT: main_menu_key = SWD_MENU_PREVIOUS_TAB; break;
-        case SDL_SCANCODE_RIGHT: main_menu_key = SWD_MENU_NEXT_TAB; break;
+        case SDL_SCANCODE_LEFT: action = SWD_MENU_PREVIOUS_TAB; break;
+        case SDL_SCANCODE_RIGHT: action = SWD_MENU_NEXT_TAB; break;
         case SDL_SCANCODE_DOWN:
-        case SDL_SCANCODE_SPACE: main_menu_key = SWD_MENU_OPEN_TAB; break;
-        default: break;
+        case SDL_SCANCODE_SPACE: action = SWD_MENU_OPEN_TAB; break;
+        default: return 0;
     }
+    const bool consumed = consumed_menu_keys.test(scancode);
+    if (!pressed) {
+        // The original menu activates on release, which may land in the newly opened panel.
+        consumed_menu_keys.reset(scancode);
+        return consumed;
+    }
+    if (repeat) {
+        return consumed;
+    }
+    const bool on_tab_bar = menu_level == 1 && SWD_GAME_READ(ui_mode) == kMainMenu
+                            && SWD_GAME_READ(extension_mode) == 0;
+    consumed_menu_keys.set(scancode, on_tab_bar);
+    if (on_tab_bar) {
+        main_menu_key = action;
+    }
+    return on_tab_bar;
 }
 
 extern "C" int swd_take_main_menu_key() {
