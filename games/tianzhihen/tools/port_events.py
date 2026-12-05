@@ -94,11 +94,11 @@ MAIN_MENU_KEYS = {
     0x9f588: """int key = swd_take_main_menu_key();
 if (key && LD32(LD32(r5 + 0xfffff7c0u)) == 1u) {
   // Menu group 1 is the tab bar. Reuse mainArrowLeft, mainArrowRight and mainExecute.
-  uint32_t callback;
+  const rc_func* callback;
   switch (key) {
-    case SWD_MENU_PREVIOUS_TAB: callback = B + 0xae6b5u; break;
-    case SWD_MENU_NEXT_TAB: callback = B + 0xae729u; break;
-    case SWD_MENU_OPEN_TAB: callback = B + 0xae7a5u; break;
+    case SWD_MENU_PREVIOUS_TAB: callback = &swd_menu_mainArrowLeft; break;
+    case SWD_MENU_NEXT_TAB: callback = &swd_menu_mainArrowRight; break;
+    case SWD_MENU_OPEN_TAB: callback = &swd_menu_mainExecute; break;
     default: callback = 0; break;
   }
   if (callback) {
@@ -107,7 +107,10 @@ if (key && LD32(LD32(r5 + 0xfffff7c0u)) == 1u) {
     r6 = LD32(r13 + 8u);
     r14 = LD32(r13 + 12u);
     r13 += 16u;
-    EXIT(callback);
+    RC_SYNC_OUT();
+    rc_jump_offset(s, B + callback->addr);
+    callback->fn(s);
+    return;
   }
 }
 r3 = 0xffffebb8u;""",

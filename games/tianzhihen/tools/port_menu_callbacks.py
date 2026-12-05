@@ -11,19 +11,54 @@ from scan_layouts import function_bodies
 from source_inputs import SWD_GOT_BASE, write_changed
 
 
-MENU_HANDLER_SLOTS = (0xe0470, 0xe0474, 0xe0480, 0xe0484, 0xe0488, 0xe048c, 0xe04b0, 0xe04b8)
+MENU_HANDLER_SLOTS = (0xe046c, 0xe0470, 0xe0474, 0xe0478, 0xe047c, 0xe0480, 0xe0484, 0xe0488,
+                      0xe048c, 0xe0490, 0xe04b0, 0xe04b8, 0xe04d4, 0xe0798)
+MENU_TABLES = {
+    0xe06bc: "swd_MainConstructTable",
+    0xe0890: "swd_MainRenderTable",
+    0xe08b0: "swd_MainDestructTable",
+}
 MOUSE_LOAD = 0x9f584
 MOUSE_CALL = 0x9f586
 # Console30 keeps the GOT base in r5 across the callback and resumes at
 # internal labels. The general trace cannot recover r5 at every resume.
 CONSOLE_READS = (
     (0xe0474, 0x9f5b6, "r3", 0x9f5b8, 0x9f5ba, 0x9f5bc),
+    (0xe0478, 0x9f5c8, "r3", 0x9f5ce, 0x9f5d0, 0x9f5d2),
+    (0xe047c, 0x9f624, "r3", 0x9f626, 0x9f628, 0x9f62a),
+    (0xe0478, 0x9f634, "r3", 0x9f636, 0x9f638, 0x9f63a),
     (0xe0480, 0x9f656, "r3", 0x9f658, 0x9f65a, 0x9f65c),
     (0xe0484, 0x9f670, "r3", 0x9f672, 0x9f674, 0x9f676),
     (0xe0488, 0x9f68a, "r1", 0x9f69a, 0x9f69c, 0x9f69e),
     (0xe048c, 0x9f6b4, "r1", 0x9f6c4, 0x9f6c6, 0x9f6c8),
+    (0xe0490, 0x9f6d4, "r3", 0x9f6d6, 0x9f6d8, 0x9f6da),
 )
 CONSOLE_SOURCE = "swd_funcs_021.c"
+TABLE_READS = (
+    ("swd_funcs_022.c", 0xe06bc, 0xa2308, 0xa230c),
+    ("swd_funcs_024.c", 0xe06bc, 0xae7d8, 0xae7dc),
+    ("swd_funcs_024.c", 0xe0890, 0xae98e, 0xae992),
+    ("swd_funcs_024.c", 0xe08b0, 0xae90e, 0xae912),
+)
+# The three action values come from the last register definitions on each
+# incoming path to the shared stores in SetVFunctionGroup.
+ACTION_TAILS = (
+    (0x9fe76, 0x9fe70, 0x9fe6a, 0x9fe74),
+    (0x9fee0, 0x9fedc, 0x9fed6, 0x9fee0),
+    (0x9ff68, 0x9ff62, 0x9ff5c, 0x9ff66),
+    (0x9ffe2, 0x9ffdc, 0x9ffd6, 0x9ffe0),
+    (0xa004e, 0xa0048, 0xa0042, 0xa004c),
+    (0xa00b0, 0xa00aa, 0xa00a4, 0xa00ae),
+    (0xa011c, 0xa0116, 0xa0110, 0xa011a),
+    (0xa017e, 0xa0178, 0xa0172, 0xa017c),
+    (0xa01e0, 0xa01da, 0xa01d4, 0xa01de),
+)
+ACTION_STORES = {0x9fee2, 0x9fee8, 0x9feee}
+MOUSE_TRANSFERS = (
+    ("swd_funcs_022.c", 0xa7974, 0xa7976, 0xa7978, "r1", "fMouseMain", "fTempPtr"),
+    ("swd_funcs_023.c", 0xa8a8c, 0xa8a8e, 0xa8a90, "r0", "fTempPtr", "fMouseMain"),
+    ("swd_funcs_023.c", 0xa8c0e, 0xa8c10, 0xa8c12, "r0", "fTempPtr", "fMouseMain"),
+)
 
 
 def callback_name(symbol):
@@ -34,7 +69,7 @@ def callback_name(symbol):
 
 
 def menu_bindings(got):
-    return {slot: "swd_" + got[slot].symbol for slot in MENU_HANDLER_SLOTS}
+    return {**{slot: "swd_" + got[slot].symbol for slot in MENU_HANDLER_SLOTS}, **MENU_TABLES}
 
 
 def menu_function_bindings(lifted):
@@ -45,20 +80,53 @@ def menu_function_bindings(lifted):
         r"^const rc_func (swd_menu_\w+) = \{(0x[0-9a-f]+)u, ", table.read_text(encoding="utf-8"), re.M)}
 
 
-def require_console_instruction(source, pc, statement):
+def require_instruction(source, pc, statement):
     pattern = rf"^  /\*{pc:x}\*/ (?:/\* =[0-9a-f]+ \*/ )?{re.escape(statement)}$"
     if not re.search(pattern, source, re.M):
-        raise ValueError(f"Changed Console30 GOT reference at {pc:#x}")
+        raise ValueError(f"Changed menu GOT reference at {pc:#x}")
 
 
 def native_invocation(source, edits, native, load, call):
     callback = f"callback_{load:x}"
     ret = f"B + {call + 3:#x}u"
-    require_console_instruction(source, call, f"{{ uint32_t t_ = r3; r14 = {ret}; CALLX(t_, {ret}); }}")
+    require_instruction(source, call, f"{{ uint32_t t_ = r3; r14 = {ret}; CALLX(t_, {ret}); }}")
     edits[load] = (f"const rc_func* {callback} = {native}; "
                    f"r3 = {callback} ? B + {callback}->addr : 0u;")
     edits[call] = (f"r14 = {ret}; if ({callback}) {{ CALL({callback}->fn, r3, {ret}); }} "
                    f"else {{ CALLX(0u, {ret}); }}")
+
+
+def group_actions(console, module, got, edits, define):
+    statements = {int(pc, 16): COMMENT.sub("", code).strip() for pc, code in
+                  re.findall(r"^  /\*([0-9a-f]+)\*/ (.*)$", console, re.M)}
+    jumps = {pc for pc, text in statements.items() if "goto L_9fee2;" in text}
+    if jumps != {end for end, _, _, render in ACTION_TAILS if render != end}:
+        raise ValueError("Changed SetVFunctionGroup action branches")
+    require_instruction(console, 0x9fdb4, "r4 = 0x40f1cu;")
+    require_instruction(console, 0x9fdb8, "r4 = r4 + (B + 0x9fdbcu);")
+    for end, execute, cancel, render in ACTION_TAILS:
+        execute_value = re.fullmatch(r"r2 = \(B \+ (0x[0-9a-f]+)u\);", statements[execute])
+        if not execute_value:
+            raise ValueError(f"Changed execute binding at {execute:#x}")
+        targets = [int(execute_value[1], 16)]
+        for register, pc in (("r5", cancel), ("r1", render)):
+            match = re.fullmatch(rf"{register} = (0x[0-9a-f]+)u;", statements[pc])
+            if not match:
+                raise ValueError(f"Changed menu callback displacement at {pc:#x}")
+            slot = (SWD_GOT_BASE + int(match[1], 16)) & MASK
+            record = got[slot]
+            if record.kind != "FUNCTION" or read_word(module.initial, slot, 4) != module.base + record.target:
+                raise ValueError(f"Unexpected menu callback target at {slot:#x}")
+            targets.append(record.target)
+        for pc in (execute, cancel, render):
+            edits[pc] = ""
+        fields = ("swd_fExecute", "swd_fCancel", "swd_fRenderWorkSpace")
+        assignments = " ".join(f"{name} = {define(target)};" for name, target in zip(fields, targets, strict=True))
+        edits[end] = assignments if end == render else assignments + " " + statements[end]
+    for pc in ACTION_STORES | {0x9fee4, 0x9fee6, 0x9feea, 0x9feec}:
+        edits[pc] = ""
+    # These temporaries held table displacements on exit from the void setter.
+    edits[0x9feee] = "r0 = 0u; r1 = 0u; r2 = 0u; r3 = 0u;"
 
 
 def port_menu_callbacks(db, module, lifted, got):
@@ -68,31 +136,86 @@ def port_menu_callbacks(db, module, lifted, got):
     for address in module.initial:
         refs[read_word(module.initial, address, 4) - module.base].add(address)
     for target, slot in fields.items():
-        if got[slot].size != 4 or read_word(module.initial, target, 4) or refs[target] != {slot}:
+        expected_size = 32 if slot in MENU_TABLES else 4
+        if (got[slot].size != expected_size or read_word(module.initial, target, expected_size)
+                or refs[target] != {slot}):
             raise ValueError(f"Unexpected storage for {got[slot].symbol}")
 
     functions = {}
     edits = defaultdict(dict)
-    console = (lifted / CONSOLE_SOURCE).read_text(encoding="utf-8")
+
+    def define(target):
+        function, symbol = module.entries[target]
+        name = callback_name(symbol)
+        functions[target] = (function, name)
+        return f"&{name}"
+
+    sources = {file: (lifted / file).read_text(encoding="utf-8") for file in
+               {CONSOLE_SOURCE, *(read[0] for read in TABLE_READS), *(read[0] for read in MOUSE_TRANSFERS)}}
+    console = sources[CONSOLE_SOURCE]
+    group_actions(console, module, got, edits[CONSOLE_SOURCE], define)
+    transfers = {}
+    for file, load, clear, assign, register, source, target in MOUSE_TRANSFERS:
+        callback = f"callback_{load:x}"
+        edits[file][load] = (f"const rc_func* {callback} = swd_{source}; "
+                             f"{register} = {callback} ? B + {callback}->addr : 0u;")
+        edits[file][clear] = f"swd_{source} = 0;"
+        discard_addresses = " r1 = 0u; r2 = 0u;" if target == "fMouseMain" else ""
+        edits[file][assign] = f"swd_{target} = {callback};{discard_addresses}"
+        transfers[load] = ("LD32", source)
+        transfers[clear] = ("ST32", source)
+        transfers[assign] = ("ST32", target)
+
+    direct_reads = {
+        MOUSE_LOAD: ("fMouseSub", MOUSE_CALL),
+        0x9f57a: ("fMouseMain", 0x9f57e),
+        0xa1fe8: ("fRenderWorkSpace", 0xa1fea),
+    }
+    table_counts = defaultdict(set)
     for addr, slot in fields.items():
-        for file, pc, op, width, stored in db.execute("""
-            SELECT f.file, m.pc, m.operation, m.width, m.stored_value
+        for file, pc, op, width, offset, stored in db.execute("""
+            SELECT f.file, m.pc, m.operation, m.width, m.offset, m.stored_value
             FROM memory m JOIN functions f USING (function)
-            WHERE m.origin = 'module' AND m.offset = ?
-        """, (addr,)):
-            if op == "LD32" and file == CONSOLE_SOURCE and pc == MOUSE_LOAD and got[slot].symbol == "fMouseSub":
-                native_invocation(console, edits[file], names[slot], MOUSE_LOAD, MOUSE_CALL)
+            WHERE m.origin = 'module' AND m.offset < ? AND m.offset + m.width > ?
+            ORDER BY m.pc, m.rowid
+        """, (addr + got[slot].size, addr)):
+            label = got[slot].symbol
+            if op == "LD32" and pc in direct_reads and label == direct_reads[pc][0]:
+                native_invocation(sources[file], edits[file], names[slot], pc, direct_reads[pc][1])
+                continue
+            if pc in transfers and (op, label) == transfers.pop(pc):
+                continue
+            if pc in ACTION_STORES and op == "ST32" and file == CONSOLE_SOURCE:
+                continue
+            if op == "ST32" and width == 4 and stored == "0x0" and slot not in MENU_TABLES:
+                edits[file][pc] = f"{names[slot]} = 0;"
                 continue
             match = re.fullmatch(r"module \+ (0x[0-9a-f]+)", stored or "")
             if op != "ST32" or width != 4 or match is None:
-                raise ValueError(f"Unresolved menu callback {got[slot].symbol} at {pc:#x}")
-            target = int(match[1], 16)
-            function, symbol = module.entries[target]
-            name = callback_name(symbol)
-            functions[target] = (function, name)
-            edits[file][pc] = f"{names[slot]} = &{name};"
-    if len({name for _, name in functions.values()}) != len(functions) or MOUSE_LOAD not in edits[CONSOLE_SOURCE]:
+                raise ValueError(f"Unresolved menu callback {label} at {pc:#x}")
+            name = names[slot]
+            if slot in MENU_TABLES:
+                if file != "swd_funcs_024.c" or (offset - addr) % 4:
+                    raise ValueError(f"Unexpected {label} entry write at {pc:#x}")
+                index = (offset - addr) // 4
+                if index in table_counts[slot]:
+                    raise ValueError(f"Repeated {label} entry at {index}")
+                table_counts[slot].add(index)
+                name = f"{name}[{index}]"
+            edits[file][pc] = f"{name} = {define(int(match[1], 16))};"
+    if (len({name for _, name in functions.values()}) != len(functions) or transfers
+            or any(table_counts[slot] != set(range(7)) for slot in MENU_TABLES)
+            or any(not any(pc in changes for changes in edits.values()) for pc in direct_reads)):
         raise ValueError("Incomplete or ambiguous menu callback definitions")
+
+    for file, slot, load, call in TABLE_READS:
+        require_instruction(sources[file], load, "r3 = LD32((r3 + (r2 << 2)));")
+        array = names[slot]
+        entry = f"r2 < sizeof({array}) / sizeof(*{array}) ? {array}[r2] : 0"
+        native_invocation(sources[file], edits[file], entry, load, call)
+    # MainReset returns void and only used its volatile registers to populate
+    # the former address tables. The saved registers are restored as before.
+    edits["swd_funcs_024.c"][0xae62e] += " r0 = 0u; r1 = 0u; r2 = 0u; r3 = 0u;"
 
     for slot, displacement, register, slot_load, load, call in CONSOLE_READS:
         suffix = (slot - SWD_GOT_BASE) & MASK
@@ -100,7 +223,7 @@ def port_menu_callbacks(db, module, lifted, got):
                      (slot_load, f"r3 = LD32((r5 + {register}));"),
                      (load, "r3 = LD32((r3 + 0x0u));"))
         for pc, statement in originals:
-            require_console_instruction(console, pc, statement)
+            require_instruction(console, pc, statement)
         edits[CONSOLE_SOURCE][displacement] = "r1 = 0u;" if register == "r1" else ""
         edits[CONSOLE_SOURCE][slot_load] = ""
         native_invocation(console, edits[CONSOLE_SOURCE], names[slot], load, call)
@@ -110,7 +233,8 @@ def port_menu_callbacks(db, module, lifted, got):
     field_literals = {(slot - SWD_GOT_BASE) & MASK: got[slot].target for slot in names}
     fn_literals = {(slot - SWD_GOT_BASE) & MASK: target for slot, target in function_slots.items()}
     live_function_slots = set()
-    old_fields = fields.keys() | field_literals.keys() | names.keys()
+    old_fields = ({offset for target, slot in fields.items() for offset in range(target, target + got[slot].size, 4)}
+                  | field_literals.keys() | names.keys())
 
     for path in sorted(lifted.glob("swd_funcs_*.c")):
         source = path.read_text(encoding="utf-8")
@@ -147,10 +271,11 @@ def port_menu_callbacks(db, module, lifted, got):
             write_changed(path, updated.encode("utf-8"))
 
     banner = "// Generated by port_menu_callbacks.py from the pinned release.\n"
-    declarations = [f"extern const rc_func* {name};" for name in names.values()]
+    storage = [f"const rc_func* {name}{'[8]' if slot in MENU_TABLES else ''};" for slot, name in names.items()]
+    declarations = [f"extern {declaration}" for declaration in storage]
     declarations.extend(f"extern const rc_func {name};" for _, name in functions.values())
     header = banner + '#pragma once\n\n#include "rc_runtime.h"\n\n' + "\n".join(declarations) + "\n"
-    definitions = [f"const rc_func* {name};" for name in names.values()]
+    definitions = storage
     definitions.extend(f"const rc_func {name} = {{{target:#x}u, {function}, 0}};"
                        for target, (function, name) in functions.items())
     source = banner + '#include "swd_decls.h"\n#include "swd_menu_callbacks.h"\n\n' + "\n".join(definitions) + "\n"
@@ -158,5 +283,7 @@ def port_menu_callbacks(db, module, lifted, got):
     write_changed(lifted / "swd_menu_callbacks.c", source.encode("utf-8"))
     retired_functions = {slot for slot, target in function_slots.items()
                          if slot not in live_function_slots and refs[target] == {slot}}
-    print(f"{len(fields)} native menu handlers and {len(retired_functions)} retired menu function words")
-    return {(addr, 4) for addr in fields.keys() | names.keys() | retired_functions}
+    print(f"{len(MENU_HANDLER_SLOTS)} native menu handlers, {len(MENU_TABLES)} callback tables, "
+          f"{len(retired_functions)} retired menu function words")
+    return ({(addr, got[slot].size) for addr, slot in fields.items()}
+            | {(slot, 4) for slot in names.keys() | retired_functions})

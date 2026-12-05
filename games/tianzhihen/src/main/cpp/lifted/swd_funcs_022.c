@@ -197,17 +197,13 @@ L_a22f6: RC_BLOCK(0xa22f6u);
   /*a22f6*/ /* =a242c */ r2 = 0xfffff7c4u;
   /*a22f8*/ { uint32_t r_ = 0x41u; NZ(r_); r3 = r_; }
   /*a22fa*/ ST32((r8 + 0x0u), r3);
-  /*a22fe*/ /* =a2430 */ r3 = 0xfffff9e4u;
   /*a2300*/ r2 = (B + 0x191d68u) /* fcs_Main */;
-  /*a2302*/ r3 = (B + 0x192e44u) /* MainConstructTable */;
   /*a2304*/ r2 = LD32((r2 + 0x0u));
   /*a2306*/ r2 = ADDS(r2, 0xfffffff4u, 1);
-  /*a2308*/ r3 = LD32((r3 + (r2 << 2)));
-  /*a230c*/ { uint32_t t_ = r3; r14 = B + 0xa230fu; CALLX(t_, B + 0xa230fu); }
+  /*a2308*/ const rc_func* callback_a2308 = r2 < sizeof(swd_MainConstructTable) / sizeof(*swd_MainConstructTable) ? swd_MainConstructTable[r2] : 0; r3 = callback_a2308 ? B + callback_a2308->addr : 0u;
+  /*a230c*/ r14 = B + 0xa230fu; if (callback_a2308) { CALL(callback_a2308->fn, r3, B + 0xa230fu); } else { CALLX(0u, B + 0xa230fu); }
 L_a230e: RC_BLOCK(0xa230eu);
-  /*a230e*/ /* =a2434 */ r3 = 0xfffff794u;
-  /*a2314*/ r3 = (B + 0x192e20u) /* fMouseMain */;
-  /*a2316*/ ST32((r3 + 0x0u), r6);
+  /*a2316*/ swd_fMouseMain = 0;
   /*a231a*/ r2 = (B + 0xa8cc9u);
   /*a231c*/ swd_fMouseSub = &swd_menu_equipMouse;
   /*a231e*/ { RC_TICK(); goto L_a22a8; }
@@ -8301,9 +8297,7 @@ L_a69de: RC_BLOCK(0xa69deu);
   /*a69f2*/ r0 = LD32((r3 + 0x0u));
   /*a69f4*/ { r14 = B + 0xa69f9u; swd_heap_release(swd_game_pointer(m, r0)); r0 = 0; }
 L_a69f8: RC_BLOCK(0xa69f8u);
-  /*a69f8*/ /* =a6a28 */ r3 = 0xfffffac0u;
-  /*a69fa*/ r3 = (B + 0x1934acu) /* fTempPtr */;
-  /*a69fc*/ ST32((r3 + 0x0u), r4);
+  /*a69fc*/ swd_fTempPtr = 0;
   /*a69fe*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v6_ = LD32(a_ + 12u); uint32_t v7_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
@@ -9972,18 +9966,14 @@ L_a7948: RC_BLOCK(0xa7948u);
   /*a7956*/ if (fz) { { RC_TICK(); goto L_a72f2; } }
   /*a795a*/ /* =a7b58 */ r3 = 0xfffff980u;
   /*a795c*/ r4 = 0x100u;
-  /*a7960*/ /* =a7b5c */ r1 = 0xfffff794u;
   /*a7962*/ { uint32_t r_ = 0x5u; NZ(r_); r5 = r_; }
-  /*a7964*/ /* =a7b60 */ r2 = 0xfffffac0u;
   /*a7966*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
   /*a7968*/ r3 = (B + 0x191d84u) /* HelpPopup */;
   /*a796a*/ ST32((r9 + 0x0u), r5);
   /*a796e*/ ST32((r3 + 0x0u), r4);
-  /*a7970*/ r3 = (B + 0x192e20u) /* fMouseMain */;
-  /*a7972*/ r2 = (B + 0x1934acu) /* fTempPtr */;
-  /*a7974*/ r1 = LD32((r3 + 0x0u));
-  /*a7976*/ ST32((r3 + 0x0u), r0);
-  /*a7978*/ ST32((r2 + 0x0u), r1);
+  /*a7974*/ const rc_func* callback_a7974 = swd_fMouseMain; r1 = callback_a7974 ? B + callback_a7974->addr : 0u;
+  /*a7976*/ swd_fMouseMain = 0;
+  /*a7978*/ swd_fTempPtr = callback_a7974;
   /*a797a*/ { RC_TICK(); goto L_a72f2; }
 L_a797c: RC_BLOCK(0xa797cu);
   /*a797c*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }

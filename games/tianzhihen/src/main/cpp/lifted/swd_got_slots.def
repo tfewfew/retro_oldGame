@@ -1027,16 +1027,16 @@ SWD_GOT_SLOT(0x0e045c, RELATIVE, OBJECT, 0x0019224c, 0x98, "mItemPic", 0x0669224
 SWD_GOT_SLOT(0x0e0460, RELATIVE, OBJECT, 0x00191fec, 0x260, "ricon", 0x06691fec)
 SWD_GOT_SLOT(0x0e0464, RELATIVE, OBJECT, 0x00191f54, 0x98, "mMainIcon", 0x06691f54)
 SWD_GOT_SLOT(0x0e0468, RELATIVE, OBJECT, 0x00191ebc, 0x98, "eBody", 0x06691ebc)
-SWD_GOT_SLOT(0x0e046c, RELATIVE, OBJECT, 0x00192e20, 0x4, "fMouseMain", 0x06692e20)
+SWD_GOT_SLOT(0x0e046c, RELATIVE, OBJECT, 0x00192e20, 0x4, "fMouseMain", 0x00000000) // native: swd_fMouseMain
 SWD_GOT_SLOT(0x0e0470, RELATIVE, OBJECT, 0x00192e1c, 0x4, "fMouseSub", 0x00000000) // native: swd_fMouseSub
 SWD_GOT_SLOT(0x0e0474, RELATIVE, OBJECT, 0x00192e00, 0x4, "fShiftTab", 0x00000000) // native: swd_fShiftTab
-SWD_GOT_SLOT(0x0e0478, RELATIVE, OBJECT, 0x00192df4, 0x4, "fCancel", 0x06692df4)
-SWD_GOT_SLOT(0x0e047c, RELATIVE, OBJECT, 0x00192df8, 0x4, "fExecute", 0x06692df8)
+SWD_GOT_SLOT(0x0e0478, RELATIVE, OBJECT, 0x00192df4, 0x4, "fCancel", 0x00000000) // native: swd_fCancel
+SWD_GOT_SLOT(0x0e047c, RELATIVE, OBJECT, 0x00192df8, 0x4, "fExecute", 0x00000000) // native: swd_fExecute
 SWD_GOT_SLOT(0x0e0480, RELATIVE, OBJECT, 0x00192e0c, 0x4, "fPageUp", 0x00000000) // native: swd_fPageUp
 SWD_GOT_SLOT(0x0e0484, RELATIVE, OBJECT, 0x00192e10, 0x4, "fPageDown", 0x00000000) // native: swd_fPageDown
 SWD_GOT_SLOT(0x0e0488, RELATIVE, OBJECT, 0x00192e14, 0x4, "fArrowUp", 0x00000000) // native: swd_fArrowUp
 SWD_GOT_SLOT(0x0e048c, RELATIVE, OBJECT, 0x00192e18, 0x4, "fArrowDown", 0x00000000) // native: swd_fArrowDown
-SWD_GOT_SLOT(0x0e0490, RELATIVE, OBJECT, 0x00192dfc, 0x4, "fEnd", 0x06692dfc)
+SWD_GOT_SLOT(0x0e0490, RELATIVE, OBJECT, 0x00192dfc, 0x4, "fEnd", 0x00000000) // native: swd_fEnd
 SWD_GOT_SLOT(0x0e0494, RELATIVE, OBJECT, 0x00191d50, 0x4, "MenuCounter", 0x06691d50)
 SWD_GOT_SLOT(0x0e0498, RELATIVE, OBJECT, 0x00191d6c, 0x4, "fcs_Level", 0x06691d6c)
 SWD_GOT_SLOT(0x0e049c, RELATIVE, OBJECT, 0x00191d68, 0x4, "fcs_Main", 0x06691d68)
@@ -1051,10 +1051,10 @@ SWD_GOT_SLOT(0x0e04bc, RELATIVE, FUNCTION, 0x000a39dd, 0x74, "_Z14BookArrowRight
 SWD_GOT_SLOT(0x0e04c0, RELATIVE, FUNCTION, 0x000a385d, 0x7c, "_Z12BookPageDownv", 0x00000000) // native: swd_menu_BookPageDown
 SWD_GOT_SLOT(0x0e04c4, RELATIVE, FUNCTION, 0x000a38d9, 0x94, "_Z10BookPageUpv", 0x00000000) // native: swd_menu_BookPageUp
 SWD_GOT_SLOT(0x0e04c8, RELATIVE, FUNCTION, 0x000a3a51, 0x1c, "_Z12BookShiftTabv", 0x00000000) // native: swd_menu_BookShiftTab
-SWD_GOT_SLOT(0x0e04cc, RELATIVE, FUNCTION, 0x000a2839, 0x2, "_Z11BookExecutev", 0x065a2839)
-SWD_GOT_SLOT(0x0e04d0, RELATIVE, FUNCTION, 0x000a283d, 0x1c, "_Z9BookAbortv", 0x065a283d)
-SWD_GOT_SLOT(0x0e04d4, RELATIVE, OBJECT, 0x00192df0, 0x4, "fRenderWorkSpace", 0x06692df0)
-SWD_GOT_SLOT(0x0e04d8, RELATIVE, FUNCTION, 0x000a2ded, 0x244, "_Z10BookRenderv", 0x065a2ded)
+SWD_GOT_SLOT(0x0e04cc, RELATIVE, FUNCTION, 0x000a2839, 0x2, "_Z11BookExecutev", 0x00000000) // native: swd_menu_BookExecute
+SWD_GOT_SLOT(0x0e04d0, RELATIVE, FUNCTION, 0x000a283d, 0x1c, "_Z9BookAbortv", 0x00000000) // native: swd_menu_BookAbort
+SWD_GOT_SLOT(0x0e04d4, RELATIVE, OBJECT, 0x00192df0, 0x4, "fRenderWorkSpace", 0x00000000) // native: swd_fRenderWorkSpace
+SWD_GOT_SLOT(0x0e04d8, RELATIVE, FUNCTION, 0x000a2ded, 0x244, "_Z10BookRenderv", 0x00000000) // native: swd_menu_BookRender
 SWD_GOT_SLOT(0x0e04dc, RELATIVE, FUNCTION, 0x000b1571, 0x780, "_Z9propMousev", 0x00000000) // native: swd_menu_propMouse
 SWD_GOT_SLOT(0x0e04e0, RELATIVE, FUNCTION, 0x000aebdd, 0x1a4, "_Z13propArrowDownv", 0x00000000) // native: swd_menu_propArrowDown
 SWD_GOT_SLOT(0x0e04e4, RELATIVE, FUNCTION, 0x000aed81, 0x188, "_Z11propArrowUpv", 0x00000000) // native: swd_menu_propArrowUp
@@ -1063,10 +1063,10 @@ SWD_GOT_SLOT(0x0e04ec, RELATIVE, FUNCTION, 0x000b09a1, 0x114, "_Z14propArrowRigh
 SWD_GOT_SLOT(0x0e04f0, RELATIVE, FUNCTION, 0x000aef09, 0x16c, "_Z12propPageDownv", 0x00000000) // native: swd_menu_propPageDown
 SWD_GOT_SLOT(0x0e04f4, RELATIVE, FUNCTION, 0x000af075, 0x154, "_Z10propPageUpv", 0x00000000) // native: swd_menu_propPageUp
 SWD_GOT_SLOT(0x0e04f8, RELATIVE, FUNCTION, 0x000af1c9, 0x30, "_Z12propShiftTabv", 0x00000000) // native: swd_menu_propShiftTab
-SWD_GOT_SLOT(0x0e04fc, RELATIVE, FUNCTION, 0x000af1f9, 0x5c, "_Z7propEndv", 0x065af1f9)
-SWD_GOT_SLOT(0x0e0500, RELATIVE, FUNCTION, 0x000b0d69, 0x808, "_Z11propExecutev", 0x065b0d69)
-SWD_GOT_SLOT(0x0e0504, RELATIVE, FUNCTION, 0x000b078d, 0x108, "_Z9propAbortv", 0x065b078d)
-SWD_GOT_SLOT(0x0e0508, RELATIVE, FUNCTION, 0x000af255, 0xf34, "_Z10propRenderv", 0x065af255)
+SWD_GOT_SLOT(0x0e04fc, RELATIVE, FUNCTION, 0x000af1f9, 0x5c, "_Z7propEndv", 0x00000000) // native: swd_menu_propEnd
+SWD_GOT_SLOT(0x0e0500, RELATIVE, FUNCTION, 0x000b0d69, 0x808, "_Z11propExecutev", 0x00000000) // native: swd_menu_propExecute
+SWD_GOT_SLOT(0x0e0504, RELATIVE, FUNCTION, 0x000b078d, 0x108, "_Z9propAbortv", 0x00000000) // native: swd_menu_propAbort
+SWD_GOT_SLOT(0x0e0508, RELATIVE, FUNCTION, 0x000af255, 0xf34, "_Z10propRenderv", 0x00000000) // native: swd_menu_propRender
 SWD_GOT_SLOT(0x0e050c, RELATIVE, FUNCTION, 0x000b234d, 0x308, "_Z9RootMousev", 0x00000000) // native: swd_menu_RootMouse
 SWD_GOT_SLOT(0x0e0510, RELATIVE, FUNCTION, 0x000b1dc9, 0x48, "_Z13RootArrowDownv", 0x00000000) // native: swd_menu_RootArrowDown
 SWD_GOT_SLOT(0x0e0514, RELATIVE, FUNCTION, 0x000b1e11, 0x40, "_Z11RootArrowUpv", 0x00000000) // native: swd_menu_RootArrowUp
@@ -1075,23 +1075,23 @@ SWD_GOT_SLOT(0x0e051c, RELATIVE, FUNCTION, 0x000b1fa5, 0xf0, "_Z14RootArrowRight
 SWD_GOT_SLOT(0x0e0520, RELATIVE, FUNCTION, 0x000b1e51, 0x38, "_Z12RootPageDownv", 0x00000000) // native: swd_menu_RootPageDown
 SWD_GOT_SLOT(0x0e0524, RELATIVE, FUNCTION, 0x000b1e89, 0x38, "_Z10RootPageUpv", 0x00000000) // native: swd_menu_RootPageUp
 SWD_GOT_SLOT(0x0e0528, RELATIVE, FUNCTION, 0x000b2095, 0x78, "_Z12RootShiftTabv", 0x00000000) // native: swd_menu_RootShiftTab
-SWD_GOT_SLOT(0x0e052c, RELATIVE, FUNCTION, 0x000b210d, 0x28, "_Z7RootEndv", 0x065b210d)
-SWD_GOT_SLOT(0x0e0530, RELATIVE, FUNCTION, 0x000b2135, 0x7c, "_Z11RootExecutev", 0x065b2135)
-SWD_GOT_SLOT(0x0e0534, RELATIVE, FUNCTION, 0x000b22c1, 0x8c, "_Z9RootAbortv", 0x065b22c1)
-SWD_GOT_SLOT(0x0e0538, RELATIVE, FUNCTION, 0x000b26d1, 0xad0, "_Z10RootRenderv", 0x065b26d1)
-SWD_GOT_SLOT(0x0e053c, RELATIVE, FUNCTION, 0x000ae835, 0x148, "_Z9mainMousev", 0x065ae835)
+SWD_GOT_SLOT(0x0e052c, RELATIVE, FUNCTION, 0x000b210d, 0x28, "_Z7RootEndv", 0x00000000) // native: swd_menu_RootEnd
+SWD_GOT_SLOT(0x0e0530, RELATIVE, FUNCTION, 0x000b2135, 0x7c, "_Z11RootExecutev", 0x00000000) // native: swd_menu_RootExecute
+SWD_GOT_SLOT(0x0e0534, RELATIVE, FUNCTION, 0x000b22c1, 0x8c, "_Z9RootAbortv", 0x00000000) // native: swd_menu_RootAbort
+SWD_GOT_SLOT(0x0e0538, RELATIVE, FUNCTION, 0x000b26d1, 0xad0, "_Z10RootRenderv", 0x00000000) // native: swd_menu_RootRender
+SWD_GOT_SLOT(0x0e053c, RELATIVE, FUNCTION, 0x000ae835, 0x148, "_Z9mainMousev", 0x00000000) // native: swd_menu_mainMouse
 SWD_GOT_SLOT(0x0e0540, RELATIVE, FUNCTION, 0x000ae6a1, 0x2, "_Z12nullFunctionv", 0x00000000) // native: swd_menu_nullFunction
 SWD_GOT_SLOT(0x0e0544, RELATIVE, FUNCTION, 0x000ae6a5, 0x2, "_Z13mainArrowDownv", 0x00000000) // native: swd_menu_mainArrowDown
 SWD_GOT_SLOT(0x0e0548, RELATIVE, FUNCTION, 0x000ae6a9, 0x2, "_Z11mainArrowUpv", 0x00000000) // native: swd_menu_mainArrowUp
-SWD_GOT_SLOT(0x0e054c, RELATIVE, FUNCTION, 0x000ae6b5, 0x74, "_Z13mainArrowLeftv", 0x065ae6b5)
-SWD_GOT_SLOT(0x0e0550, RELATIVE, FUNCTION, 0x000ae729, 0x74, "_Z14mainArrowRightv", 0x065ae729)
+SWD_GOT_SLOT(0x0e054c, RELATIVE, FUNCTION, 0x000ae6b5, 0x74, "_Z13mainArrowLeftv", 0x00000000) // native: swd_menu_mainArrowLeft
+SWD_GOT_SLOT(0x0e0550, RELATIVE, FUNCTION, 0x000ae729, 0x74, "_Z14mainArrowRightv", 0x00000000) // native: swd_menu_mainArrowRight
 SWD_GOT_SLOT(0x0e0554, RELATIVE, FUNCTION, 0x000ae6ad, 0x2, "_Z12mainPageDownv", 0x00000000) // native: swd_menu_mainPageDown
 SWD_GOT_SLOT(0x0e0558, RELATIVE, FUNCTION, 0x000ae6b1, 0x2, "_Z10mainPageUpv", 0x00000000) // native: swd_menu_mainPageUp
 SWD_GOT_SLOT(0x0e055c, RELATIVE, FUNCTION, 0x000ae79d, 0x2, "_Z11mainIconChgv", 0x00000000) // native: swd_menu_mainIconChg
-SWD_GOT_SLOT(0x0e0560, RELATIVE, FUNCTION, 0x000ae7a1, 0x2, "_Z7mainEndv", 0x065ae7a1)
-SWD_GOT_SLOT(0x0e0564, RELATIVE, FUNCTION, 0x000ae7a5, 0x64, "_Z11mainExecutev", 0x065ae7a5)
-SWD_GOT_SLOT(0x0e0568, RELATIVE, FUNCTION, 0x000ae809, 0x2c, "_Z9mainAbortv", 0x065ae809)
-SWD_GOT_SLOT(0x0e056c, RELATIVE, FUNCTION, 0x000ae97d, 0x24, "_Z10mainRenderv", 0x065ae97d)
+SWD_GOT_SLOT(0x0e0560, RELATIVE, FUNCTION, 0x000ae7a1, 0x2, "_Z7mainEndv", 0x00000000) // native: swd_menu_mainEnd
+SWD_GOT_SLOT(0x0e0564, RELATIVE, FUNCTION, 0x000ae7a5, 0x64, "_Z11mainExecutev", 0x00000000) // native: swd_menu_mainExecute
+SWD_GOT_SLOT(0x0e0568, RELATIVE, FUNCTION, 0x000ae809, 0x2c, "_Z9mainAbortv", 0x00000000) // native: swd_menu_mainAbort
+SWD_GOT_SLOT(0x0e056c, RELATIVE, FUNCTION, 0x000ae97d, 0x24, "_Z10mainRenderv", 0x00000000) // native: swd_menu_mainRender
 SWD_GOT_SLOT(0x0e0570, RELATIVE, FUNCTION, 0x000a8cc9, 0x440, "_Z10equipMousev", 0x065a8cc9)
 SWD_GOT_SLOT(0x0e0574, RELATIVE, FUNCTION, 0x000a83a5, 0xe4, "_Z14equipArrowDownv", 0x00000000) // native: swd_menu_equipArrowDown
 SWD_GOT_SLOT(0x0e0578, RELATIVE, FUNCTION, 0x000a8489, 0xe0, "_Z12equipArrowUpv", 0x00000000) // native: swd_menu_equipArrowUp
@@ -1100,10 +1100,10 @@ SWD_GOT_SLOT(0x0e0580, RELATIVE, FUNCTION, 0x000a876d, 0x50, "_Z15equipArrowRigh
 SWD_GOT_SLOT(0x0e0584, RELATIVE, FUNCTION, 0x000a8569, 0xdc, "_Z13equipPageDownv", 0x00000000) // native: swd_menu_equipPageDown
 SWD_GOT_SLOT(0x0e0588, RELATIVE, FUNCTION, 0x000a8645, 0xd8, "_Z11equipPageUpv", 0x00000000) // native: swd_menu_equipPageUp
 SWD_GOT_SLOT(0x0e058c, RELATIVE, FUNCTION, 0x000a87bd, 0xb4, "_Z12equipIconChgv", 0x00000000) // native: swd_menu_equipIconChg
-SWD_GOT_SLOT(0x0e0590, RELATIVE, FUNCTION, 0x000a67bd, 0x2, "_Z8equipEndv", 0x065a67bd)
-SWD_GOT_SLOT(0x0e0594, RELATIVE, FUNCTION, 0x000a8871, 0x340, "_Z12equipExecutev", 0x065a8871)
-SWD_GOT_SLOT(0x0e0598, RELATIVE, FUNCTION, 0x000a8bb1, 0x118, "_Z10equipAbortv", 0x065a8bb1)
-SWD_GOT_SLOT(0x0e059c, RELATIVE, FUNCTION, 0x000a7289, 0x8e0, "_Z11equipRenderv", 0x065a7289)
+SWD_GOT_SLOT(0x0e0590, RELATIVE, FUNCTION, 0x000a67bd, 0x2, "_Z8equipEndv", 0x00000000) // native: swd_menu_equipEnd
+SWD_GOT_SLOT(0x0e0594, RELATIVE, FUNCTION, 0x000a8871, 0x340, "_Z12equipExecutev", 0x00000000) // native: swd_menu_equipExecute
+SWD_GOT_SLOT(0x0e0598, RELATIVE, FUNCTION, 0x000a8bb1, 0x118, "_Z10equipAbortv", 0x00000000) // native: swd_menu_equipAbort
+SWD_GOT_SLOT(0x0e059c, RELATIVE, FUNCTION, 0x000a7289, 0x8e0, "_Z11equipRenderv", 0x00000000) // native: swd_menu_equipRender
 SWD_GOT_SLOT(0x0e05a0, RELATIVE, FUNCTION, 0x000a5c91, 0x2a0, "_Z9BotlMousev", 0x00000000) // native: swd_menu_BotlMouse
 SWD_GOT_SLOT(0x0e05a4, RELATIVE, FUNCTION, 0x000a4b55, 0xa4, "_Z13BotlArrowDownv", 0x00000000) // native: swd_menu_BotlArrowDown
 SWD_GOT_SLOT(0x0e05a8, RELATIVE, FUNCTION, 0x000a4bf9, 0xa4, "_Z11BotlArrowUpv", 0x00000000) // native: swd_menu_BotlArrowUp
@@ -1112,9 +1112,9 @@ SWD_GOT_SLOT(0x0e05b0, RELATIVE, FUNCTION, 0x000a4e95, 0xb0, "_Z14BotlArrowRight
 SWD_GOT_SLOT(0x0e05b4, RELATIVE, FUNCTION, 0x000a4c9d, 0xa4, "_Z12BotlPageDownv", 0x00000000) // native: swd_menu_BotlPageDown
 SWD_GOT_SLOT(0x0e05b8, RELATIVE, FUNCTION, 0x000a4d41, 0xa4, "_Z10BotlPageUpv", 0x00000000) // native: swd_menu_BotlPageUp
 SWD_GOT_SLOT(0x0e05bc, RELATIVE, FUNCTION, 0x000a3f85, 0x50, "_Z11BotlIconChgv", 0x00000000) // native: swd_menu_BotlIconChg
-SWD_GOT_SLOT(0x0e05c0, RELATIVE, FUNCTION, 0x000a5931, 0x2e0, "_Z11BotlExecutev", 0x065a5931)
-SWD_GOT_SLOT(0x0e05c4, RELATIVE, FUNCTION, 0x000a5c11, 0x80, "_Z9BotlAbortv", 0x065a5c11)
-SWD_GOT_SLOT(0x0e05c8, RELATIVE, FUNCTION, 0x000a5f31, 0x83c, "_Z10BotlRenderv", 0x065a5f31)
+SWD_GOT_SLOT(0x0e05c0, RELATIVE, FUNCTION, 0x000a5931, 0x2e0, "_Z11BotlExecutev", 0x00000000) // native: swd_menu_BotlExecute
+SWD_GOT_SLOT(0x0e05c4, RELATIVE, FUNCTION, 0x000a5c11, 0x80, "_Z9BotlAbortv", 0x00000000) // native: swd_menu_BotlAbort
+SWD_GOT_SLOT(0x0e05c8, RELATIVE, FUNCTION, 0x000a5f31, 0x83c, "_Z10BotlRenderv", 0x00000000) // native: swd_menu_BotlRender
 SWD_GOT_SLOT(0x0e05cc, RELATIVE, FUNCTION, 0x000adf8d, 0x4b4, "_Z10magicMousev", 0x00000000) // native: swd_menu_magicMouse
 SWD_GOT_SLOT(0x0e05d0, RELATIVE, FUNCTION, 0x000ac075, 0x174, "_Z14magicArrowDownv", 0x00000000) // native: swd_menu_magicArrowDown
 SWD_GOT_SLOT(0x0e05d4, RELATIVE, FUNCTION, 0x000ac1e9, 0x15c, "_Z12magicArrowUpv", 0x00000000) // native: swd_menu_magicArrowUp
@@ -1123,10 +1123,10 @@ SWD_GOT_SLOT(0x0e05dc, RELATIVE, FUNCTION, 0x000ac455, 0x11c, "_Z15magicArrowRig
 SWD_GOT_SLOT(0x0e05e0, RELATIVE, FUNCTION, 0x000ad201, 0x1b0, "_Z13magicPageDownv", 0x00000000) // native: swd_menu_magicPageDown
 SWD_GOT_SLOT(0x0e05e4, RELATIVE, FUNCTION, 0x000ad3b1, 0x15c, "_Z11magicPageUpv", 0x00000000) // native: swd_menu_magicPageUp
 SWD_GOT_SLOT(0x0e05e8, RELATIVE, FUNCTION, 0x000ade91, 0xfc, "_Z12magicIconChgv", 0x00000000) // native: swd_menu_magicIconChg
-SWD_GOT_SLOT(0x0e05ec, RELATIVE, FUNCTION, 0x000addf5, 0x5c, "_Z8magicEndv", 0x065addf5)
-SWD_GOT_SLOT(0x0e05f0, RELATIVE, FUNCTION, 0x000ad795, 0x564, "_Z12magicExecutev", 0x065ad795)
-SWD_GOT_SLOT(0x0e05f4, RELATIVE, FUNCTION, 0x000adcf9, 0xfc, "_Z10magicAbortv", 0x065adcf9)
-SWD_GOT_SLOT(0x0e05f8, RELATIVE, FUNCTION, 0x000ac571, 0xbf4, "_Z11magicRenderv", 0x065ac571)
+SWD_GOT_SLOT(0x0e05ec, RELATIVE, FUNCTION, 0x000addf5, 0x5c, "_Z8magicEndv", 0x00000000) // native: swd_menu_magicEnd
+SWD_GOT_SLOT(0x0e05f0, RELATIVE, FUNCTION, 0x000ad795, 0x564, "_Z12magicExecutev", 0x00000000) // native: swd_menu_magicExecute
+SWD_GOT_SLOT(0x0e05f4, RELATIVE, FUNCTION, 0x000adcf9, 0xfc, "_Z10magicAbortv", 0x00000000) // native: swd_menu_magicAbort
+SWD_GOT_SLOT(0x0e05f8, RELATIVE, FUNCTION, 0x000ac571, 0xbf4, "_Z11magicRenderv", 0x00000000) // native: swd_menu_magicRender
 SWD_GOT_SLOT(0x0e05fc, RELATIVE, FUNCTION, 0x000abce5, 0x350, "_Z10ghostMousev", 0x00000000) // native: swd_menu_ghostMouse
 SWD_GOT_SLOT(0x0e0600, RELATIVE, FUNCTION, 0x000ab295, 0xe0, "_Z14ghostArrowDownv", 0x00000000) // native: swd_menu_ghostArrowDown
 SWD_GOT_SLOT(0x0e0604, RELATIVE, FUNCTION, 0x000ab375, 0xa0, "_Z12ghostArrowUpv", 0x00000000) // native: swd_menu_ghostArrowUp
@@ -1135,9 +1135,9 @@ SWD_GOT_SLOT(0x0e060c, RELATIVE, FUNCTION, 0x000ab56d, 0xe8, "_Z15ghostArrowRigh
 SWD_GOT_SLOT(0x0e0610, RELATIVE, FUNCTION, 0x000ab415, 0xc4, "_Z13ghostPageDownv", 0x00000000) // native: swd_menu_ghostPageDown
 SWD_GOT_SLOT(0x0e0614, RELATIVE, FUNCTION, 0x000ab4d9, 0x94, "_Z11ghostPageUpv", 0x00000000) // native: swd_menu_ghostPageUp
 SWD_GOT_SLOT(0x0e0618, RELATIVE, FUNCTION, 0x000aa255, 0x74, "_Z12ghostIconChgv", 0x00000000) // native: swd_menu_ghostIconChg
-SWD_GOT_SLOT(0x0e061c, RELATIVE, FUNCTION, 0x000abb39, 0x1ac, "_Z12ghostExecutev", 0x065abb39)
-SWD_GOT_SLOT(0x0e0620, RELATIVE, FUNCTION, 0x000aa399, 0x74, "_Z10ghostAbortv", 0x065aa399)
-SWD_GOT_SLOT(0x0e0624, RELATIVE, FUNCTION, 0x000a9ff5, 0x15c, "_Z11ghostRenderv", 0x065a9ff5)
+SWD_GOT_SLOT(0x0e061c, RELATIVE, FUNCTION, 0x000abb39, 0x1ac, "_Z12ghostExecutev", 0x00000000) // native: swd_menu_ghostExecute
+SWD_GOT_SLOT(0x0e0620, RELATIVE, FUNCTION, 0x000aa399, 0x74, "_Z10ghostAbortv", 0x00000000) // native: swd_menu_ghostAbort
+SWD_GOT_SLOT(0x0e0624, RELATIVE, FUNCTION, 0x000a9ff5, 0x15c, "_Z11ghostRenderv", 0x00000000) // native: swd_menu_ghostRender
 SWD_GOT_SLOT(0x0e0628, RELATIVE, FUNCTION, 0x000b4d21, 0x464, "_Z12SystemMMousev", 0x00000000) // native: swd_menu_SystemMMouse
 SWD_GOT_SLOT(0x0e062c, RELATIVE, FUNCTION, 0x000b4825, 0x128, "_Z15SystemArrowDownv", 0x00000000) // native: swd_menu_SystemArrowDown
 SWD_GOT_SLOT(0x0e0630, RELATIVE, FUNCTION, 0x000b4b61, 0x110, "_Z13SystemArrowUpv", 0x00000000) // native: swd_menu_SystemArrowUp
@@ -1146,9 +1146,9 @@ SWD_GOT_SLOT(0x0e0638, RELATIVE, FUNCTION, 0x000b4a05, 0x15c, "_Z16SystemArrowRi
 SWD_GOT_SLOT(0x0e063c, RELATIVE, FUNCTION, 0x000b494d, 0xb8, "_Z14SystemPageDownv", 0x00000000) // native: swd_menu_SystemPageDown
 SWD_GOT_SLOT(0x0e0640, RELATIVE, FUNCTION, 0x000b4c71, 0xb0, "_Z12SystemPageUpv", 0x00000000) // native: swd_menu_SystemPageUp
 SWD_GOT_SLOT(0x0e0644, RELATIVE, FUNCTION, 0x000b44ad, 0x2, "_Z13SystemIconChgv", 0x00000000) // native: swd_menu_SystemIconChg
-SWD_GOT_SLOT(0x0e0648, RELATIVE, FUNCTION, 0x000b4571, 0x2a4, "_Z13SystemExecutev", 0x065b4571)
-SWD_GOT_SLOT(0x0e064c, RELATIVE, FUNCTION, 0x000b44b1, 0x70, "_Z11SystemAbortv", 0x065b44b1)
-SWD_GOT_SLOT(0x0e0650, RELATIVE, FUNCTION, 0x000b5329, 0xfb8, "_Z12SystemRenderv", 0x065b5329)
+SWD_GOT_SLOT(0x0e0648, RELATIVE, FUNCTION, 0x000b4571, 0x2a4, "_Z13SystemExecutev", 0x00000000) // native: swd_menu_SystemExecute
+SWD_GOT_SLOT(0x0e064c, RELATIVE, FUNCTION, 0x000b44b1, 0x70, "_Z11SystemAbortv", 0x00000000) // native: swd_menu_SystemAbort
+SWD_GOT_SLOT(0x0e0650, RELATIVE, FUNCTION, 0x000b5329, 0xfb8, "_Z12SystemRenderv", 0x00000000) // native: swd_menu_SystemRender
 SWD_GOT_SLOT(0x0e0654, RELATIVE, OBJECT, 0x00191d78, 0x4, "MouseMacro", 0x06691d78)
 SWD_GOT_SLOT(0x0e0658, RELATIVE, OBJECT, 0x00191d84, 0x4, "HelpPopup", 0x06691d84)
 SWD_GOT_SLOT(0x0e065c, RELATIVE, OBJECT, 0x00191d80, 0x4, "HelpPopupY", 0x06691d80)
@@ -1175,7 +1175,7 @@ SWD_GOT_SLOT(0x0e06ac, RELATIVE, OBJECT, 0x00191d74, 0x4, "mousexz", 0x00000000)
 SWD_GOT_SLOT(0x0e06b0, RELATIVE, OBJECT, 0x00191d70, 0x4, "mouseyz", 0x06691d70)
 SWD_GOT_SLOT(0x0e06b4, RELATIVE, OBJECT, 0x001931fc, 0x4, "psLevel", 0x066931fc)
 SWD_GOT_SLOT(0x0e06b8, RELATIVE, OBJECT, 0x00191d54, 0x4, "mSysFlag", 0x06691d54)
-SWD_GOT_SLOT(0x0e06bc, RELATIVE, OBJECT, 0x00192e44, 0x20, "MainConstructTable", 0x06692e44)
+SWD_GOT_SLOT(0x0e06bc, RELATIVE, OBJECT, 0x00192e44, 0x20, "MainConstructTable", 0x00000000) // native: swd_MainConstructTable
 SWD_GOT_SLOT(0x0e06c0, RELATIVE, OBJECT, 0x00193104, 0x4, "pMonster", 0x06693104)
 SWD_GOT_SLOT(0x0e06c4, RELATIVE, OBJECT, 0x001930c0, 0x4, "RaceTable", 0x066930c0)
 SWD_GOT_SLOT(0x0e06c8, RELATIVE, OBJECT, 0x001930bc, 0x4, "IdfiTable", 0x066930bc)
@@ -1230,7 +1230,7 @@ SWD_GOT_SLOT(0x0e0788, RELATIVE, OBJECT, 0x001934e0, 0x4, "eTotal", 0x066934e0)
 SWD_GOT_SLOT(0x0e078c, RELATIVE, OBJECT, 0x001934e8, 0x4, "eLevel", 0x066934e8)
 SWD_GOT_SLOT(0x0e0790, RELATIVE, OBJECT, 0x001934bc, 0x4, "ManData1", 0x066934bc)
 SWD_GOT_SLOT(0x0e0794, RELATIVE, OBJECT, 0x001934b0, 0x4, "EqpDifVal", 0x066934b0)
-SWD_GOT_SLOT(0x0e0798, RELATIVE, OBJECT, 0x001934ac, 0x4, "fTempPtr", 0x066934ac)
+SWD_GOT_SLOT(0x0e0798, RELATIVE, OBJECT, 0x001934ac, 0x4, "fTempPtr", 0x00000000) // native: swd_fTempPtr
 SWD_GOT_SLOT(0x0e079c, RELATIVE, OBJECT, 0x001934c0, 0x4, "dyna", 0x066934c0)
 SWD_GOT_SLOT(0x0e07a0, RELATIVE, OBJECT, 0x001934b4, 0x4, "mlst", 0x00000000) // native: swd_mlst
 SWD_GOT_SLOT(0x0e07a4, RELATIVE, OBJECT, 0x00193b9c, 0x98, "TabSheet", 0x06693b9c)
@@ -1292,22 +1292,22 @@ SWD_GOT_SLOT(0x0e0880, RELATIVE, OBJECT, 0x00193834, 0x4, "mTotalLine", 0x066938
 SWD_GOT_SLOT(0x0e0884, RELATIVE, OBJECT, 0x00108090, 0x4, "gMapTransferFlag", 0x06608090)
 SWD_GOT_SLOT(0x0e0888, RELATIVE, OBJECT, 0x0019381c, 0x4, "TotalType", 0x0669381c)
 SWD_GOT_SLOT(0x0e088c, RELATIVE, OBJECT, 0x00193804, 0x4, "fcs_Icon_new", 0x06693804)
-SWD_GOT_SLOT(0x0e0890, RELATIVE, OBJECT, 0x00192e64, 0x20, "MainRanderTable", 0x06692e64)
-SWD_GOT_SLOT(0x0e0894, RELATIVE, FUNCTION, 0x000b04c9, 0x1d4, "_Z13PropConstructv", 0x065b04c9)
-SWD_GOT_SLOT(0x0e0898, RELATIVE, FUNCTION, 0x000a81d5, 0x1d0, "_Z14EquipConstructv", 0x065a81d5)
-SWD_GOT_SLOT(0x0e089c, RELATIVE, FUNCTION, 0x000ae455, 0x120, "_Z14MagicConstructv", 0x065ae455)
-SWD_GOT_SLOT(0x0e08a0, RELATIVE, FUNCTION, 0x000a4665, 0x350, "_Z13BotlConstructv", 0x065a4665)
-SWD_GOT_SLOT(0x0e08a4, RELATIVE, FUNCTION, 0x000ab12d, 0x110, "_Z14ghostConstructv", 0x065ab12d)
-SWD_GOT_SLOT(0x0e08a8, RELATIVE, FUNCTION, 0x000b42a9, 0x13c, "_Z15SystemConstructv", 0x065b42a9)
-SWD_GOT_SLOT(0x0e08ac, RELATIVE, FUNCTION, 0x000a3549, 0x21c, "_Z13BookConstructv", 0x065a3549)
-SWD_GOT_SLOT(0x0e08b0, RELATIVE, OBJECT, 0x00192e24, 0x20, "MainDestructTable", 0x06692e24)
-SWD_GOT_SLOT(0x0e08b4, RELATIVE, FUNCTION, 0x000b0701, 0x8c, "_Z12PropDestructv", 0x065b0701)
-SWD_GOT_SLOT(0x0e08b8, RELATIVE, FUNCTION, 0x000a6991, 0x9c, "_Z13EquipDestructv", 0x065a6991)
-SWD_GOT_SLOT(0x0e08bc, RELATIVE, FUNCTION, 0x000ad74d, 0x48, "_Z13MagicDestructv", 0x065ad74d)
+SWD_GOT_SLOT(0x0e0890, RELATIVE, OBJECT, 0x00192e64, 0x20, "MainRanderTable", 0x00000000) // native: swd_MainRenderTable
+SWD_GOT_SLOT(0x0e0894, RELATIVE, FUNCTION, 0x000b04c9, 0x1d4, "_Z13PropConstructv", 0x00000000) // native: swd_menu_PropConstruct
+SWD_GOT_SLOT(0x0e0898, RELATIVE, FUNCTION, 0x000a81d5, 0x1d0, "_Z14EquipConstructv", 0x00000000) // native: swd_menu_EquipConstruct
+SWD_GOT_SLOT(0x0e089c, RELATIVE, FUNCTION, 0x000ae455, 0x120, "_Z14MagicConstructv", 0x00000000) // native: swd_menu_MagicConstruct
+SWD_GOT_SLOT(0x0e08a0, RELATIVE, FUNCTION, 0x000a4665, 0x350, "_Z13BotlConstructv", 0x00000000) // native: swd_menu_BotlConstruct
+SWD_GOT_SLOT(0x0e08a4, RELATIVE, FUNCTION, 0x000ab12d, 0x110, "_Z14ghostConstructv", 0x00000000) // native: swd_menu_ghostConstruct
+SWD_GOT_SLOT(0x0e08a8, RELATIVE, FUNCTION, 0x000b42a9, 0x13c, "_Z15SystemConstructv", 0x00000000) // native: swd_menu_SystemConstruct
+SWD_GOT_SLOT(0x0e08ac, RELATIVE, FUNCTION, 0x000a3549, 0x21c, "_Z13BookConstructv", 0x00000000) // native: swd_menu_BookConstruct
+SWD_GOT_SLOT(0x0e08b0, RELATIVE, OBJECT, 0x00192e24, 0x20, "MainDestructTable", 0x00000000) // native: swd_MainDestructTable
+SWD_GOT_SLOT(0x0e08b4, RELATIVE, FUNCTION, 0x000b0701, 0x8c, "_Z12PropDestructv", 0x00000000) // native: swd_menu_PropDestruct
+SWD_GOT_SLOT(0x0e08b8, RELATIVE, FUNCTION, 0x000a6991, 0x9c, "_Z13EquipDestructv", 0x00000000) // native: swd_menu_EquipDestruct
+SWD_GOT_SLOT(0x0e08bc, RELATIVE, FUNCTION, 0x000ad74d, 0x48, "_Z13MagicDestructv", 0x00000000) // native: swd_menu_MagicDestruct
 SWD_GOT_SLOT(0x0e08c0, RELATIVE, FUNCTION, 0x000a406d, 0x178, "_Z12BotlDestructv", 0x065a406d)
-SWD_GOT_SLOT(0x0e08c4, RELATIVE, FUNCTION, 0x000aa351, 0x48, "_Z13ghostDestructv", 0x065aa351)
-SWD_GOT_SLOT(0x0e08c8, RELATIVE, FUNCTION, 0x000b43e5, 0x78, "_Z14SystemDestructv", 0x065b43e5)
-SWD_GOT_SLOT(0x0e08cc, RELATIVE, FUNCTION, 0x000a277d, 0xbc, "_Z12BookDestructv", 0x065a277d)
+SWD_GOT_SLOT(0x0e08c4, RELATIVE, FUNCTION, 0x000aa351, 0x48, "_Z13ghostDestructv", 0x00000000) // native: swd_menu_ghostDestruct
+SWD_GOT_SLOT(0x0e08c8, RELATIVE, FUNCTION, 0x000b43e5, 0x78, "_Z14SystemDestructv", 0x00000000) // native: swd_menu_SystemDestruct
+SWD_GOT_SLOT(0x0e08cc, RELATIVE, FUNCTION, 0x000a277d, 0xbc, "_Z12BookDestructv", 0x00000000) // native: swd_menu_BookDestruct
 SWD_GOT_SLOT(0x0e08d0, RELATIVE, OBJECT, 0x00193a1c, 0xc, "DBStr", 0x06693a1c)
 SWD_GOT_SLOT(0x0e08d4, RELATIVE, OBJECT, 0x00193adc, 0x4, "ChooseOne", 0x06693adc)
 SWD_GOT_SLOT(0x0e08d8, RELATIVE, OBJECT, 0x00193a30, 0x4, "ThisFrameSubMode", 0x06693a30)
