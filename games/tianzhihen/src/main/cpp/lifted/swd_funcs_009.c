@@ -1342,11 +1342,9 @@ L_5af9e: RC_BLOCK(0x5af9eu);
   /*5afac*/ r0 = (B + 0x1137bcu) /* MUSIC */;
   /*5afb0*/ r14 = B + 0x5afb5u; CALL(swd_f_0004a164, B + 0x4a165u, B + 0x5afb5u);
 L_5afb4: RC_BLOCK(0x5afb4u);
-  /*5afb4*/ /* =5bc18 */ r3 = 0xfffff25cu;
   /*5afb8*/ /* =5bc1c */ r8 = 0xffffefe0u;
   /*5afbc*/ /* =5bc20 */ r7 = 0xfffff184u;
-  /*5afc0*/ r3 = (B + 0x12cdc0u) /* MapMusicMode */;
-  /*5afc4*/ ST32((r3 + 0x0u), r0);
+  /*5afc4*/ swd_MapMusicMode = r0;
   /*5afc6*/ { uint32_t r_ = 0x1u; NZ(r_); r0 = r_; }
   /*5afc8*/ r14 = B + 0x5afcdu; CALL(swd_f_000510dc, B + 0x510ddu, B + 0x5afcdu);
 L_5afcc: RC_BLOCK(0x5afccu);
@@ -8140,12 +8138,10 @@ L_5f350: RC_BLOCK(0x5f350u);
   /*5f35c*/ r0 = r5;
   /*5f35e*/ r14 = B + 0x5f363u; CALL(swd_f_0004a0c4, B + 0x4a0c5u, B + 0x5f363u);
 L_5f362: RC_BLOCK(0x5f362u);
-  /*5f362*/ /* =5f7a0 */ r1 = 0xfffff25cu;
   /*5f366*/ { uint32_t r_ = 0x1u; NZ(r_); r2 = r_; }
   /*5f368*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
   /*5f36a*/ r0 = r5;
-  /*5f36c*/ r1 = (B + 0x12cdc0u) /* MapMusicMode */;
-  /*5f36e*/ r1 = LD32((r1 + 0x0u));
+  /*5f36e*/ r1 = swd_MapMusicMode;
   /*5f370*/ r14 = B + 0x5f375u; CALL(swd_f_0004a0c4, B + 0x4a0c5u, B + 0x5f375u);
 L_5f374: RC_BLOCK(0x5f374u);
   /*5f374*/ r14 = B + 0x5f379u; CALL(swd_f_0005972c, B + 0x5972du, B + 0x5f379u);

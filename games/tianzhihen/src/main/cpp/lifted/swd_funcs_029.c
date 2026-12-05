@@ -9741,7 +9741,6 @@ L_cc6ba: RC_BLOCK(0xcc6bau);
   /*cc6d6*/ ST32((r2 + 0x0u), r5);
   /*cc6d8*/ r2 = (B + 0x1093c4u) /* BotRX */;
   /*cc6dc*/ /* =ccf40 */ r5 = 0xfffff6c4u;
-  /*cc6e0*/ /* =ccf44 */ r0 = 0xfffffe8cu;
   /*cc6e4*/ ST32((r2 + 0x0u), r3);
   /*cc6e6*/ r2 = (B + 0x1093c0u) /* BotRY */;
   /*cc6ea*/ /* =ccf48 */ r1 = 0xfffffd3cu;
@@ -9755,8 +9754,7 @@ L_cc6ba: RC_BLOCK(0xcc6bau);
   /*cc704*/ ST32((r2 + 0x0u), r3);
   /*cc706*/ r2 = (B + 0xebab4u) /* LimitTimeTalk */;
   /*cc70a*/ ST32((r2 + 0x0u), r4);
-  /*cc70c*/ r2 = (B + 0xebaa4u) /* LimitTimeLimit2 */;
-  /*cc710*/ ST32((r2 + 0x0u), r3);
+  /*cc710*/ swd_LimitTimeLimit2 = r3;
   /*cc712*/ r5 = (B + 0x12b148u) /* Role_hush */;
   /*cc716*/ r0 = LD32((r5 + 0x0u));
   /*cc718*/ { r14 = B + 0xcc71du; swd_heap_release(swd_game_pointer(m, r0)); r0 = 0; }
@@ -9797,12 +9795,10 @@ L_cc728: RC_BLOCK(0xcc728u);
   /*cc788*/ r0 = (B + 0x107fd0u) /* gScreenShack */;
   /*cc78c*/ { r14 = B + 0xcc791u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_cc790: RC_BLOCK(0xcc790u);
-  /*cc794*/ /* =ccf6c */ r1 = 0xffffff58u;
   /*cc798*/ { uint32_t r_ = 0x3u; NZ(r_); r0 = r_; }
   /*cc79a*/ /* =ccf70 */ r2 = 0xffffeca8u;
   /*cc7a2*/ swd_gWordSpeed = r0;
-  /*cc7a4*/ r3 = (B + 0x108570u) /* gWordColor */;
-  /*cc7a8*/ ST32((r3 + 0x0u), r6);
+  /*cc7a8*/ swd_gWordColor = r6;
   /*cc7aa*/ r5 = (B + 0x107688u) /* ssMsgHead */;
   /*cc7ae*/ r4 = LD32((r5 + 0x48u));
   /*cc7b0*/ if (r4 == 0) goto L_cc7ce;

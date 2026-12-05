@@ -5384,12 +5384,10 @@ L_9fae0: RC_BLOCK(0x9fae0u);
   /*9fafc*/ ;
   /*9fafe*/ if ((!fz && fn == fv)) { r3 = r8 - r2; }
   /*9fb02*/ if ((!fz && fn == fv)) { r4 = r4 + r3; }
-  /*9fb04*/ /* =9fd94 */ r3 = 0xffffe9b4u;
   /*9fb06*/ ;
   /*9fb08*/ if ((!fz && fn == fv)) { r8 = r2; }
   /*9fb0a*/ r0 = r8 + r4;
-  /*9fb0e*/ r3 = (B + 0x10dbc8u) /* ScrnTop */;
-  /*9fb10*/ r3 = LD32((r3 + 0x0u));
+  /*9fb10*/ r3 = swd_ScrnTop;
   /*9fb12*/ (void)ADDS(r3, ~r1, 1);
   /*9fb14*/ ;
   /*9fb16*/ if ((!fz && fn == fv)) { r1 = r1 - r3; }

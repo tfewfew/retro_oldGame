@@ -2902,7 +2902,6 @@ L_ce6bc: RC_BLOCK(0xce6bcu);
   /*ce6e4*/ ST32((sp + 0x14u), r1);
   /*ce6e6*/ r2 = LD32((sp + 0x14u));
   /*ce6e8*/ r1 = LD16((r11 + 0x6u));
-  /*ce6ec*/ /* =ceae0 */ r3 = 0xfffffbacu;
   /*ce6ee*/ r1 = r1 & 0xfu;
   /*ce6f2*/ ST32((r2 + 0x0u), r1);
   /*ce6f4*/ r6 = (B + 0xe1a38u) /* MapLayerCycleDuration */;
@@ -2915,11 +2914,10 @@ L_ce6bc: RC_BLOCK(0xce6bcu);
   /*ce70c*/ r1 = (B + 0xece10u) /* gLulaMagic */;
   /*ce70e*/ ST32((r1 + 0x0u), r0);
   /*ce710*/ r0 = 0xfu;
-  /*ce714*/ r3 = (B + 0x108090u) /* gMapTransferFlag */;
   /*ce716*/ ;
   /*ce718*/ if (fz) { r1 = 0x1u; }
   /*ce71a*/ if (!fz) { r1 = 0x0u; }
-  /*ce71c*/ ST32((r3 + 0x0u), r1);
+  /*ce71c*/ swd_gMapTransferFlag = r1;
   /*ce71e*/ r14 = B + 0xce723u; CALL(swd_f_000310c8, B + 0x310c9u, B + 0xce723u);
 L_ce722: RC_BLOCK(0xce722u);
   /*ce722*/ r3 = LDS16((r11 + 0x4u));

@@ -192,16 +192,14 @@ L_d1538: RC_BLOCK(0xd1538u);
 L_d153e: RC_BLOCK(0xd153eu);
   /*d153e*/ (void)ADDS(r0, 0xffffffffu, 1);
   /*d1540*/ if (fz) { { RC_TICK(); goto L_d1464; } }
-  /*d1542*/ /* =d199c */ r3 = 0xfffffe8cu;
-  /*d1546*/ r3 = (B + 0xebaa4u) /* LimitTimeLimit2 */;
-  /*d1548*/ r2 = LD32((r3 + 0x0u));
+  /*d1548*/ r2 = swd_LimitTimeLimit2;
   /*d154a*/ r2 = ADDS(r2, 0xfffffffeu, 1);
-  /*d154c*/ ST32((r3 + 0x0u), r2);
+  /*d154c*/ swd_LimitTimeLimit2 = r2;
   /*d154e*/ (void)ADDS(r2, 0xffffffffu, 1);
   /*d1550*/ if ((fn == fv)) { { RC_TICK(); goto L_d1464; } }
   /*d1552*/ { uint32_t r_ = 0x4au; NZ(r_); r0 = r_; }
   /*d1554*/ r2 = 0xffffffffu;
-  /*d1558*/ ST32((r3 + 0x0u), r2);
+  /*d1558*/ swd_LimitTimeLimit2 = r2;
   /*d155a*/ r14 = B + 0xd155fu; CALL(swd_f_000310c8, B + 0x310c9u, B + 0xd155fu);
 L_d155e: RC_BLOCK(0xd155eu);
   /*d155e*/ { uint32_t r_ = 0x4bu; NZ(r_); r0 = r_; }

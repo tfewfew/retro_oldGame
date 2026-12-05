@@ -2610,9 +2610,7 @@ L_adae8: RC_BLOCK(0xadae8u);
   /*adaea*/ r14 = B + 0xadaefu; CALL(swd_f_00031074, B + 0x31075u, B + 0xadaefu);
 L_adaee: RC_BLOCK(0xadaeeu);
   /*adaee*/ if (r0 != 0) goto L_adafc;
-  /*adaf0*/ /* =adcec */ r3 = 0xfffffbacu;
-  /*adaf2*/ r3 = (B + 0x108090u) /* gMapTransferFlag */;
-  /*adaf4*/ r3 = LD32((r3 + 0x0u));
+  /*adaf4*/ r3 = swd_gMapTransferFlag;
   /*adaf6*/ (void)ADDS(r3, 0xfffffffeu, 1);
   /*adaf8*/ if (fz) { goto L_adc36; }
 L_adafc: RC_BLOCK(0xadafcu);
@@ -8785,9 +8783,7 @@ L_b1304: RC_BLOCK(0xb1304u);
 L_b130a: RC_BLOCK(0xb130au);
   /*b130a*/ r6 = r0;
   /*b130c*/ if (r0 != 0) goto L_b131a;
-  /*b130e*/ /* =b1550 */ r3 = 0xfffffbacu;
-  /*b1310*/ r3 = (B + 0x108090u) /* gMapTransferFlag */;
-  /*b1312*/ r3 = LD32((r3 + 0x0u));
+  /*b1312*/ r3 = swd_gMapTransferFlag;
   /*b1314*/ (void)ADDS(r3, 0xfffffffeu, 1);
   /*b1316*/ if (fz) { goto L_b145c; }
 L_b131a: RC_BLOCK(0xb131au);

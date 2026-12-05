@@ -31,10 +31,11 @@ INTEGERS = frozenset("""
     Phase2 ShadowPal b_r_shift difSrc iYSignVal iYOrgLine iPicRight iPicBottom
     rFix gFix RUNset hFiletoMapping fPTR DeathHitMan CacheMode
     g_NODE_POOL_num g_NODE_POOL_num_max g_NODE_POOL_num_max_count PrevTime mLayerInc gMapLayCycle
+    ScrnTop MapMusicMode tDelay gMapTransferFlag LimitTimeLimit2 gWordColor
 """.split())
 POINTERS = frozenset("""
     SCR_start parlePhasePtr8 DrawDestBottom g_NODE_POOL hFight ltObj
-    MonsterBlendTable bmpOrg gSimScreen mlst
+    MonsterBlendTable bmpOrg gSimScreen mlst SCR_end StockList
 """.split())
 FLOATS = frozenset({"CurePoint"})
 SCALAR_GLOBALS = {symbol: "swd_" + symbol.lstrip("_") for symbol in INTEGERS | POINTERS | FLOATS}
@@ -47,6 +48,10 @@ JUMP = re.compile(r"\bgoto (L_[\da-f]+|L_exit)\b")
 LABEL = re.compile(r"^\s*(L_[\da-f]+|L_exit):")
 SETUP = re.compile(r"r\d+ = (?:\(B \+ (0x[\da-f]+)u\)\s*|(0x[\da-f]+)u);")
 TRANSFER = re.compile(r"\b(?:CALLX?|EXIT|UNSUP|SVC|RC_SYNC_OUT)\(")
+DIRECT_CALL = re.compile(
+    r"r14 = B \+ 0x[0-9a-f]+u; CALL\((swd_f_[0-9a-f]+), B \+ (0x[0-9a-f]+)u, B \+ 0x[0-9a-f]+u\);")
+STATE_CONTEXT = re.compile(r"\brc_(?:set_pc\(s, npc\)|memory_offset\(s, )")
+OPAQUE_CONTROL = re.compile(r"\b(?:s|do|for|while|return|RC_SYNC_IN)\b|\b(?:if|switch)\b[^\n]*\{[ \t]*$")
 CONDITIONAL = re.compile(r"\b(?:if|switch)\b")
 PREDICATED_ASSIGN = re.compile(r"if \((.*)\) \{ (r\d+) = (r\d+|0x[0-9a-f]+u); \}")
 COMPLEMENTARY_FLAGS = {
@@ -160,8 +165,7 @@ def register_bits(names):
     return bits
 
 
-def dead_setups(lines, setups):
-    """Check address definitions after their indexed consumers have been replaced."""
+def live_registers(lines, setups, call_inputs):
     labels = {label[1]: i for i, line in enumerate(lines) if (label := LABEL.match(line))}
     predecessors = [[] for _ in lines]
     live_in = [0] * len(lines)
@@ -180,7 +184,9 @@ def dead_setups(lines, setups):
                     # through the pair overwrites the old register value.
                     defines |= REGISTERS[first[2]]
         if TRANSFER.search(statement):
-            uses |= ALL_REGISTERS & ~defines
+            call = DIRECT_CALL.fullmatch(statement)
+            inputs = call_inputs.get((call[1], int(call[2], 16)), ALL_REGISTERS) if call else ALL_REGISTERS
+            uses |= inputs & ~defines
         edges = {labels[label] for label in JUMP.findall(statement) if label in labels}
         if i + 1 < len(lines) and (conditional or not (edges or "EXIT(" in statement or "return;" in statement)):
             edges.add(i + 1)
@@ -201,7 +207,42 @@ def dead_setups(lines, setups):
         if required != live_in[i]:
             live_in[i] = required
             work.extend(predecessors[i])
+    return live_in, steps, labels
+
+
+def dead_setups(lines, setups, call_inputs=None):
+    """Check address definitions after their indexed consumers have been replaced."""
+    live_in, steps, _ = live_registers(lines, setups, call_inputs or {})
     return {i for i in setups if all(not live_in[n] & steps[i][1] for n in steps[i][2])}
+
+
+def bound_call_inputs(lifted):
+    # Start at the function's direct entry, below its entry dispatch. A
+    # register that remains observable at any exit stays live at that entry.
+    # Only analyze the generated control flow the liveness pass recognizes.
+    entries = {}
+    for path in sorted(lifted.glob("swd_funcs_*.c")):
+        source = path.read_text(encoding="utf-8")
+        for name, entry, _, body in function_bodies(enumerate(source.splitlines(), 1)):
+            start = next((i for i, (_, line) in enumerate(body) if line.startswith(f"L_{entry:x}:")), None)
+            if start is None:
+                continue
+            lines = [line for _, line in body[start:]]
+            text = STATE_CONTEXT.sub("", COMMENT.sub("", "\n".join(lines)))
+            if not OPAQUE_CONTROL.search(text):
+                entries[(name, entry | 1)] = lines
+    inputs = {}
+    # Use the first pass's explicit input bounds at nested direct calls. The
+    # caller's own liveness still assumes it can observe post-call values.
+    for _ in range(2):
+        known = {}
+        for (name, entry), lines in entries.items():
+            live_in, _, labels = live_registers(lines, {}, inputs)
+            start = labels.get(f"L_{entry & ~1:x}")
+            if start is not None and live_in[start] != ALL_REGISTERS:
+                known[name, entry] = live_in[start]
+        inputs = known
+    return inputs
 
 
 def direct_access(line, accesses):
@@ -312,6 +353,7 @@ def port_scalar_globals(lifted, image_path, module, got):
     entries_by_function = defaultdict(set)
     for address, (name, _) in module.entries.items():
         entries_by_function[name].add(address & ~1)
+    call_inputs = bound_call_inputs(lifted)
     for path in sorted(lifted.glob("swd_funcs_*.c")):
         source = path.read_text(encoding="utf-8")
         lines = source.splitlines(keepends=True)
@@ -342,7 +384,7 @@ def port_scalar_globals(lifted, image_path, module, got):
                         setups[i] = symbol
             if setups:
                 text = [line for _, line in body]
-                unused = dead_setups(text, setups)
+                unused = dead_setups(text, setups, call_inputs)
                 if setups.keys() != unused:
                     old_body = [(number, original[number - 1]) for number, _ in body]
                     copies, stores = address_aliases(module, entry, entries_by_function[function],
@@ -353,7 +395,7 @@ def port_scalar_globals(lifted, image_path, module, got):
                         if number in stores:
                             text[i] = ""
                             lines[number - 1] = ""
-                    unused = dead_setups(text, setups)
+                    unused = dead_setups(text, setups, call_inputs)
                 if setups.keys() != unused:
                     live = sorted({setups[i] for i in setups.keys() - unused})
                     raise ValueError(f"Remaining scalar addresses in {function}: {live}")

@@ -150,11 +150,9 @@ L_3adb4: RC_BLOCK(0x3adb4u);
   /*3ae4c*/ (void)ADDS(r2, ~r12, 1);
   /*3ae4e*/ if ((fn != fv)) { goto L_3b0f2; }
   /*3ae52*/ /* =3b374 */ r5 = 0xffffe9b8u;
-  /*3ae56*/ /* =3b378 */ r8 = 0xffffe9b4u;
   /*3ae5a*/ r5 = (B + 0x10dbc0u) /* ScrnHeight */;
-  /*3ae5c*/ r6 = (B + 0x10dbc8u) /* ScrnTop */;
   /*3ae60*/ r5 = LD32((r5 + 0x0u));
-  /*3ae62*/ r11 = LD32((r6 + 0x0u));
+  /*3ae62*/ r11 = swd_ScrnTop;
   /*3ae66*/ ST32((sp + 0x18u), r5);
   /*3ae68*/ r5 = r5 + r11;
   /*3ae6a*/ (void)ADDS(r1, ~r5, 1);
@@ -771,11 +769,9 @@ L_3b4f6: RC_BLOCK(0x3b4f6u);
   /*3b592*/ (void)ADDS(r2, ~r6, 1);
   /*3b594*/ if ((fn != fv)) { goto L_3b852; }
   /*3b598*/ /* =3bbc8 */ r4 = 0xffffe9b8u;
-  /*3b59c*/ /* =3bbcc */ r7 = 0xffffe9b4u;
   /*3b5a0*/ r4 = (B + 0x10dbc0u) /* ScrnHeight */;
-  /*3b5a4*/ r7 = (B + 0x10dbc8u) /* ScrnTop */;
   /*3b5a8*/ r4 = LD32((r4 + 0x0u));
-  /*3b5aa*/ r9 = LD32((r7 + 0x0u));
+  /*3b5aa*/ r9 = swd_ScrnTop;
   /*3b5ae*/ ST32((sp + 0x14u), r4);
   /*3b5b0*/ r4 = r4 + r9;
   /*3b5b2*/ (void)ADDS(r1, ~r4, 1);
