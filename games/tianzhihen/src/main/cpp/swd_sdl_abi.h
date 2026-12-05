@@ -54,9 +54,6 @@ public:
     Allocation& operator=(const Allocation&) = delete;
 
     bool Resize(std::size_t size) {
-        if (size > UINT32_MAX) {
-            return false;
-        }
         if (size <= capacity_) {
             return true;
         }
@@ -69,24 +66,20 @@ public:
         capacity_ = size;
         return true;
     }
-    Address Get() const { return address_; }
-    Address Take() {
-        const auto address = address_;
-        address_ = 0;
-        capacity_ = 0;
-        return address;
-    }
+    std::byte* Get() const { return address_; }
     void Reset() {
         if (address_) {
             auto& heap = heap_ ? *heap_ : GameHeap();
-            heap.Release(Take());
+            heap.Release(address_);
+            address_ = nullptr;
+            capacity_ = 0;
         }
     }
 private:
     GameAllocator* heap_;
-    Address address_ = 0;
+    std::byte* address_ = nullptr;
     std::size_t capacity_ = 0;
 };
 
-Address AdoptSurface(SDL_Surface* surface, Address pixels = 0);
+Address AdoptSurface(SDL_Surface* surface, bool borrowed_pixels = false);
 }  // namespace swd::sdl

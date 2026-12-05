@@ -38,7 +38,107 @@ REMOVED_MEDIA = (
     0xd4c84, 0xd4c90, 0xd4c94, 0xd4ce0, 0xd4ce4,
 )
 
-MEDIA_GLOBALS = (0xdf844, 0xdf85c, 0xdf87c)
+MEDIA_GLOBALS = (0xdf844, 0xdf848, 0xdf85c, 0xdf87c)
+
+CURRENT_VIDEO = {
+    0x49b5c: {0x49bd0: "", 0x49bdc: "swd_set_current_video(m + r4);"},
+    0x49c30: {0x49c36: "", 0x49c38: "r0 = swd_game_offset(swd_current_video());",
+              0x49c3e: "r0 = swd_game_offset(swd_current_video());", 0x49c4e: "swd_set_current_video(NULL);"},
+    0x49c6c: {0x49c72: "", 0x49c74: "r0 = swd_game_offset(swd_current_video());",
+              0x49c7e: "r0 = swd_game_offset(swd_current_video());"},
+    0x49ca0: {0x49ccc: "", 0x49cd8: "r0 = swd_game_offset(swd_current_video());"},
+    0x49d3c: {0x49d40: "", 0x49d42: "r0 = swd_game_offset(swd_current_video());"},
+    0x49d54: {0x49d58: "", 0x49d5a: "r3 = swd_game_offset(swd_current_video());"},
+    0x49d7c: {0x49d82: "", 0x49d84: "r0 = swd_game_offset(swd_current_video());"},
+}
+
+# Playback nodes and the two list heads now contain native pointers. Register
+# values used by the remaining generated gameplay code still name game slots.
+PLAYBACK_LINKS = {
+    0x4a2b6, 0x4a2d6, 0x4a3a6, 0x4a3a8, 0x4a462, 0x4a4ac, 0x4a4e2,
+    0x4a4e6, 0x4a4ec, 0x4a514, 0x4a574, 0x4a5b2, 0x4a5f6, 0x4a60c,
+    0x4a6a8, 0x4a6f8, 0x4a6fa, 0x4a708, 0x4a70e, 0x4a9cc,
+}
+SOUND_INDEX_CHANGES = {
+    0x4a2f8: {
+        0x4a32e: "swd_reset_sound_channels();",
+        **dict.fromkeys(range(0x4a33a, 0x4a395, 6), ""),
+        **dict.fromkeys(range(0x4a33c, 0x4a391, 6), ""),
+    },
+    0x4a484: {
+        0x4a4bc: "", 0x4a4c0: "r3 = swd_sound_channel_matches((int32_t)r0, (const SwdSoundPlayback*)(m + r4)) ? r4 : 0;",
+        0x4a4c8: "swd_clear_sound_channel((int32_t)r0); r0 = (uint32_t)Mix_HaltChannel((int32_t)r0);",
+        0x4a4ce: "", 0x4a4d2: "", 0x4a544: "", 0x4a548: "r4 = swd_game_offset(swd_sound_pool(r6));",
+        0x4a554: "swd_clear_sound_channel((int32_t)r0); r0 = (uint32_t)Mix_HaltChannel((int32_t)r0);",
+        0x4a55a: "", 0x4a55e: "",
+    },
+    0x4a718: {0x4a74a: "", 0x4a750: "swd_clear_sound_channel((int32_t)r3);"},
+    0x4a924: {
+        0x4a98e: "", 0x4a996: "swd_initialize_sound_pool(r7); swd_reset_sound_channels();",
+        0x4a99e: "", 0x4a9a2: "", 0x4a9a4: "", 0x4a9b2: "", 0x4a9ce: "",
+        0x4a9d2: "swd_store_sound_pool(r5, swd_sound_playback(m + r0));",
+    },
+    0x4aa6c: {
+        0x4aa9e: "", 0x4aaa2: "r0 = swd_game_offset(swd_sound_pool(r7 >> 2));",
+        0x4aaa8: "", 0x4aaac: "swd_store_sound_pool(r7 >> 2, NULL);", 0x4aab0: "", 0x4aab4: "",
+        0x4aac0: "", 0x4aac6: "r6 = swd_game_offset(swd_sound_pool(r5));",
+        0x4aad6: "swd_clear_sound_channel((int32_t)r0); r0 = (uint32_t)Mix_HaltChannel((int32_t)r0);",
+        0x4ab30: "", 0x4ab34: "swd_initialize_sound_pool(0);", 0x4ab38: "",
+        0x4ab3c: "swd_reset_sound_channels(); r0 = 0;",
+    },
+    0x4acac: {
+        **dict.fromkeys((0x4ad06, 0x4ad0a, 0x4ad0c, 0x4ad0e, 0x4ad12, 0x4ad14, 0x4ad18,
+                         0x4ad1a, 0x4ad1e, 0x4ad20, 0x4ad24, 0x4ad26, 0x4ad2a), ""),
+        0x4ad2c: "swd_set_sound_channel((int32_t)r5, swd_sound_playback(m + r6));",
+    },
+}
+
+
+def port_playback_pointers(source):
+    def load(match):
+        prefix, pc, target, owner, field = match.groups()
+        if field == "1c" and int(pc, 16) not in PLAYBACK_LINKS:
+            return match[0]
+        return f"{prefix}{target} = swd_game_offset(swd_sound_list(m + {owner} + 0x{field}u));"
+
+    def store(match):
+        prefix, pc, owner, field, value = match.groups()
+        if field == "1c" and int(pc, 16) not in PLAYBACK_LINKS:
+            return match[0]
+        pointer = f"(SwdSoundPlayback*)swd_game_pointer(m, {value})"
+        return f"{prefix}swd_store_sound_list(m + {owner} + 0x{field}u, {pointer});"
+
+    anchor = r"(  /\*([0-9a-f]+)\*/ )"
+    source = re.sub(anchor + r"(r\d+) = LD32\(\((r\d+) \+ 0x(1c|6c8|6e8)u\)\);", load, source)
+    return re.sub(anchor + r"ST32\(\((r\d+) \+ 0x(1c|6c8|6e8)u\), (r\d+)\);", store, source)
+
+
+SAMPLE_STRIDES = {
+    0x4a3d2: ("r6", "r6"), 0x4a446: ("r6", "r6"), 0x4a4fa: ("r4", "r4"),
+    0x4a8a8: ("r6", "r6"), 0x4a8c4: ("r5", "r2"), 0x4aaf0: ("r6", "r6"),
+    0x4ab66: ("r1", "r4"),
+}
+SAMPLE_BUFFER_READS = {0x4a3ec, 0x4a46e, 0x4a51c, 0x4aa44, 0x4ab0a}
+SAMPLE_BUFFER_WRITES = {0x4a3f8, 0x4a47a, 0x4a528, 0x4a8d8, 0x4ab16}
+
+
+def port_sound_bank(source):
+    changes = {}
+    for pc, (index, output) in SAMPLE_STRIDES.items():
+        if f"/*{pc:x}*/" in source:
+            changes[pc] = (f"{{ uint32_t slot = ({index} & 0xfffffffu) * sizeof(SwdSoundSample); "
+                           f"NZ(slot); fc = ({index} >> 28) & 1; {output} = slot; }}")
+    source = replace_instructions(source, changes)
+    source = re.sub(r"(r\d+) = LD32\(\((r\d+) \+ 0x6a8u\)\);",
+                    r"\1 = swd_game_offset(swd_sound_bank(m + \2 + 0x6a8u));", source)
+    source = re.sub(r"ST32\(\((r\d+) \+ 0x6a8u\), (r\d+)\);",
+                    r"swd_store_sound_bank(m + \1 + 0x6a8u, (SwdSoundSample*)swd_game_pointer(m, \2));", source)
+    for pc in SAMPLE_BUFFER_READS | SAMPLE_BUFFER_WRITES:
+        read = rf"(/\*{pc:x}\*/ )(r\d+) = LD32\(\((r\d+) \+ 0xcu\)\);"
+        write = rf"(/\*{pc:x}\*/ )ST32\(\((r\d+) \+ 0xcu\), (r\d+)\);"
+        source = re.sub(read, r"\1\2 = swd_game_offset(((SwdSoundSample*)(m + \3))->buffer);", source)
+        source = re.sub(write, r"\1((SwdSoundSample*)(m + \2))->buffer = swd_game_pointer(m, \3);", source)
+    return source
 
 MEDIA_IMPORTS = {
     0xdf840: "SMPEG_playAudioSDL",
@@ -132,15 +232,25 @@ def port_media_source(source, offset, native_resumes):
                      "swd_set_entry_music(swd_music_entry(m + r4), NULL);",
             0x49e5c: "{ Mix_Music* music = swd_load_music_path(r5); "
                      "swd_set_entry_music(swd_music_entry(m + r4), music); r0 = music != NULL; }",
-            0x49e60: "", 0x49e62: "", 0x49e66: "", 0x49e6e: "",
+            0x49e48: "r0 = swd_game_offset(swd_entry_filename(swd_music_entry(m + r4)));",
+            0x49e52: "swd_set_entry_filename(swd_music_entry(m + r4), NULL);",
+            0x49e60: "", 0x49e62: "", 0x49e66: "", 0x49e6e: "", 0x49e72: "",
+            0x49e92: "swd_set_entry_filename(swd_music_entry(m + r4), (char*)swd_game_pointer(m, r0));",
+            0x49e9a: "r1 = swd_game_offset(swd_entry_filename(swd_music_entry(m + r4)));",
         })
         resumes.update((0x49e49, 0x49e61, 0x49e67))
     if offset == 0x49ec8:
         changes.update({
             0x49ede: "", 0x49ee0: "",
-            0x49ee2: "Mix_FreeMusic(swd_entry_music(swd_music_entry(m + r4)));",
+            0x49ee2: "Mix_FreeMusic(swd_entry_music(swd_music_entry(m + r4))); "
+                     "swd_set_entry_music(swd_music_entry(m + r4), NULL);",
+            0x49ee6: "r0 = swd_game_offset(swd_entry_filename(swd_music_entry(m + r4)));",
+            0x49ef0: "swd_set_entry_filename(swd_music_entry(m + r4), NULL);",
             0x49ef2: "", 0x49ef4: "",
-            0x49ef6: "Mix_FreeMusic(swd_entry_music(swd_music_entry(m + r4) + 1));",
+            0x49ef6: "Mix_FreeMusic(swd_entry_music(swd_music_entry(m + r4) + 1)); "
+                     "swd_set_entry_music(swd_music_entry(m + r4) + 1, NULL);",
+            0x49efa: "r0 = swd_game_offset(swd_entry_filename(swd_music_entry(m + r4) + 1));",
+            0x49f04: "swd_set_entry_filename(swd_music_entry(m + r4) + 1, NULL);",
         })
         resumes.update((0x49ee7, 0x49efb))
     if offset == 0x4a2f8:
@@ -157,6 +267,12 @@ def port_media_source(source, offset, native_resumes):
             0x4a43e: "",
         })
         resumes.add(0x4a43b)
+    if offset == 0x4a828:
+        changes.update({0x4a854: "r0 = SWD_SOUND_SAMPLES * sizeof(SwdSoundSample);",
+                        0x4a85e: "r2 = SWD_SOUND_SAMPLES * sizeof(SwdSoundSample);"})
+    if offset == 0x4aa30:
+        changes.update({0x4aa3c: "r5 = SWD_SOUND_SAMPLES * sizeof(SwdSoundSample);",
+                        0x4aa42: "r4 = ADDS(r4, sizeof(SwdSoundSample), 0);"})
     if offset == 0x4a484:
         changes.update({
             0x4a4d6: "r0 = swd_sound_playback(m + r4)->chunk != NULL;",
@@ -226,7 +342,11 @@ def port_media_source(source, offset, native_resumes):
         changes.update({0xba0ec: "swd_play_menu_sound(1);", 0xba114: "swd_play_menu_sound(1);"})
         resumes.update((0xba0f1, 0xba119))
 
+    changes.update(SOUND_INDEX_CHANGES.get(offset, {}))
+    changes.update(CURRENT_VIDEO.get(offset, {}))
     source = replace_instructions(source, changes)
+    if 0x4a248 <= offset <= 0x4acac:
+        source = port_sound_bank(port_playback_pointers(source))
     for resume in resumes:
         block = resume & ~1
         source = source.replace(f"    case 0x{block:x}u: goto L_{block:x};\n", "")

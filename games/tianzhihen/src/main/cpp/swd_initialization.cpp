@@ -10,20 +10,8 @@
 #include "swd_files.h"
 #include "swd_font.h"
 #include "swd_game_objects.h"
+#include "swd_map_scale.h"
 #include "swd_runtime.h"
-
-struct SwdFile {
-    std::uint8_t stream[sizeof(SDL_RWops*)];
-    std::uint32_t mapping_size, mapping_address, mapping_file;
-    std::byte reserved_14[8];
-    std::uint32_t size;
-    char path[64];
-    std::uint8_t field_60;
-    std::byte reserved_61[3];
-    std::uint32_t field_64, field_68, field_6c, field_70, field_74;
-    std::uint8_t field_78, field_79, field_7a;
-};
-static_assert(sizeof(SwdFile) == 0x7c && offsetof(SwdFile, path) == 0x20);
 
 struct SwdButton {
     std::uint32_t field_00[3];
@@ -78,9 +66,12 @@ static_assert(offsetof(SwdEffect, fly_rows) == 0xb40 && sizeof(SwdEffect) == 0xb
 
 extern "C" void swd_initialize_file(SwdFile* file) {
     swd_store_stream(file->stream, nullptr);
-    file->mapping_size = file->mapping_address = file->mapping_file = 0;
-    file->size = 0;
-    std::ranges::fill(file->path, '\0');
+    file->file_size = 0;
+    std::ranges::fill(file->mapping, 0);
+    std::ranges::fill(file->view, 0);
+    std::ranges::fill(file->filename, 0);
+    std::ranges::fill(file->mapped_length, 0);
+    std::ranges::fill(file->reserved_2c, 0);
     file->field_60 = 0;
     file->field_64 = file->field_68 = file->field_6c = file->field_70 = file->field_74 = 0;
     file->field_78 = file->field_79 = file->field_7a = 0;
@@ -108,8 +99,8 @@ extern "C" void swd_initialize_water(SwdWater* water, std::uint32_t width, std::
     water->map_height = map_height;
     water->scale = 4;
     water->field_1c = water->field_28 = 0;
-    water->depths = swd_allocate_zeroed_buffer(static_cast<std::int32_t>(map_width * map_height * 4));
-    water->pixels = swd_allocate_zeroed_buffer(static_cast<std::int32_t>(width * height * 2));
+    water->depths = swd::ToGameOffset(swd_allocate_zeroed_buffer(static_cast<std::int32_t>(map_width * map_height * 4)));
+    water->pixels = swd::ToGameOffset(swd_allocate_zeroed_buffer(static_cast<std::int32_t>(width * height * 2)));
 }
 
 extern "C" void swd_set_font_view(SwdFont* font, std::int32_t left, std::int32_t top,
@@ -126,9 +117,9 @@ extern "C" void swd_set_font_background(SwdFont* font, std::uint16_t color) {
 
 extern "C" int swd_set_font_screen_size(SwdFont* font, std::uint32_t width, std::uint32_t height) {
     if (font->row_positions) {
-        swd_heap_release(font->row_positions);
+        swd_heap_release(swd::ToNativePointer(font->row_positions));
     }
-    font->row_positions = swd_allocate_zeroed_buffer(static_cast<std::int32_t>(height * 4));
+    font->row_positions = swd::ToGameOffset(swd_allocate_zeroed_buffer(static_cast<std::int32_t>(height * 4)));
     if (!font->row_positions) {
         return 0;
     }
@@ -147,9 +138,9 @@ namespace {
 void SetEffectRows(swd::Address& rows, std::uint32_t& width, std::uint32_t& height,
                    std::uint32_t new_width, std::uint32_t new_height) {
     if (rows) {
-        swd_heap_release(rows);
+        swd_heap_release(swd::ToNativePointer(rows));
     }
-    rows = swd_allocate_zeroed_buffer(static_cast<std::int32_t>(new_height * 4));
+    rows = swd::ToGameOffset(swd_allocate_zeroed_buffer(static_cast<std::int32_t>(new_height * 4)));
     if (rows) {
         width = new_width;
         height = new_height;
@@ -221,23 +212,6 @@ void InitializeSaveChecksums() {
         SetInitialValue(space, seeds);
         SetInitialValue(space + 8, std::uint32_t{0});
     }
-}
-
-struct MapScale {
-    std::uint32_t mode;
-    Address scale_data;
-    std::uint32_t scale_count, scales[256];
-    std::uint16_t depth_scales[256];
-    Address depth_data;
-    std::uint32_t default_scale;
-};
-static_assert(sizeof(MapScale) == 0x614 && offsetof(MapScale, depth_scales) == 0x40c);
-
-void InitializeMapScale(MapScale& scale) {
-    scale.mode = scale.scale_data = scale.scale_count = scale.depth_data = 0;
-    scale.default_scale = 1024;
-    std::ranges::fill(scale.scales, scale.default_scale);
-    std::ranges::fill(scale.depth_scales, static_cast<std::uint16_t>(scale.default_scale));
 }
 
 struct SoundEffects {
@@ -342,12 +316,12 @@ void InitializeBattleParticipants() {
         auto& member = *StaticObject<BattlePartyMember>(kParty + index * sizeof(BattlePartyMember));
         InitializeBattleRole(member.role);
         member.field_31f0 = member.field_3206 = 0;
-        member.role.party_data = swd_allocate_zeroed_buffer(60);
+        member.role.party_data = swd::ToGameOffset(swd_allocate_zeroed_buffer(60));
     }
     for (std::size_t index = 0; index < 20; ++index) {
         auto& monster = *StaticObject<BattleRole>(kMonsters + index * sizeof(BattleRole));
         InitializeBattleRole(monster);
-        monster.monster_data = swd_allocate_zeroed_buffer(168);
+        monster.monster_data = swd::ToGameOffset(swd_allocate_zeroed_buffer(168));
     }
 }
 
@@ -421,7 +395,7 @@ void InitializeDisplay(Address offset) {
         swd_initialize_button(&button);
     }
     display.frame_active = display.frame_pending = 0;
-    display.configuration = swd_heap_zero_allocate(0x118, 1);
+    display.configuration = swd::ToGameOffset(swd_heap_zero_allocate(0x118, 1));
     if (!display.configuration) {
         SDL_Error(SDL_ENOMEM);
         display.out_of_memory = 1;
@@ -480,7 +454,7 @@ void InitializeGameObjects() {
         swd_initialize_file(StaticObject<SwdFile>(file));
     }
     SetInitialValue(0x10810c, std::uint64_t{0}); // cDDRAW front and back surfaces
-    InitializeMapScale(*StaticObject<MapScale>(0x111fd0));
+    swd_reset_map_scale();
     for (const Address font : {0x11373c, 0x1136cc, 0x11365c, 0x1135ec}) {
         InitializeFont(font);
     }

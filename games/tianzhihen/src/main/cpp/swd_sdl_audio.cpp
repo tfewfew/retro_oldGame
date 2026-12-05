@@ -1,6 +1,8 @@
 #include "swd_sdl_abi.h"
 
+#include <array>
 #include <atomic>
+#include <vector>
 
 #include "rc_runtime.h"
 #include "swd_files.h"
@@ -9,13 +11,14 @@
 namespace {
 using swd::Address;
 constexpr Address kMusicManager = 0x1137bc;
-constexpr Address kCurrentVideo = 0x1137b4;
 constexpr Address kMusicOptions = 0x10939c;
 constexpr Address kSoundOptions = 0x1093a0;
 constexpr std::int64_t kNoPendingVolume = INT64_MIN;
 std::atomic<std::int64_t> pending_volume{kNoPendingVolume};
 thread_local bool suppress_music_finished;
 Mix_Chunk* menu_sounds[2];
+std::array<std::atomic<SwdSoundPlayback*>, 16> sound_channels{};
+std::vector<SwdSoundPlayback*> sound_pool;
 
 struct Playlist {
     SwdMusicEntry entries[2];
@@ -42,10 +45,7 @@ int HaltMusic() {
 }
 
 void SetVideoVolume(int volume) {
-    Address video = 0;
-    if (swd::sdl::Read(swd_base + kCurrentVideo, video) && video) {
-        swd_set_video_volume(video, volume);
-    }
+    swd_set_video_volume(swd_current_video(), volume);
 }
 
 void SetMusicVolume(int volume) {
@@ -107,8 +107,8 @@ void PlayNextMusic(MusicManager& manager) {
     }
     auto& entry = playlist->entries[*index];
     auto* music = swd_entry_music(&entry);
-    if (!music && entry.filename) {
-        music = swd_load_music_path(entry.filename);
+    if (!music && swd_entry_filename(&entry)) {
+        music = swd_load_music_path(swd_entry_filename(&entry));
         swd_set_entry_music(&entry, music);
     }
     manager.current = entry;
@@ -162,7 +162,7 @@ extern "C" void swd_f_00049f40(rc_state* state) {
     rc_set_pc(state, state->r[14]);
 }
 
-extern "C" void swd_load_menu_sound(unsigned index, Address path) {
+extern "C" void swd_load_menu_sound(unsigned index, const char* path) {
     auto*& sound = menu_sounds[index];
     Mix_FreeChunk(sound);
     auto* source = swd_open_file(path, 0x80000000u, 3);
@@ -182,34 +182,66 @@ extern "C" void swd_free_menu_sounds() {
     }
 }
 
-extern "C" Mix_Chunk* swd_load_sound_memory(Address buffer, std::uint32_t length) {
+extern "C" Mix_Chunk* swd_load_sound_memory(const void* buffer, std::size_t length) {
     if (length > INT32_MAX) {
         return nullptr;
     }
-    const auto* bytes = swd::Mapped(buffer, length);
+    const auto* bytes = swd::MappedBuffer(buffer, length);
     auto* source = bytes ? SDL_RWFromConstMem(bytes, static_cast<int>(length)) : nullptr;
     return source ? Mix_LoadWAV_RW(source, 1) : nullptr;
 }
 
-extern "C" Mix_Music* swd_load_music_path(Address path) {
+extern "C" Mix_Music* swd_load_music_path(const char* path) {
     auto* stream = swd_open_file(path, 0x80000000u, 3);
     return stream ? Mix_LoadMUS_RW(stream, 1) : nullptr;
 }
 
+extern "C" void swd_reset_sound_channels() {
+    for (auto& slot : sound_channels) {
+        slot.store(nullptr);
+    }
+}
+
+extern "C" void swd_clear_sound_channel(int channel) {
+    if (channel >= 0 && static_cast<std::size_t>(channel) < sound_channels.size()) {
+        sound_channels[channel].store(nullptr);
+    }
+}
+
+extern "C" int swd_sound_channel_matches(int channel, const SwdSoundPlayback* record) {
+    return channel >= 0 && static_cast<std::size_t>(channel) < sound_channels.size() &&
+           sound_channels[channel].load() == record;
+}
+
+extern "C" void swd_set_sound_channel(int channel, SwdSoundPlayback* record) {
+    if (channel >= 0 && static_cast<std::size_t>(channel) < sound_channels.size()) {
+        auto* previous = sound_channels[channel].exchange(record);
+        if (previous && previous != record) {
+            previous->channel = -1;
+            previous->plays_remaining = 0;
+        }
+    }
+}
+
+extern "C" void swd_initialize_sound_pool(std::size_t count) {
+    sound_pool.assign(count, nullptr);
+}
+
+extern "C" SwdSoundPlayback* swd_sound_pool(std::size_t index) {
+    return index < sound_pool.size() ? sound_pool[index] : nullptr;
+}
+
+extern "C" void swd_store_sound_pool(std::size_t index, SwdSoundPlayback* record) {
+    if (index < sound_pool.size()) {
+        sound_pool[index] = record;
+    }
+}
+
 extern "C" void swd_sound_finished(int channel) {
-    constexpr Address kSoundManager = 0x113cbc;
-    constexpr Address kReady = 0x7c;
-    constexpr Address kPlaying = 0x6a0;
-    int ready;
-    Address playing, record_address;
-    const auto manager = swd_base + kSoundManager;
-    if (channel < 0 || channel >= 16 ||
-        !swd::sdl::Read(manager + kReady, ready) || ready != 1 ||
-        !swd::sdl::Read(manager + kPlaying, playing) || !playing ||
-        !swd::sdl::Read(playing + sizeof(Address) * channel, record_address)) {
+    if (channel < 0 || static_cast<std::size_t>(channel) >= sound_channels.size()) {
         return;
     }
-    auto* record = swd::sdl::Memory<SwdSoundPlayback>(record_address);
+    auto* record = sound_channels[channel].load();
     if (!record || record->plays_remaining <= 0 || --record->plays_remaining == 0) {
         return;
     }

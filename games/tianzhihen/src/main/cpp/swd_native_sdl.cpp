@@ -42,12 +42,12 @@ SDL_ACTIVITY_INT(onNativePadUp, jint, jint);
 extern "C" void TianzhihenSDL_SDLInputConnection_nativeCommitText(JNIEnv*, jobject, jstring, jint);
 extern "C" void TianzhihenSDL_SDLInputConnection_nativeSetComposingText(JNIEnv*, jobject, jstring, jint);
 
-extern "C" void swd_log_popup(std::uint32_t format_address, std::uint32_t arguments) {
+extern "C" void swd_log_popup(const char* format_address, const void* arguments) {
     // PopUpText spills its variadic arguments into the original AAPCS frame.
     const auto& arena = swd::GameArena();
     std::string format;
-    if (armbat::detail::ReadArenaString(arena, format_address, 1u << 16, true, format)) {
-        const auto reader = armbat::detail::MakeVaListReader(arena, arguments);
+    if (armbat::detail::ReadArenaString(arena, swd::ToGameOffset(format_address), 1u << 16, true, format)) {
+        const auto reader = armbat::detail::MakeVaListReader(arena, static_cast<const std::byte*>(arguments));
         const auto message = armbat::detail::RenderFormat(reader, format);
         SDL_Log("%s", message.c_str());
     }

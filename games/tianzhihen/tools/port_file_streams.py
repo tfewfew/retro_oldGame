@@ -9,8 +9,10 @@ from port_runtime import DIRECT_CALL
 FILE_OPEN = 0xd0b70
 FILE_CLOSE = 0xd0ff4
 FILE_OPERATIONS = {
-    0xd0d00: "swd_read_file({stream}, r1, r2, r3)",
-    0xd0ddc: "swd_write_file({stream}, r1, r2, r3)",
+    0xd0d00: "swd_store_transfer_count(swd_read_file({stream}, swd_game_pointer(m, r1), r2), "
+             "swd_game_pointer(m, r3))",
+    0xd0ddc: "swd_store_transfer_count(swd_write_file({stream}, swd_game_pointer(m, r1), r2), "
+             "swd_game_pointer(m, r3))",
     0xd0ed4: "SDL_RWtell({stream})",
     0xd0f54: "swd_seek_file({stream}, (int32_t)r1, (int32_t)r3)",
     0xd10d0: "swd_file_size({stream})",

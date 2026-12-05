@@ -6,7 +6,7 @@ from bind_imports import clear_image_slots
 from extract_static import BASES
 from port_display import (DISPLAY_IMPORTS, DISPLAY_RESUME_POINTS, NATIVE_DISPLAY_ENTRIES,
                           REMOVED_DISPLAY_ENTRIES, port_display_source)
-from port_events import EVENT_RESUME_POINTS, port_event_source
+from port_events import EVENT_RESUME_POINTS, port_event_source, replace_instructions
 from port_exceptions import EXCEPTION_DATA_WORDS, EXCEPTION_IMPORTS, NATIVE_EXCEPTIONS, REMOVED_EXCEPTIONS
 from port_file_streams import (BORROWED_FRAMES, RETIRED_STREAM_ENTRIES, RETIRED_STREAM_GLOBALS, RETIRED_STREAM_SLOTS,
                                port_standalone_streams)
@@ -14,6 +14,7 @@ from port_files import FILE_IMPORTS, FILE_RESUME_POINTS, REMOVED_FILE_ENTRIES, p
 from port_fonts import FONT_IMPORTS, REMOVED_FONT_ENTRIES, port_font_source
 from port_heap import HEAP_DATA_WORDS, RETIRED_HEAP_ENTRIES, port_heap_source
 from port_media import MEDIA_GLOBALS, MEDIA_IMPORTS, NATIVE_MEDIA, REMOVED_MEDIA, port_media_source
+from port_native_calls import port_native_calls
 from port_runtime import (NATIVE_RUNTIME, REMOVED_RUNTIME, RUNTIME_IMPORTS, port_runtime_source,
                           replace_direct_calls)
 from port_stdio import REMOVED_STDIO, STDIO_IMPORTS, port_stdio_source
@@ -32,6 +33,12 @@ NATIVE_CALLS = {
     0x4fbd0: "swd_checksum_add_buffer(m + r0, r1, r2);",
     0x2e754: "swd_initialize_file((SwdFile*)(m + r0));",
     0x4d154: "swd_initialize_button((SwdButton*)(m + r0));",
+    0x45e14: "swd_import_map_scale(r1 ? m + r1 : NULL, r2); r0 = 0;",
+    0x45e64: "r0 = (uint32_t)swd_import_map_depth(r1 ? m + r1 : NULL, r2);",
+    0x45ea8: "swd_reset_map_scale(); r0 = 1;",
+    0x45f08: "r0 = (uint32_t)swd_map_scale_level((int32_t)r1, (int32_t)r2);",
+    0x45f54: "r0 = (uint32_t)swd_map_scale_value(r1);",
+    0x45fb4: "r0 = swd_map_scale_mode();",
     0x46008: "swd_initialize_water((SwdWater*)(m + r0), r1, r2, r3, "
              "LD32(r13), LD32(r13 + 4u), LD32(r13 + 8u));",
     0x46604: "r0 = swd_effect_fly_rows((SwdEffect*)(m + r0), r1, r2);",
@@ -42,6 +49,12 @@ NATIVE_CALLS = {
              "(int32_t)LD32(r13));",
     0x486a8: "if (!swd_set_font_screen_size((SwdFont*)(m + r0), r1, r2)) r0 = 0;",
     0x48714: "swd_set_font_background((SwdFont*)(m + r0), (uint16_t)r1);",
+}
+
+# Remove the old cMS3 receiver from the map loader and draw path.
+MAP_SCALE_RECEIVER = {
+    0xbb3ec: (0xbb416, 0xbb420, 0xbb422, 0xbb424, 0xbb9da, 0xbba30),
+    0xc8118: (0xc85f4, 0xc85fa, 0xc85fe, 0xc8606, 0xc860e, 0xc8658, 0xc8664),
 }
 
 # The entry addresses still called by game logic now resolve to ARM64 code
@@ -78,7 +91,8 @@ REMOVED_ENTRIES = {
         0xd0410, 0xd0514, 0xd054c, 0xd080c, 0xd08e0, 0xd0998, 0xd1168,
         *REMOVED_MEDIA, *REMOVED_RUNTIME["swd"], *REMOVED_STDIO["swd"], *REMOVED_FONT_ENTRIES,
         *REMOVED_EXCEPTIONS, *REMOVED_DISPLAY_ENTRIES, *RETIRED_SURFACE_ENTRIES, *REMOVED_FILE_ENTRIES,
-        0x45dd8, 0x47030, 0x4871c, 0x49dac, 0x4a19c, 0x4b0dc, 0x4d5b4, 0x4d5e4,
+        0x356c0, 0x45dd8, 0x45efc, 0x45f84, 0x47030, 0x4871c, 0x49dac, 0x4a19c,
+        0x4b0dc, 0x4d5b4, 0x4d5e4,
         0x6abd8, 0x7e65c, 0x868dc,
         0x89658, 0x9ccf4, 0x9ec4c,
         *RETIRED_STREAM_ENTRIES, *RETIRED_HEAP_ENTRIES, *NATIVE_CALLS, *STATIC_INITIALIZERS,
@@ -122,10 +136,11 @@ RETIRED_IMPORTS = {
     ("swd", 0xe0fc0): "Android_JNI_FileSize",
 }
 
-RETIRED_DATA = {"APKXs", "seed", "r250_buffer", "r250_index", *RETIRED_STREAM_GLOBALS}
+RETIRED_DATA = {"APKXs", "cMS3", "pBink", "seed", "r250_buffer", "r250_index", *RETIRED_STREAM_GLOBALS}
 RETIRED_DATA_WORDS = {
     ("swd", offset) for offset in (
-        0xdf4b4, 0xdf4b8, 0xdf4bc, 0xdf894, 0xe0c5c, 0xe0c64, *EXCEPTION_DATA_WORDS,
+        0xdf4b4, 0xdf4b8, 0xdf4bc, 0xdf808, 0xdf80c, 0xdf894, 0xe0c5c, 0xe0c64,
+        *EXCEPTION_DATA_WORDS,
         *range(0xe1148, 0xe1534, 4),
         *MEDIA_GLOBALS, *RETIRED_STREAM_SLOTS, *HEAP_DATA_WORDS,
         *range(STATIC_INIT_ARRAY, STATIC_INIT_ARRAY + STATIC_INIT_SIZE, 4),
@@ -149,6 +164,8 @@ def prune_body(source, module, address, audio_resumes, stream_resumes, native_re
         resumes = native_resumes[address]
         source = port_heap_source(source, address, resumes)
         source = replace_direct_calls(source, NATIVE_CALLS, resumes)
+        if address in MAP_SCALE_RECEIVER:
+            source = replace_instructions(source, dict.fromkeys(MAP_SCALE_RECEIVER[address], ""))
         for resume in resumes:
             block = resume & ~1
             source = source.replace(f"    case 0x{block:x}u: goto L_{block:x};\n", "")
@@ -181,7 +198,7 @@ def port_android(lifted, image_path):
                 return prune_body(match[0], match[1], address, audio_resumes, stream_resumes,
                                   native_resumes)
 
-            updated = FUNCTION.sub(port, source)
+            updated = port_native_calls(FUNCTION.sub(port, source))
             if match := retired_reference.search(updated):
                 raise ValueError(f"{path.name} still references retired function {match[0]}")
             updated = updated.replace("extern uint32_t swd_android_jni_env(void);\n\n", "")
@@ -191,8 +208,11 @@ def port_android(lifted, image_path):
             if re.search(r"\bswd_(?:initialize_(?:file|button|water)|set_font_\w+|effect_\w+)\(", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_game_objects.h"\n', 1)
+            if re.search(r"\bswd_(?:map_scale_\w+|reset_map_scale|import_map_(?:scale|depth))\(", updated):
+                updated = updated.replace('#include "swd_decls.h"\n',
+                                          '#include "swd_decls.h"\n#include "swd_map_scale.h"\n', 1)
             if re.search(r"\b(?:pthread_mutex_\w+|"
-                         r"__stack_chk_fail|swd_(?:heap|memory|text|double|float|time|checksum|sort|format|throw|log)_\w+|"
+                         r"__stack_chk_fail|swd_(?:heap|memory|text|double|float|time|checksum|sort|format|throw|log|game)_\w+|"
                          r"swd_(?:signed_divmod|unsigned_divmod|allocate_or_throw|try_allocate|"
                          r"allocate_zeroed_buffer|try_zeroed_buffer))\(",
                          updated):
@@ -227,7 +247,8 @@ def port_android(lifted, image_path):
             if "swd_current_event()" in updated or "SDL_GetKeyboardState(&key_count)" in updated:
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_event.h"\n', 1)
-            if re.search(r"\b(?:Mix_\w+|swd_\w+_menu_sound\w*|swd_video_\w+|SDL_AudioInit|SDL_AudioQuit)\(", updated):
+            if re.search(r"\b(?:Mix_\w+|swd_\w+_menu_sound\w*|swd_video_\w+|swd_(?:set_)?current_video|"
+                         r"swd_\w*sound_\w+|SDL_AudioInit|SDL_AudioQuit)\(", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_media.h"\n', 1)
             if re.search(r"\bswd_(?:display_info|display_targets|create_display_targets|"
@@ -236,7 +257,8 @@ def port_android(lifted, image_path):
                                           '#include "swd_decls.h"\n#include "swd_display.h"\n', 1)
             if re.search(r"\bswd_(?:load_stream|truncate_file|unmap_disk_file|open_asset_stream|"
                          r"close_file|close_resource_streams|copy_game_file|"
-                         r"file_exists|file_last_modified)\(", updated):
+                         r"file_exists|file_last_modified|file_mapping\w*|file_view|file_name|store_file_\w+|"
+                         r"release_file_view)\(", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_files.h"\n', 1)
             if "FILE* probe =" in updated:

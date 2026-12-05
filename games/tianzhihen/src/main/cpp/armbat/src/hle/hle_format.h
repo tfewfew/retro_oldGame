@@ -38,6 +38,7 @@ ArgumentReader MakeCallReader(HleCall& call, std::size_t first_argument);
 // stack arguments follow, so reading words in order and aligning 64-bit values
 // is the whole algorithm.
 ArgumentReader MakeVaListReader(const GuestArena& arena, std::uint32_t va_list);
+ArgumentReader MakeVaListReader(const GuestArena& arena, const std::byte* va_list);
 bool ReadArenaString(const GuestArena& arena, std::uint32_t address, std::size_t max_length,
                      bool require_terminator, std::string& out);
 

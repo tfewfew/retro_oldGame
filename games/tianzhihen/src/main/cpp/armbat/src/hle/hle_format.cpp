@@ -280,11 +280,16 @@ std::string RenderFormat(const ArgumentReader& arguments, const std::string& for
 // caller's stack arguments follow, so reading words in order and aligning 64-bit
 // values is the whole algorithm.
 ArgumentReader MakeVaListReader(const GuestArena& arena, std::uint32_t va_list) {
-    auto cursor = std::make_shared<std::uint64_t>(va_list);
+    return MakeVaListReader(arena, arena.Ptr(va_list));
+}
+
+ArgumentReader MakeVaListReader(const GuestArena& arena, const std::byte* va_list) {
+    auto cursor = std::make_shared<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(va_list));
     const auto read_word = [&arena, cursor](auto initial) {
         auto value = initial;
-        if (*cursor <= UINT32_MAX && arena.IsMapped(static_cast<std::uint32_t>(*cursor), sizeof(value))) {
-            std::memcpy(&value, arena.Ptr(static_cast<std::uint32_t>(*cursor)), sizeof(value));
+        const auto offset = *cursor - reinterpret_cast<std::uintptr_t>(arena.Base());
+        if (offset <= UINT32_MAX && arena.IsMapped(static_cast<std::uint32_t>(offset), sizeof(value))) {
+            std::memcpy(&value, reinterpret_cast<const void*>(*cursor), sizeof(value));
         }
         *cursor += sizeof(value);
         return value;
@@ -295,7 +300,7 @@ ArgumentReader MakeVaListReader(const GuestArena& arena, std::uint32_t va_list) 
         return read_word(std::uint32_t{0});
     };
     reader.next64 = [read_word, cursor]() {
-        *cursor = (*cursor + 7u) & ~std::uint64_t{7};  // AAPCS aligns doubles to 8 bytes
+        *cursor = (*cursor + 7u) & ~std::uintptr_t{7};  // AAPCS aligns doubles to 8 bytes
         return read_word(std::uint64_t{0});
     };
     reader.read_string = [&arena](std::uint32_t address, std::string& out) {

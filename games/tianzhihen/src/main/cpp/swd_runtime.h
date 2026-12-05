@@ -8,49 +8,50 @@
 extern "C" {
 #endif
 
-uint32_t swd_heap_allocate(size_t size);
-uint32_t swd_heap_zero_allocate(size_t count, size_t size);
-uint32_t swd_heap_resize(uint32_t address, size_t size);
-void swd_heap_release(uint32_t address);
-uint32_t swd_allocate_or_throw(size_t size);
-uint32_t swd_try_allocate(size_t size);
-uint32_t swd_allocate_zeroed_buffer(int32_t size);
-uint32_t swd_try_zeroed_buffer(int32_t size);
+void* swd_heap_allocate(size_t size);
+void* swd_heap_zero_allocate(size_t count, size_t size);
+void* swd_heap_resize(void* address, size_t size);
+void swd_heap_release(void* address);
+void* swd_allocate_or_throw(size_t size);
+void* swd_try_allocate(size_t size);
+void* swd_allocate_zeroed_buffer(int32_t size);
+void* swd_try_zeroed_buffer(int32_t size);
 void swd_checksum_add_byte(uint8_t* state, uint8_t byte);
 void swd_checksum_add_halfword(uint8_t* state, uint16_t value);
 void swd_checksum_add_word(uint8_t* state, uint32_t value);
-void swd_checksum_add_buffer(uint8_t* state, uint32_t buffer, size_t size);
+void swd_checksum_add_buffer(uint8_t* state, const void* buffer, size_t size);
 
-uint32_t swd_memory_move(uint32_t destination, uint32_t source, size_t size);
-uint32_t swd_memory_fill(uint32_t destination, int value, size_t size);
-int swd_memory_compare(uint32_t left, uint32_t right, size_t size);
-uint32_t swd_memory_find(uint32_t address, int value, size_t size);
+void* swd_memory_move(void* destination, const void* source, size_t size);
+void* swd_memory_fill(void* destination, int value, size_t size);
+int swd_memory_compare(const void* left, const void* right, size_t size);
+const void* swd_memory_find(const void* address, int value, size_t size);
 
-size_t swd_text_length(uint32_t address);
-int swd_text_compare(uint32_t left, uint32_t right);
-int swd_text_compare_count(uint32_t left, uint32_t right, size_t count);
-int swd_text_compare_case(uint32_t left, uint32_t right, size_t count);
-uint32_t swd_text_find(uint32_t address, int value);
-uint32_t swd_text_find_last(uint32_t address, int value);
-uint32_t swd_text_find_string(uint32_t address, uint32_t needle);
-uint32_t swd_text_copy(uint32_t destination, uint32_t source);
-uint32_t swd_text_copy_count(uint32_t destination, uint32_t source, size_t count);
-size_t swd_text_copy_bounded(uint32_t destination, uint32_t source, size_t capacity);
-uint32_t swd_text_append(uint32_t destination, uint32_t source);
-uint32_t swd_text_duplicate(uint32_t address);
-uint32_t swd_text_atoi(uint32_t address);
-uint32_t swd_text_atol(uint32_t address);
-uint32_t swd_text_strtol(uint32_t address, int base);
-double swd_text_strtod(uint32_t address);
+size_t swd_text_length(const char* address);
+int swd_text_compare(const char* left, const char* right);
+int swd_text_compare_count(const char* left, const char* right, size_t count);
+int swd_text_compare_case(const char* left, const char* right, size_t count);
+const char* swd_text_find(const char* address, int value);
+const char* swd_text_find_last(const char* address, int value);
+const char* swd_text_find_string(const char* address, const char* needle);
+char* swd_text_copy(char* destination, const char* source);
+char* swd_text_copy_count(char* destination, const char* source, size_t count);
+size_t swd_text_copy_bounded(char* destination, const char* source, size_t capacity);
+char* swd_text_append(char* destination, const char* source);
+char* swd_text_duplicate(const char* address);
+uint32_t swd_text_atoi(const char* address);
+uint32_t swd_text_atol(const char* address);
+uint32_t swd_text_strtol(const char* address, int base);
+double swd_text_strtod(const char* address);
 
-double swd_math_frexp(double value, uint32_t exponent_address);
-double swd_math_modf(double value, uint32_t integer_address);
-uint32_t swd_time_now(uint32_t address);
-const char* swd_format_string(uint32_t address);
-void swd_log_popup(uint32_t format_address, uint32_t arguments);
-int swd_format_into(uint32_t address, size_t capacity, const char* format, ...)
+double swd_math_frexp(double value, void* exponent_address);
+double swd_math_modf(double value, void* integer_address);
+uint32_t swd_time_now(void* address);
+uint32_t swd_game_offset(const void* pointer);
+const char* swd_format_string(const char* address);
+void swd_log_popup(const char* format, const void* arguments);
+int swd_format_into(char* address, size_t capacity, const char* format, ...)
     __attribute__((format(printf, 3, 4)));
-int swd_format_output(uint32_t address, const char* format, ...)
+int swd_format_output(char* address, const char* format, ...)
     __attribute__((format(printf, 2, 3)));
 void __stack_chk_fail(void) __attribute__((noreturn));
 void swd_unsigned_divmod(uint32_t* dividend, uint32_t* divisor);
@@ -59,6 +60,10 @@ void swd_signed_divmod(uint32_t* dividend, uint32_t* divisor);
 #ifdef __cplusplus
 }
 #endif
+
+static inline uint8_t* swd_game_pointer(uint8_t* base, uint32_t offset) {
+    return offset ? base + offset : NULL;
+}
 
 static inline double swd_double_from_words(uint32_t low, uint32_t high) {
     const uint64_t bits = (uint64_t)low | ((uint64_t)high << 32);

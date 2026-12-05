@@ -27,15 +27,14 @@ struct Video {
     bool audio_hooked;
 };
 
+Video* current_video;
+
 Video* GetVideo(Address address) {
     return swd::sdl::Memory<Video>(address);
 }
 
 SDL_Renderer* GameRenderer() {
-    constexpr Address kDisplaySlot = 0xdf4e0;
-    Address display;
-    const auto* target = swd::sdl::Read(swd_base + kDisplaySlot, display)
-        ? swd_primary_display_target(display) : nullptr;
+    const auto* target = swd_display_targets();
     return target ? target->renderer : nullptr;
 }
 
@@ -101,8 +100,8 @@ extern "C" std::uint32_t swd_video_size() {
     return sizeof(Video);
 }
 
-extern "C" int swd_video_open(Address address, Address path, int volume) {
-    auto* video = GetVideo(address);
+extern "C" int swd_video_open(void* address, const char* path, int volume) {
+    auto* video = reinterpret_cast<Video*>(swd::MappedBuffer(address, sizeof(Video), true));
     if (!video) {
         return -1;
     }
@@ -151,9 +150,17 @@ extern "C" int swd_video_open(Address address, Address path, int volume) {
     return 0;
 }
 
-extern "C" int swd_video_is_open(Address address) {
-    const auto* video = GetVideo(address);
+extern "C" int swd_video_is_open(void* address) {
+    const auto* video = reinterpret_cast<const Video*>(swd::MappedBuffer(address, sizeof(Video)));
     return video && video->decoder;
+}
+
+extern "C" void* swd_current_video() {
+    return current_video;
+}
+
+extern "C" void swd_set_current_video(void* video) {
+    current_video = static_cast<Video*>(video);
 }
 
 extern "C" void swd_f_00049828(rc_state* state) {
@@ -205,13 +212,14 @@ extern "C" void swd_f_00049afc(rc_state* state) {
     Return(state);
 }
 
-extern "C" void swd_set_video_volume(Address address, int volume) {
-    if (auto* video = GetVideo(address); video && video->decoder) {
+extern "C" void swd_set_video_volume(void* address, int volume) {
+    if (const auto* video = reinterpret_cast<const Video*>(swd::MappedBuffer(address, sizeof(Video)));
+        video && video->decoder) {
         SMPEG_setvolume(video->decoder, std::clamp(volume, 0, 100));
     }
 }
 
 extern "C" void swd_f_00049b50(rc_state* state) {
-    swd_set_video_volume(state->r[0], swd::sdl::Int(state->r[1]));
+    swd_set_video_volume(swd::ToNativePointer(state->r[0]), swd::sdl::Int(state->r[1]));
     Return(state);
 }

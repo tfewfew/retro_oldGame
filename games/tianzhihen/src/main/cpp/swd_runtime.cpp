@@ -40,32 +40,36 @@ struct SystemTime {
 };
 static_assert(sizeof(SystemTime) == 16);
 
-Address Offset(const void* value) {
-    return value ? static_cast<Address>(static_cast<const uint8_t*>(value) - g_mem) : 0;
-}
-
 void Return(rc_state* state, Address value) {
     state->r[0] = value;
     rc_set_pc(state, state->r[14]);
 }
 
-void ReportMemoryFault(const char* operation, Address first, Address second, std::size_t size) {
-    __android_log_print(ANDROID_LOG_ERROR, "SwdRuntime", "%s: unmapped memory (%08x, %08x, %zu)",
+void ReportMemoryFault(const char* operation, const void* first, const void* second, std::size_t size) {
+    __android_log_print(ANDROID_LOG_ERROR, "SwdRuntime", "%s: unmapped memory (%p, %p, %zu)",
                         operation, first, second, size);
 }
 
 constexpr std::size_t kTextLimit = 1u << 20;
 
-std::optional<std::string_view> Text(Address address, std::size_t limit = kTextLimit,
+std::optional<std::string_view> Text(const char* text, std::size_t limit = kTextLimit,
                                      bool require_terminator = true) {
     if (limit == 0) {
         return std::string_view{};
     }
-    if (!address) {
+    if (!text) {
+        return std::nullopt;
+    }
+    const auto address = swd::ToGameOffset(text);
+    if (!address && text != reinterpret_cast<const char*>(g_mem)) {
+        const auto size = strnlen(text, limit);
+        if (!require_terminator || size < limit) {
+            return std::string_view(text, size);
+        }
         return std::nullopt;
     }
     const auto& arena = swd::GameArena();
-    const auto* start = reinterpret_cast<const char*>(arena.Ptr(address));
+    const auto* start = text;
     static const auto page_size = static_cast<std::size_t>(getpagesize());
     std::size_t size = 0;
     for (std::uint64_t cursor = address; size < limit && cursor < arena.Size();) {
@@ -87,7 +91,7 @@ std::optional<std::string_view> Text(Address address, std::size_t limit = kTextL
     return std::nullopt;
 }
 
-int CompareText(const char* operation, Address first, Address second, std::size_t count,
+int CompareText(const char* operation, const char* first, const char* second, std::size_t count,
                 bool require_terminator) {
     const auto left = Text(first, count, require_terminator);
     const auto right = Text(second, count, require_terminator);
@@ -99,13 +103,13 @@ int CompareText(const char* operation, Address first, Address second, std::size_
     return (result > 0) - (result < 0);
 }
 
-Address TextOffset(Address address, std::size_t position) {
-    return position == std::string_view::npos ? 0 : address + static_cast<Address>(position);
+const char* TextPosition(const char* text, std::size_t position) {
+    return position == std::string_view::npos ? nullptr : text + position;
 }
 
-void CopyText(Address destination, std::string_view source, std::size_t capacity) {
+void CopyText(char* destination, std::string_view source, std::size_t capacity) {
     if (capacity) {
-        auto* output = swd::Mapped(destination, capacity, true);
+        auto* output = swd::MappedBuffer(destination, capacity, true);
         if (!output) {
             return;
         }
@@ -120,33 +124,33 @@ void CopyText(Address destination, std::string_view source, std::size_t capacity
 
 }  // namespace
 
-extern "C" Address swd_heap_allocate(std::size_t size) {
-    return size <= UINT32_MAX ? swd::GameHeap().Allocate(static_cast<Address>(size)) : 0;
+extern "C" void* swd_heap_allocate(std::size_t size) {
+    return swd::GameHeap().Allocate(size);
 }
 
-extern "C" Address swd_heap_zero_allocate(std::size_t count, std::size_t size) {
+extern "C" void* swd_heap_zero_allocate(std::size_t count, std::size_t size) {
     std::size_t bytes;
     if (__builtin_mul_overflow(count, size, &bytes)) {
         return 0;
     }
     const auto address = swd_heap_allocate(bytes);
     if (address && bytes != 0) {
-        std::memset(g_mem + address, 0, bytes);
+        std::memset(address, 0, bytes);
     }
     return address;
 }
 
-extern "C" Address swd_heap_resize(Address address, std::size_t size) {
-    return size <= UINT32_MAX ? swd::GameHeap().Reallocate(address, static_cast<Address>(size)) : 0;
+extern "C" void* swd_heap_resize(void* address, std::size_t size) {
+    return swd::GameHeap().Reallocate(static_cast<std::byte*>(address), size);
 }
 
-extern "C" void swd_heap_release(Address address) {
-    if (address && !swd::GameHeap().Release(address)) {
-        __android_log_print(ANDROID_LOG_ERROR, "SwdRuntime", "Invalid game allocation: %08x", address);
+extern "C" void swd_heap_release(void* address) {
+    if (address && !swd::GameHeap().Release(static_cast<std::byte*>(address))) {
+        __android_log_print(ANDROID_LOG_ERROR, "SwdRuntime", "Invalid game allocation: %p", address);
     }
 }
 
-extern "C" Address swd_allocate_or_throw(std::size_t size) {
+extern "C" void* swd_allocate_or_throw(std::size_t size) {
     size = std::max<std::size_t>(size, 1);
     for (;;) {
         if (const auto address = swd_heap_allocate(size)) {
@@ -160,7 +164,7 @@ extern "C" Address swd_allocate_or_throw(std::size_t size) {
     }
 }
 
-extern "C" Address swd_try_allocate(std::size_t size) {
+extern "C" void* swd_try_allocate(std::size_t size) {
     try {
         return swd_allocate_or_throw(size);
     } catch (...) {
@@ -170,7 +174,7 @@ extern "C" Address swd_try_allocate(std::size_t size) {
 
 namespace {
 
-Address AllocateZeroedBuffer(std::int32_t size, bool retry) {
+void* AllocateZeroedBuffer(std::int32_t size, bool retry) {
     if (size <= 0) {
         return 0;
     }
@@ -178,18 +182,18 @@ Address AllocateZeroedBuffer(std::int32_t size, bool retry) {
     const auto padded = (static_cast<std::size_t>(size) + 15) & ~std::size_t{3};
     const auto address = retry ? swd_allocate_or_throw(padded) : swd_heap_allocate(padded);
     if (address) {
-        std::memset(g_mem + address, 0, padded);
+        std::memset(address, 0, padded);
     }
     return address;
 }
 
 }  // namespace
 
-extern "C" Address swd_allocate_zeroed_buffer(std::int32_t size) {
+extern "C" void* swd_allocate_zeroed_buffer(std::int32_t size) {
     return AllocateZeroedBuffer(size, true);
 }
 
-extern "C" Address swd_try_zeroed_buffer(std::int32_t size) {
+extern "C" void* swd_try_zeroed_buffer(std::int32_t size) {
     return AllocateZeroedBuffer(size, false);
 }
 
@@ -229,18 +233,18 @@ extern "C" void swd_checksum_add_word(std::uint8_t* state, std::uint32_t value) 
     AddChecksumInteger(state, value);
 }
 
-extern "C" void swd_checksum_add_buffer(std::uint8_t* state, Address buffer, std::size_t size) {
-    if (const auto* bytes = swd::Mapped(buffer, size)) {
+extern "C" void swd_checksum_add_buffer(std::uint8_t* state, const void* buffer, std::size_t size) {
+    if (const auto* bytes = swd::MappedBuffer(buffer, size)) {
         for (std::size_t index = 0; index < size; ++index) {
             swd_checksum_add_byte(state, std::to_integer<std::uint8_t>(bytes[index]));
         }
     }
 }
 
-extern "C" Address swd_memory_move(Address destination, Address source, std::size_t size) {
+extern "C" void* swd_memory_move(void* destination, const void* source, std::size_t size) {
     if (size) {
-        auto* output = swd::Mapped(destination, size, true);
-        const auto* input = swd::Mapped(source, size);
+        auto* output = swd::MappedBuffer(destination, size, true);
+        const auto* input = swd::MappedBuffer(source, size);
         if (output && input) {
             std::memmove(output, input, size);
         } else {
@@ -250,9 +254,9 @@ extern "C" Address swd_memory_move(Address destination, Address source, std::siz
     return destination;
 }
 
-extern "C" Address swd_memory_fill(Address destination, int value, std::size_t size) {
+extern "C" void* swd_memory_fill(void* destination, int value, std::size_t size) {
     if (size) {
-        if (auto* output = swd::Mapped(destination, size, true)) {
+        if (auto* output = swd::MappedBuffer(destination, size, true)) {
             std::memset(output, value, size);
         } else {
             ReportMemoryFault("memset", destination, 0, size);
@@ -261,12 +265,12 @@ extern "C" Address swd_memory_fill(Address destination, int value, std::size_t s
     return destination;
 }
 
-extern "C" int swd_memory_compare(Address left, Address right, std::size_t size) {
+extern "C" int swd_memory_compare(const void* left, const void* right, std::size_t size) {
     if (!size) {
         return 0;
     }
-    const auto* first = swd::Mapped(left, size);
-    const auto* second = swd::Mapped(right, size);
+    const auto* first = swd::MappedBuffer(left, size);
+    const auto* second = swd::MappedBuffer(right, size);
     if (!first || !second) {
         ReportMemoryFault("memcmp", left, right, size);
         return 0;
@@ -274,12 +278,12 @@ extern "C" int swd_memory_compare(Address left, Address right, std::size_t size)
     return std::memcmp(first, second, size);
 }
 
-extern "C" Address swd_memory_find(Address address, int value, std::size_t size) {
-    const auto* input = size ? swd::Mapped(address, size) : nullptr;
-    return input ? Offset(std::memchr(input, value, size)) : 0;
+extern "C" const void* swd_memory_find(const void* address, int value, std::size_t size) {
+    const auto* input = size ? swd::MappedBuffer(address, size) : nullptr;
+    return input ? std::memchr(input, value, size) : nullptr;
 }
 
-extern "C" std::size_t swd_text_length(Address address) {
+extern "C" std::size_t swd_text_length(const char* address) {
     if (const auto text = Text(address, UINT32_MAX)) {
         return text->size();
     }
@@ -287,15 +291,15 @@ extern "C" std::size_t swd_text_length(Address address) {
     return 0;
 }
 
-extern "C" int swd_text_compare(Address left, Address right) {
+extern "C" int swd_text_compare(const char* left, const char* right) {
     return CompareText("strcmp", left, right, kTextLimit, true);
 }
 
-extern "C" int swd_text_compare_count(Address left, Address right, std::size_t count) {
+extern "C" int swd_text_compare_count(const char* left, const char* right, std::size_t count) {
     return count ? CompareText("strncmp", left, right, count, false) : 0;
 }
 
-extern "C" int swd_text_compare_case(Address left, Address right, std::size_t count) {
+extern "C" int swd_text_compare_case(const char* left, const char* right, std::size_t count) {
     if (!count) {
         return 0;
     }
@@ -304,37 +308,37 @@ extern "C" int swd_text_compare_case(Address left, Address right, std::size_t co
     return first && second ? ::strncasecmp(first->data(), second->data(), count) : 0;
 }
 
-extern "C" Address swd_text_find(Address address, int value) {
+extern "C" const char* swd_text_find(const char* address, int value) {
     const auto text = Text(address);
-    return text ? TextOffset(address, text->find(static_cast<char>(value))) : 0;
+    return text ? TextPosition(address, text->find(static_cast<char>(value))) : nullptr;
 }
 
-extern "C" Address swd_text_find_last(Address address, int value) {
+extern "C" const char* swd_text_find_last(const char* address, int value) {
     const auto text = Text(address);
-    return text ? TextOffset(address, text->rfind(static_cast<char>(value))) : 0;
+    return text ? TextPosition(address, text->rfind(static_cast<char>(value))) : nullptr;
 }
 
-extern "C" Address swd_text_find_string(Address address, Address needle) {
+extern "C" const char* swd_text_find_string(const char* address, const char* needle) {
     const auto text = Text(address);
     const auto match = Text(needle);
-    return text && match ? TextOffset(address, text->find(*match)) : 0;
+    return text && match ? TextPosition(address, text->find(*match)) : nullptr;
 }
 
-extern "C" Address swd_text_copy(Address destination, Address source) {
+extern "C" char* swd_text_copy(char* destination, const char* source) {
     if (const auto text = Text(source)) {
         CopyText(destination, *text, text->size() + 1);
     }
     return destination;
 }
 
-extern "C" Address swd_text_copy_count(Address destination, Address source, std::size_t count) {
+extern "C" char* swd_text_copy_count(char* destination, const char* source, std::size_t count) {
     if (const auto text = Text(source, count, false)) {
         CopyText(destination, *text, count);
     }
     return destination;
 }
 
-extern "C" std::size_t swd_text_copy_bounded(Address destination, Address source, std::size_t capacity) {
+extern "C" std::size_t swd_text_copy_bounded(char* destination, const char* source, std::size_t capacity) {
     if (const auto text = Text(source)) {
         if (capacity) {
             CopyText(destination, text->substr(0, capacity - 1), capacity);
@@ -344,83 +348,83 @@ extern "C" std::size_t swd_text_copy_bounded(Address destination, Address source
     return 0;
 }
 
-extern "C" Address swd_text_append(Address destination, Address source) {
+extern "C" char* swd_text_append(char* destination, const char* source) {
     const auto prefix = Text(destination);
     const auto suffix = Text(source);
-    if (prefix && suffix && swd::Mapped(destination, prefix->size() + suffix->size() + 1, true)) {
-        CopyText(destination + static_cast<Address>(prefix->size()), *suffix, suffix->size() + 1);
+    if (prefix && suffix && swd::MappedBuffer(destination, prefix->size() + suffix->size() + 1, true)) {
+        CopyText(destination + prefix->size(), *suffix, suffix->size() + 1);
     }
     return destination;
 }
 
-extern "C" Address swd_text_duplicate(Address address) {
+extern "C" char* swd_text_duplicate(const char* address) {
     if (const auto text = Text(address, UINT32_MAX)) {
         const auto size = text->size() + 1;
-        const auto copy = swd_heap_allocate(size);
+        auto* copy = static_cast<char*>(swd_heap_allocate(size));
         if (copy) {
-            std::memcpy(g_mem + copy, text->data(), size);
+            std::memcpy(copy, text->data(), size);
         }
         return copy;
     }
     return 0;
 }
 
-extern "C" Address swd_text_atoi(Address address) {
+extern "C" Address swd_text_atoi(const char* address) {
     const auto text = Text(address, 64);
     return text ? static_cast<Address>(std::strtol(text->data(), nullptr, 10)) : 0;
 }
 
-extern "C" Address swd_text_atol(Address address) {
+extern "C" Address swd_text_atol(const char* address) {
     const auto text = Text(address, 4096);
     if (!text) {
-        return address;
+        return swd::ToGameOffset(address);
     }
     const long result = std::strtol(text->data(), nullptr, 10);
     return static_cast<Address>(std::clamp(result, long(INT32_MIN), long(INT32_MAX)));
 }
 
-extern "C" Address swd_text_strtol(Address address, int base) {
+extern "C" Address swd_text_strtol(const char* address, int base) {
     const auto text = Text(address, 4096);
     return text ? static_cast<Address>(std::strtol(text->data(), nullptr, base)) : 0;
 }
 
-extern "C" double swd_text_strtod(Address address) {
+extern "C" double swd_text_strtod(const char* address) {
     const auto text = Text(address, 4096);
     return text ? std::strtod(text->data(), nullptr) : 0.0;
 }
 
-extern "C" double swd_math_frexp(double value, Address exponent_address) {
+extern "C" double swd_math_frexp(double value, void* exponent_address) {
     int exponent;
     const double result = std::frexp(value, &exponent);
-    if (auto* output = swd::Mapped(exponent_address, sizeof(exponent), true)) {
+    if (auto* output = swd::MappedBuffer(exponent_address, sizeof(exponent), true)) {
         std::memcpy(output, &exponent, sizeof(exponent));
     }
     return result;
 }
 
-extern "C" double swd_math_modf(double value, Address integer_address) {
+extern "C" double swd_math_modf(double value, void* integer_address) {
     double integer;
     const double result = std::modf(value, &integer);
-    if (auto* output = swd::Mapped(integer_address, sizeof(integer), true)) {
+    if (auto* output = swd::MappedBuffer(integer_address, sizeof(integer), true)) {
         std::memcpy(output, &integer, sizeof(integer));
     }
     return result;
 }
 
-extern "C" Address swd_time_now(Address address) {
+extern "C" Address swd_time_now(void* address) {
     const auto now = static_cast<std::int32_t>(std::time(nullptr));
-    if (auto* output = swd::Mapped(address, sizeof(now), true)) {
+    if (auto* output = swd::MappedBuffer(address, sizeof(now), true)) {
         std::memcpy(output, &now, sizeof(now));
     }
     return static_cast<Address>(now);
 }
 
-extern "C" const char* swd_format_string(Address address) {
+extern "C" const char* swd_format_string(const char* address) {
     return Text(address).value_or("(null)").data();
 }
 
-extern "C" int swd_format_into(Address address, std::size_t capacity, const char* format, ...) {
-    auto* buffer = reinterpret_cast<char*>(swd::Mapped(address, capacity, true));
+extern "C" int swd_format_into(char* address, std::size_t capacity, const char* format, ...) {
+    auto* buffer = reinterpret_cast<char*>(swd::MappedBuffer(address, capacity, true));
     if (!buffer || capacity == 0) {
         return -1;
     }
@@ -448,7 +452,7 @@ extern "C" void swd_signed_divmod(uint32_t* dividend, uint32_t* divisor) {
     *divisor = static_cast<uint32_t>(denominator ? numerator % denominator : 0);
 }
 
-extern "C" int swd_format_output(Address address, const char* format, ...) {
+extern "C" int swd_format_output(char* address, const char* format, ...) {
     va_list arguments;
     va_start(arguments, format);
     va_list measure;
@@ -460,7 +464,7 @@ extern "C" int swd_format_output(Address address, const char* format, ...) {
         return -1;
     }
     const auto capacity = static_cast<std::size_t>(length) + 1;
-    auto* output = swd::Mapped(address, capacity, true);
+    auto* output = swd::MappedBuffer(address, capacity, true);
     if (!output) {
         va_end(arguments);
         return -1;
@@ -477,16 +481,16 @@ extern "C" int swd_format_output(Address address, const char* format, ...) {
 }
 
 extern "C" void swd_f_0002bac4(rc_state* state) {
-    const auto text = Text(state->r[1]).value_or("");
-    const auto title = Text(state->r[2]).value_or("");
+    const auto text = Text(reinterpret_cast<const char*>(swd::ToNativePointer(state->r[1]))).value_or("");
+    const auto title = Text(reinterpret_cast<const char*>(swd::ToNativePointer(state->r[2]))).value_or("");
     __android_log_print(ANDROID_LOG_DEBUG, "SWD3E MessageBox", "Title:%s - %s\r\n",
                         title.data(), text.data());
     Return(state, 1);
 }
 
 extern "C" void swd_f_0002baec(rc_state* state) {
-    const auto title = Text(state->r[0]).value_or("");
-    const auto text = Text(state->r[1]).value_or("");
+    const auto title = Text(reinterpret_cast<const char*>(swd::ToNativePointer(state->r[0]))).value_or("");
+    const auto text = Text(reinterpret_cast<const char*>(swd::ToNativePointer(state->r[1]))).value_or("");
     __android_log_print(ANDROID_LOG_DEBUG, "SWD3E DebugLog", "%s - %s\r\n",
                         title.data(), text.data());
     Return(state, static_cast<Address>(title.size() + text.size() + 5));
@@ -538,7 +542,7 @@ extern "C" void swd_f_000d2ee4(rc_state* state) {
 }
 
 extern "C" void swd_f_000d2ef4(rc_state* state) {
-    __android_log_print(ANDROID_LOG_FATAL, "SwdRuntime", "%s", swd_format_string(state->r[0]));
+    __android_log_print(ANDROID_LOG_FATAL, "SwdRuntime", "%s", swd_format_string(reinterpret_cast<const char*>(swd::ToNativePointer(state->r[0]))));
     std::terminate();
 }
 

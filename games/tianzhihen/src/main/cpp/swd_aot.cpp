@@ -35,11 +35,15 @@ constexpr Address kStackSize = 1u << 20;
 constexpr Address kStackTop = kStackBase + kStackSize - 64;
 constexpr Address kReturnAddress = 0x00f00000;
 constexpr Address kStackGuard = 0xdf494;
+constexpr Address kHeapBase = 0x02000000;
+constexpr std::size_t kHeapSize = 64u << 20;
+constexpr Address kPixelsBase = 0x10000000;
+constexpr std::size_t kPixelsSize = 128u << 20;
 
 struct GameStorage {
     armbat::GuestArena arena;
-    swd::GameAllocator heap{arena, 0x02000000, 64u << 20};
-    swd::GameAllocator pixels{arena, 0x10000000, 128u << 20};
+    swd::GameAllocator heap;
+    swd::GameAllocator pixels;
     armbat::GuestMemory mappings{arena, 0x20000000, 0xc0000000, 0xc0000000, 0xc0000000};
 };
 
@@ -52,7 +56,7 @@ GameStorage& Storage() {
 std::mutex obb_entry_mutex;
 std::string obb_entry;
 
-bool ReadFileStatus(std::uint32_t address, struct stat& status) {
+bool ReadFileStatus(const char* address, struct stat& status) {
     const auto path = swd::ReadGameString(address);
     return path && !path->empty() && stat(path->data(), &status) == 0;
 }
@@ -96,9 +100,11 @@ void InitializeGameStorage() {
     if (!arena.Map(kStackBase, kStackSize) || !arena.Map(image.base, image.size)) {
         throw std::runtime_error("Unable to map Tianzhihen game storage");
     }
-    if (!storage.heap.Initialize() || !storage.pixels.Initialize()) {
+    if (!arena.Map(kHeapBase, kHeapSize) || !arena.Map(kPixelsBase, kPixelsSize)) {
         throw std::runtime_error("Unable to map Tianzhihen game heaps");
     }
+    storage.heap.Initialize(arena.Ptr(kHeapBase), kHeapSize);
+    storage.pixels.Initialize(arena.Ptr(kPixelsBase), kPixelsSize);
     for (const auto& content : image.contents) {
         std::memcpy(arena.Ptr(image.base + content.offset), content.data.data(), content.data.size());
     }
@@ -109,6 +115,20 @@ void InitializeGameStorage() {
 }
 
 armbat::GuestArena& GameArena() { return Storage().arena; }
+
+std::byte* ToNativePointer(Address offset) {
+    return offset ? GameArena().Ptr(offset) : nullptr;
+}
+
+Address ToGameOffset(const void* pointer) {
+    if (!pointer) {
+        return 0;
+    }
+    const auto offset = reinterpret_cast<std::uintptr_t>(pointer) -
+                        reinterpret_cast<std::uintptr_t>(GameArena().Base());
+    return offset <= UINT32_MAX ? static_cast<Address>(offset) : 0;
+}
+
 GameAllocator& GameHeap() { return Storage().heap; }
 GameAllocator& SurfacePixelHeap() { return Storage().pixels; }
 armbat::GuestMemory& GameMappings() { return Storage().mappings; }
@@ -125,6 +145,18 @@ std::byte* Mapped(Address address, std::size_t size, bool writable) {
     return arena.Ptr(address);
 }
 
+std::byte* MappedBuffer(void* pointer, std::size_t size, bool writable) {
+    if (!pointer || !size) {
+        return nullptr;
+    }
+    const auto offset = ToGameOffset(pointer);
+    return offset || pointer == g_mem ? Mapped(offset, size, writable) : static_cast<std::byte*>(pointer);
+}
+
+const std::byte* MappedBuffer(const void* pointer, std::size_t size) {
+    return MappedBuffer(const_cast<void*>(pointer), size);
+}
+
 std::optional<std::string_view> ReadGameString(Address address) {
     const auto* bytes = reinterpret_cast<const char*>(Mapped(address, 1));
     if (!bytes) {
@@ -139,6 +171,17 @@ std::optional<std::string_view> ReadGameString(Address address) {
         }
     }
     return std::nullopt;
+}
+
+std::optional<std::string_view> ReadGameString(const char* pointer) {
+    if (!pointer) {
+        return std::nullopt;
+    }
+    if (const auto offset = ToGameOffset(pointer); offset || pointer == reinterpret_cast<const char*>(g_mem)) {
+        return ReadGameString(offset);
+    }
+    const auto length = strnlen(pointer, PATH_MAX);
+    return length < PATH_MAX ? std::optional(std::string_view(pointer, length)) : std::nullopt;
 }
 
 Address GameCode::Call(Address offset, std::initializer_list<Address> arguments) {
@@ -197,12 +240,16 @@ int PlayerScreenPosition() {
 }
 }  // namespace swd
 
-extern "C" int swd_file_exists(std::uint32_t path) {
+extern "C" std::uint32_t swd_game_offset(const void* pointer) {
+    return swd::ToGameOffset(pointer);
+}
+
+extern "C" int swd_file_exists(const char* path) {
     struct stat status;
     return ReadFileStatus(path, status);
 }
 
-extern "C" std::uint64_t swd_file_last_modified(std::uint32_t path) {
+extern "C" std::uint64_t swd_file_last_modified(const char* path) {
     struct stat status;
     if (!ReadFileStatus(path, status)) {
         return 0;
@@ -211,7 +258,7 @@ extern "C" std::uint64_t swd_file_last_modified(std::uint32_t path) {
         status.st_mtim.tv_nsec / 1000000;
 }
 
-extern "C" int swd_select_obb_entry(std::uint32_t directory, std::uint32_t filename) {
+extern "C" int swd_select_obb_entry(const char* directory, const char* filename) {
     const auto dir = swd::ReadGameString(directory);
     const auto name = swd::ReadGameString(filename);
     const std::lock_guard held(obb_entry_mutex);
@@ -236,8 +283,8 @@ std::string swd::SelectedObbEntry() {
     return obb_entry;
 }
 
-extern "C" void swd_copy_obb_entry(std::uint32_t output, std::uint32_t capacity) {
-    auto* destination = reinterpret_cast<char*>(swd::Mapped(output, capacity, true));
+extern "C" void swd_copy_obb_entry(char* output, std::size_t capacity) {
+    auto* destination = reinterpret_cast<char*>(swd::MappedBuffer(output, capacity, true));
     if (!destination) {
         return;
     }

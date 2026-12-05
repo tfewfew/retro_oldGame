@@ -97,6 +97,7 @@ target_link_libraries(swd3e_lifted PRIVATE tianzhihen_media)
 add_library(swd3e_aot SHARED
     swd_jni.cpp
     swd_game.cpp
+    swd_map_scale.cpp
     swd_initialization.cpp
     swd_random.cpp
     swd_runtime.cpp

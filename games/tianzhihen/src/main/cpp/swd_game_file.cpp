@@ -11,6 +11,7 @@
 
 #include "armbat/guest_memory.h"
 #include "swd_files.h"
+#include "swd_runtime.h"
 #include "swd_rw_stream.h"
 
 namespace swd {
@@ -55,7 +56,7 @@ RwStream OpenDiskFile(const char* path, std::uint32_t access, std::uint32_t disp
     return stream;
 }
 
-RwStream OpenGameFile(Address path, std::uint32_t access, std::uint32_t disposition) {
+RwStream OpenGameFile(const char* path, std::uint32_t access, std::uint32_t disposition) {
     const auto name = ReadGameString(path);
     if (!name) {
         return {};
@@ -63,7 +64,7 @@ RwStream OpenGameFile(Address path, std::uint32_t access, std::uint32_t disposit
     if (!name->empty()) {
         return OpenDiskFile(name->data(), access, disposition);
     }
-    const auto* tag = Mapped(path, 2);
+    const auto* tag = MappedBuffer(path, 2);
     if (!tag || tag[1] != std::byte{1}) {
         return {};
     }
@@ -71,22 +72,30 @@ RwStream OpenGameFile(Address path, std::uint32_t access, std::uint32_t disposit
     return OpenArchiveStream(entry.c_str());
 }
 
-bool TransferStream(SDL_RWops* stream, Address buffer, std::uint32_t length,
-                    Address transferred, bool write) {
-    auto* data = Mapped(buffer, length, !write);
+SwdFileTransfer TransferStream(SDL_RWops* stream, void* buffer, std::size_t length, bool write) {
+    auto* data = MappedBuffer(buffer, length, !write);
     if (!stream || (length && !data)) {
-        return false;
+        return {SIZE_MAX, 0};
     }
     const bool archive = stream->type != SDL_RWOPS_STDFILE;
     if (archive && write) {
-        return false;
+        return {SIZE_MAX, 0};
     }
     std::size_t count = 0;
     if (length) {
         count = write ? SDL_RWwrite(stream, data, 1, length) : SDL_RWread(stream, data, 1, length);
     }
-    sdl::Write(transferred, static_cast<std::uint32_t>(count));
-    return archive ? count != 0 : count == length;
+    return {count, archive ? count != 0 : count == length};
+}
+
+void* LoadPointer(const std::uint8_t* storage) {
+    void* pointer;
+    std::memcpy(&pointer, storage, sizeof(pointer));
+    return pointer;
+}
+
+void StorePointer(std::uint8_t* storage, void* pointer) {
+    std::memcpy(storage, &pointer, sizeof(pointer));
 }
 
 }  // namespace
@@ -99,11 +108,11 @@ SDL_RWops* swd_fight_dialogue_stream = nullptr;
 SDL_RWops* swd_monster_data_stream = nullptr;
 SDL_RWops* swd_level_data_stream = nullptr;
 
-SDL_RWops* swd_open_file(std::uint32_t path, std::uint32_t access, std::uint32_t disposition) {
+SDL_RWops* swd_open_file(const char* path, std::uint32_t access, std::uint32_t disposition) {
     return swd::OpenGameFile(path, access, disposition).release();
 }
 
-SDL_RWops* swd_open_asset_stream(std::uint32_t path) {
+SDL_RWops* swd_open_asset_stream(const char* path) {
     return swd_open_file(path, swd::kRead, swd::kOpenExisting);
 }
 
@@ -134,7 +143,7 @@ void swd_copy_game_file(SDL_RWops* source, const char* destination) {
     }
 }
 
-SDL_RWops* swd_open_act_stream(std::uint32_t path) {
+SDL_RWops* swd_open_act_stream(const char* path) {
     auto* stream = swd_open_asset_stream(path);
     if (!stream) {
         __android_log_print(ANDROID_LOG_DEBUG, "SWD3E DebugLog", "OpenAct - Open error!\r\n");
@@ -166,14 +175,24 @@ int swd_close_cfile(std::uint8_t* file) {
     return !stream || swd_close_file(stream);
 }
 
-int swd_read_file(SDL_RWops* stream, std::uint32_t buffer, std::uint32_t length, std::uint32_t transferred) {
+SwdFileTransfer swd_read_file(SDL_RWops* stream, void* buffer, std::size_t length) {
     const std::lock_guard lock(swd::stream_mutex);
-    return swd::TransferStream(stream, buffer, length, transferred, false);
+    return swd::TransferStream(stream, buffer, length, false);
 }
 
-int swd_write_file(SDL_RWops* stream, std::uint32_t buffer, std::uint32_t length, std::uint32_t transferred) {
+SwdFileTransfer swd_write_file(SDL_RWops* stream, const void* buffer, std::size_t length) {
     const std::lock_guard lock(swd::stream_mutex);
-    return swd::TransferStream(stream, buffer, length, transferred, true);
+    return swd::TransferStream(stream, const_cast<void*>(buffer), length, true);
+}
+
+int swd_store_transfer_count(SwdFileTransfer result, void* destination) {
+    if (result.count != SIZE_MAX) {
+        const auto count = static_cast<std::uint32_t>(result.count);
+        if (auto* output = swd::MappedBuffer(destination, sizeof(count), true)) {
+            std::memcpy(output, &count, sizeof(count));
+        }
+    }
+    return result.succeeded;
 }
 
 Sint64 swd_seek_file(SDL_RWops* stream, Sint64 offset, int whence) {
@@ -201,32 +220,80 @@ Sint64 swd_file_size(SDL_RWops* stream) {
     return size >= 0 && SDL_RWseek(stream, position, RW_SEEK_SET) >= 0 ? size : -1;
 }
 
-std::uint32_t swd_map_disk_file(SDL_RWops* stream, std::uint32_t* size, int* descriptor) {
+void* swd_map_disk_file(SDL_RWops* stream, std::size_t* size, int* descriptor) {
     *size = 0;
     *descriptor = -1;
     if (!stream || stream->type != SDL_RWOPS_STDFILE || !stream->hidden.stdio.fp) {
-        return UINT32_MAX;
+        return nullptr;
     }
     *descriptor = fileno(stream->hidden.stdio.fp);
     struct stat status{};
     if (*descriptor < 0 || fstat(*descriptor, &status) != 0 || status.st_size <= 0 ||
         static_cast<std::uint64_t>(status.st_size) > UINT32_MAX) {
-        return UINT32_MAX;
+        return nullptr;
     }
-    *size = static_cast<std::uint32_t>(status.st_size);
+    *size = static_cast<std::size_t>(status.st_size);
     const auto address = swd::GameMappings().Map(0, *size, MAP_PRIVATE, *descriptor, 0, nullptr);
-    return address ? address : UINT32_MAX;
+    return swd::ToNativePointer(address);
 }
 
-void swd_unmap_disk_file(std::uint32_t address, std::uint32_t size) {
-    if (address && address != UINT32_MAX && size) {
-        swd::GameMappings().Unmap(address, size);
+void swd_unmap_disk_file(void* address, std::size_t size) {
+    const auto offset = swd::ToGameOffset(address);
+    if (offset && size <= UINT32_MAX) {
+        swd::GameMappings().Unmap(offset, static_cast<std::uint32_t>(size));
     }
 }
 
-int swd_truncate_file(std::uint32_t path, std::uint32_t length) {
+void* swd_file_mapping(const std::uint8_t* file) {
+    return swd::LoadPointer(file + offsetof(SwdFile, mapping));
+}
+
+std::size_t swd_file_mapping_size(const std::uint8_t* file) {
+    std::size_t length;
+    std::memcpy(&length, file + offsetof(SwdFile, mapped_length), sizeof(length));
+    return length;
+}
+
+void swd_store_file_mapping(std::uint8_t* file, void* mapping, std::size_t length) {
+    swd::StorePointer(file + offsetof(SwdFile, mapping), mapping);
+    std::memcpy(file + offsetof(SwdFile, mapped_length), &length, sizeof(length));
+}
+
+void* swd_file_view(const std::uint8_t* file) {
+    return swd::LoadPointer(file + offsetof(SwdFile, view));
+}
+
+void swd_store_file_view(std::uint8_t* file, void* view) {
+    swd::StorePointer(file + offsetof(SwdFile, view), view);
+}
+
+void swd_release_file_view(std::uint8_t* file) {
+    swd_heap_release(swd_file_view(file));
+    swd_store_file_view(file, nullptr);
+}
+
+void* swd_file_mapping_view(std::uint8_t* file, std::size_t offset, std::size_t length) {
+    const auto file_size = swd_file_mapping_size(file);
+    auto* mapping = static_cast<std::byte*>(swd_file_mapping(file));
+    auto* view = mapping && offset <= file_size && length <= file_size - offset
+        ? mapping + offset : nullptr;
+    swd_store_file_view(file, view);
+    return view;
+}
+
+char* swd_file_name(const std::uint8_t* file) {
+    char* filename;
+    std::memcpy(&filename, file + offsetof(SwdFile, filename), sizeof(filename));
+    return filename;
+}
+
+void swd_store_file_name(std::uint8_t* file, char* filename) {
+    std::memcpy(file + offsetof(SwdFile, filename), &filename, sizeof(filename));
+}
+
+int swd_truncate_file(const char* path, std::uint64_t length) {
     const auto name = swd::ReadGameString(path);
-    return name ? truncate(name->data(), static_cast<off_t>(length)) : -1;
+    return name && length <= INT64_MAX ? truncate(name->data(), static_cast<off_t>(length)) : -1;
 }
 
 }  // extern "C"

@@ -103,56 +103,56 @@ DISPLAY_INIT = {
 }
 
 DISPLAY_INIT.update({
-    0x4e194: "if (!swd_create_display_targets(r4)) goto L_4e848;",
+    0x4e194: "if (!swd_create_display_targets((int32_t)LD32(r4 + 0x58u))) goto L_4e848;",
     **dict.fromkeys((0x4e196, 0x4e198, 0x4e19c, 0x4e19e, 0x4e1a2, 0x4e1a4, 0x4e1a6, 0x4e1aa,
                      0x4e1ae, 0x4e1b2, 0x4e1b4, 0x4e1b6, 0x4e1ba, 0x4e1be, 0x4e1c0), ""),
     0x4e220: "",
     0x4e226: "",
     0x4e22a: "",
-    0x4e22c: "swd_display_targets(LD32(r11))[r5].window = SDL_CreateWindow((const char*)(m + r0), "
+    0x4e22c: "swd_display_targets()[r5].window = SDL_CreateWindow((const char*)(m + r0), "
              "(int32_t)r1, (int32_t)r2, (int32_t)r3, (int32_t)r4, r7);",
     0x4e230: "",
     0x4e238: "",
     0x4e23a: "",
     0x4e23e: "",
-    0x4e240: "if (!swd_display_targets(r3)[r5].window) goto L_4e830;",
-    0x4e24c: "SDL_SetWindowMinimumSize(swd_display_targets(r3)[r5].window, (int32_t)r1, (int32_t)r2);",
+    0x4e240: "if (!swd_display_targets()[r5].window) goto L_4e830;",
+    0x4e24c: "SDL_SetWindowMinimumSize(swd_display_targets()[r5].window, (int32_t)r1, (int32_t)r2);",
     0x4e254: "",
     0x4e256: "",
-    0x4e260: "SDL_SetWindowMaximumSize(swd_display_targets(r3)[r5].window, (int32_t)r1, (int32_t)r2);",
+    0x4e260: "SDL_SetWindowMaximumSize(swd_display_targets()[r5].window, (int32_t)r1, (int32_t)r2);",
     0x4e268: "",
     0x4e26a: "",
-    0x4e270: "SDL_GetWindowSize(swd_display_targets(r3)[r5].window, (int*)(m + r1), (int*)(m + r2));",
+    0x4e270: "SDL_GetWindowSize(swd_display_targets()[r5].window, (int*)(m + r1), (int*)(m + r2));",
     0x4e298: "",
     0x4e29c: "",
-    0x4e29e: "r0 = (uint32_t)SDL_SetWindowDisplayMode(swd_display_targets(r0)[r5].window, "
+    0x4e29e: "r0 = (uint32_t)SDL_SetWindowDisplayMode(swd_display_targets()[r5].window, "
              "&swd_display_info(m + r13)->requested);",
     0x4e2ac: "",
     0x4e2ae: "",
-    0x4e2b0: "SDL_ShowWindow(swd_display_targets(r3)[r5].window);",
+    0x4e2b0: "SDL_ShowWindow(swd_display_targets()[r5].window);",
     0x4e2ba: "",
     0x4e2be: "",
     0x4da58: "",
     0x4da5e: "",
     0x4da62: "",
-    0x4da64: "swd_display_targets(r4)[r5].renderer = SDL_CreateRenderer(swd_display_targets(r4)[r5].window, "
+    0x4da64: "swd_display_targets()[r5].renderer = SDL_CreateRenderer(swd_display_targets()[r5].window, "
              "(int32_t)r1, r2);",
     0x4da68: "",
     0x4da6e: "",
     0x4da72: "",
     0x4da74: "",
-    0x4da76: "if (!swd_display_targets(r4)[r5].renderer) goto L_4e992;",
+    0x4da76: "if (!swd_display_targets()[r5].renderer) goto L_4e992;",
     0x4dac6: "",
     0x4dace: "",
-    0x4dad0: "SDL_RenderSetLogicalSize(swd_display_targets(r3)->renderer, (int32_t)r1, (int32_t)r2);",
+    0x4dad0: "SDL_RenderSetLogicalSize(swd_display_targets()->renderer, (int32_t)r1, (int32_t)r2);",
     0x4db5a: "",
     0x4db64: "",
     0x4db68: "",
-    0x4db6c: "SwdDisplayTarget* primary = swd_display_targets(r0);\n"
+    0x4db6c: "SwdDisplayTarget* primary = swd_display_targets();\n"
              "primary->frame_texture = SDL_CreateTexture(primary->renderer, r1, (int)r2, (int32_t)r3, (int32_t)r14);\n"
              "if (!primary->frame_texture) goto L_4e34c;",
     0x4db7a: "",
-    0x4dbae: "{ SwdDisplayTarget* target = swd_primary_display_target(r11);\n"
+    0x4dbae: "{ SwdDisplayTarget* target = swd_display_targets();\n"
              "target->upload_surface = SDL_CreateRGBSurface(r0, (int32_t)r1, (int32_t)r2, "
              "(int32_t)r3, LD32(r13), LD32(r13 + 4u), LD32(r13 + 8u), LD32(r13 + 12u));\n"
              "if (!target->upload_surface) goto L_4e34c; }",
@@ -160,33 +160,33 @@ DISPLAY_INIT.update({
     0x4dbb6: "",
     0x4dbb8: "",
     0x4dbbc: "",
-    0x4dbbe: "ST32(LD32(r11) + 0x50u, (uint32_t)swd_primary_display_target(r11)->upload_surface->pitch);",
+    0x4dbbe: "ST32(LD32(r11) + 0x50u, (uint32_t)swd_display_targets()->upload_surface->pitch);",
     0x4dbc0: "",
     0x4dbc4: "",
     0x4dbc8: "",
     0x4dbcc: "",
     0x4dbce: "",
-    0x4dbd0: "{ const SwdDisplayTarget* target = swd_primary_display_target(r11);\n"
+    0x4dbd0: "{ const SwdDisplayTarget* target = swd_display_targets();\n"
              "SDL_UpdateTexture(target->frame_texture, NULL, target->upload_surface->pixels, "
              "target->upload_surface->pitch); }",
     0x4dbd8: "",
     0x4dbdc: "",
-    0x4dbde: "SDL_RenderClear(swd_display_targets(r3)->renderer);",
+    0x4dbde: "SDL_RenderClear(swd_display_targets()->renderer);",
     0x4dbe8: "",
     0x4dbee: "",
     0x4dbf2: "",
-    0x4dbf4: "SDL_RenderCopy(swd_display_targets(r0)->renderer, swd_display_targets(r0)->frame_texture, NULL, NULL);",
+    0x4dbf4: "SDL_RenderCopy(swd_display_targets()->renderer, swd_display_targets()->frame_texture, NULL, NULL);",
     0x4dbfc: "",
     0x4dc00: "",
-    0x4dc02: "SDL_RenderPresent(swd_display_targets(r3)->renderer);",
-    0x4e34c: "swd_destroy_display_targets(LD32(r11));\nr0 = 0;",
+    0x4dc02: "SDL_RenderPresent(swd_display_targets()->renderer);",
+    0x4e34c: "swd_destroy_display_targets();\nr0 = 0;",
     0x4e390: "",
     0x4e394: "",
     0x4e396: "memset(&swd_display_info(m + r13)->renderer, 0, sizeof(SDL_RendererInfo));\n"
-             "r0 = (uint32_t)SDL_GetRendererInfo(swd_display_targets(r3)[r5].renderer, "
+             "r0 = (uint32_t)SDL_GetRendererInfo(swd_display_targets()[r5].renderer, "
              "&swd_display_info(m + r13)->renderer);",
-    0x4e3b2: "SDL_RenderSetScale(swd_display_targets(r4)[r5].renderer, FS(15), FS(15));",
-    0x4e3ce: "SDL_RenderSetLogicalSize(swd_display_targets(r4)[r5].renderer, (int32_t)r1, (int32_t)r2);",
+    0x4e3b2: "SDL_RenderSetScale(swd_display_targets()[r5].renderer, FS(15), FS(15));",
+    0x4e3ce: "SDL_RenderSetLogicalSize(swd_display_targets()[r5].renderer, (int32_t)r1, (int32_t)r2);",
     0x4e3da: "",
     0x4e5da: "",
     0x4e64a: "",
@@ -215,13 +215,13 @@ def port_display_source(source, offset):
     elif offset == 0x30ca4:
         source = replace_instructions(source, {
             0x30cae: "", 0x30cb0: "",
-            0x30cb2: "const SwdDisplayTarget* target = swd_display_targets(r3);\n"
+            0x30cb2: "const SwdDisplayTarget* target = swd_display_targets();\n"
                      "r0 = target && target->window ? SDL_GetWindowFlags(target->window) : 0;",
         })
     elif offset == 0x4b548:
         start = source.index("  /*4b570*/")
         end = source.index("L_4b5c6:", start)
-        source = source[:start] + "  /*4b570*/ swd_destroy_display_targets(r2);\n" + source[end:]
+        source = source[:start] + "  /*4b570*/ swd_destroy_display_targets();\n" + source[end:]
     for resume in DISPLAY_RESUME_POINTS[offset]:
         block = resume & ~1
         source = source.replace(f"    case 0x{block:x}u: goto L_{block:x};\n", "")

@@ -16,6 +16,10 @@ class GameAllocator;
 
 void InitializeGameStorage();
 armbat::GuestArena& GameArena();
+std::byte* ToNativePointer(Address offset);
+Address ToGameOffset(const void* pointer);
+std::byte* MappedBuffer(void* pointer, std::size_t size, bool writable = false);
+const std::byte* MappedBuffer(const void* pointer, std::size_t size);
 GameAllocator& GameHeap();
 GameAllocator& SurfacePixelHeap();
 armbat::GuestMemory& GameMappings();

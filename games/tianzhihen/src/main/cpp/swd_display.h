@@ -14,10 +14,9 @@ typedef struct {
     SDL_Surface* upload_surface;
 } SwdDisplayTarget;
 
-int swd_create_display_targets(Uint32 configuration);
-void swd_destroy_display_targets(Uint32 configuration);
-SwdDisplayTarget* swd_display_targets(Uint32 configuration);
-SwdDisplayTarget* swd_primary_display_target(Uint32 display);
+int swd_create_display_targets(int count);
+void swd_destroy_display_targets(void);
+SwdDisplayTarget* swd_display_targets(void);
 void swd_log_renderer(const SDL_RendererInfo* info);
 
 #ifdef __cplusplus

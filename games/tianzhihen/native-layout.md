@@ -48,10 +48,11 @@ ORDER BY offset;
 | `MainActor`、`gView` | 原玩家索引在 SWD `+0x1093ac`。原视口边界在 `+0xece28`，依次是左、上、右、下四个 32 位值 | `PlayConsole` 和原生输入快照直接读取 `SwdGameState` 的索引与视口原点。地图渲染和场景脚本读写同一份原生边界。 |
 | `ROLE` 坐标前缀 | `+0xeea/+0xeec` 和 `+0xf06/+0xf08` 各有一对 16 位坐标，`+0x29d6` 是 16 位选择字段 | `ROLE::GetAbsXy` (`0x89808`) 选择坐标组。`AddPos`、`SetPos` 写入第一组，`SetPos` 还从 `+0xed4` 复制 28 字节到 `+0xef0`。类总大小待确认。 |
 | `SDL_Rect` | `x/y/w/h` 在 `+0x00/+0x04/+0x08/+0x0c`，各 32 位 | 两种 ABI 的布局一致，直接交给 ARM64 SDL2。 |
-| `SDL_Surface` | 原分配大小 `0x3c`。`+0x04` 是格式指针，`+0x08/+0x0c/+0x10` 是宽、高和行跨度，`+0x14` 是像素指针 | 字形元数据存入原生 `userdata`。逐像素绘制和行拷贝直接使用原生尺寸、行跨度和像素指针。部分游戏对象仍用旧表面地址及布局，共用游戏堆内的像素缓冲。[`swd_sdl_surface.cpp`](src/main/cpp/swd_sdl_surface.cpp) |
+| `SDL_Surface` | 原分配大小 `0x3c`。`+0x04` 是格式指针，`+0x08/+0x0c/+0x10` 是宽、高和行跨度，`+0x14` 是像素指针 | 宽、高、行跨度、像素指针和字形 `userdata` 直接取自 ARM64 SDL2 的表面。按钮、字体及主表面初始化均已切到原生字段。尚在迁移的游戏对象用旧槽位保存不透明的表面引用。 [表面实现](src/main/cpp/swd_sdl_surface.cpp) · [字段调用点](tools/port_surfaces.py) |
 | `SDL_PixelFormat`、`SDL_Palette` | 原格式对象的 `+0x09` 是每像素字节数，`+0x0c/+0x10/+0x14` 是 RGB 掩码 | 游戏直接读取原生格式的字节数和掩码，颜色映射及图片、字形解码使用 SDL 管理的原生调色板。已移除格式、调色板和颜色数组的旧副本和同步。[表面访问点](tools/port_surfaces.py) |
 | `SDL_RWops` | 原分配大小 `0x3c`，`+0x00…+0x10` 为五个 32 位回调地址，`+0x14` 为类型 | 文件流直接使用 ARM64 SDL2 的对象和回调。磁盘流持有 `FILE*`，OBB 流持有文件描述符、64 位范围和游标。[`swd_sdl_rw.cpp`](src/main/cpp/swd_sdl_rw.cpp) |
 | `cBinker` | 原分配大小 `0x4b8`，`SMPEG_Info` 从 `+0x410` 开始，帧、解码器、纹理和互斥锁字段曾使用 32 位引用 | 原生视频对象直接持有 `SMPEG_Info`、`SMPEG_Frame*`、`SMPEG*`、SDL 纹理和互斥锁。解码和纹理上传共享原生帧，关闭时卸载音轨并释放解码器和 SDL 对象。 |
+| `cMapScale3` | `cMS3` 原来通过 SWD `+0xdf808` 取得。`+0x04` 是分层比例表地址，`+0x60c` 是深度图地址 | 地图加载和地图绘制直接调用原生实现。比例表和深度图由 C++ 容器持有，ARLE 文件继续按原始字节宽度读取。旧全局对象引用、析构槽和分派入口已移除。[`swd_map_scale.cpp`](src/main/cpp/swd_map_scale.cpp) |
 
 [`playfield.h`](src/main/cpp/playfield.h) 将角色位置和视口原点作为原生结构体传给投影函数，再由 JNI 调用方按原格式接收屏幕坐标。[`role_positions.h`](src/main/cpp/role_positions.h) 将 `ROLE` 两组坐标落成带 `offsetof` 断言的部分布局。`GetPos/GetPos1` 的分派入口只负责将旧地址转换为 ARM64 指针，实际复制由 C 函数接收源和目标结构体完成。复制保持先读写 x、再读写 y 的顺序，覆盖了输出与原字段重叠的情况。坐标数据仍按原字段宽度读写。
 
@@ -69,19 +70,19 @@ ORDER BY offset;
 
 原生 `RunGame` 接管入口、标题菜单和退出流程。它直接初始化原生 R250 状态。原随机数种子、缓冲和游标已从静态镜像移除，保留 32 位随机数输出。其余游戏子程序和全局状态仍由转译代码提供。[`swd_game.cpp`](src/main/cpp/swd_game.cpp) · [`swd_random.cpp`](src/main/cpp/swd_random.cpp)
 
-`cFILE`、ACT 和 TSW 资源、战斗对话、怪物及关卡数据直接持有 `SDL_RWops*`。独立文件调用的临时流保存在转译栈帧的 8 字节字段中，函数恢复执行时从同一字段读取指针。字体和图片解码器直接接收文件流并负责关闭。旧的 32 位流结构、流地址表和分派入口已移除。读写接口继续使用游戏缓冲区，磁盘和 OBB 的打开方式、寻址和读写返回值沿用原调用约定。[`swd_game_file.cpp`](src/main/cpp/swd_game_file.cpp) · [文件调用点](tools/port_file_streams.py)
+`cFILE`、ACT 和 TSW 资源、战斗对话、怪物及关卡数据直接持有 `SDL_RWops*`。`cFILE` 以原生指针保存文件名、磁盘映射和当前视图，并以 `size_t` 保存映射长度。独立文件调用的临时流保存在转译栈帧的 8 字节字段中。读写接口接收原生缓冲区，以 `size_t` 返回传输量，旧调用方在写回自身字段时使用原宽度。 [文件实现](src/main/cpp/swd_game_file.cpp) · [文件调用点](tools/port_file_streams.py)
 
-标题菜单、游戏循环和玩家输入直接读取游戏线程上的原生 `SDL_Event`，用完整的 `SDL_TouchID` 查找 `SDL_Finger`。显示初始化按原生结构分配 `SDL_DisplayMode` 与 `SDL_RendererInfo`。显示配置的 `+0x5c` 保存原生 `SwdDisplayTarget` 数组在游戏地址空间内的偏移。每项直接持有 SDL 的窗口、渲染器和纹理，主显示项另外持有帧上传表面。退出及初始化失败时释放这些对象。[输入事件](src/main/cpp/swd_event.cpp) · [显示对象](src/main/cpp/swd_display.cpp)
+标题菜单、游戏循环和玩家输入直接读取游戏线程上的原生 `SDL_Event`，用完整的 `SDL_TouchID` 查找 `SDL_Finger`。显示初始化按原生结构分配 `SDL_DisplayMode` 与 `SDL_RendererInfo`。SDL 游戏线程直接持有 `SwdDisplayTarget` 数组。每项持有 SDL 的窗口、渲染器和纹理，主显示项另外持有帧上传表面。退出及初始化失败时释放这些对象。[输入事件](src/main/cpp/swd_event.cpp) · [显示对象](src/main/cpp/swd_display.cpp)
 
-主帧呈现和视频播放从显示对象直接读取渲染器和纹理指针。像素缓冲在创建表面时交给 SDL，逐帧绘制与上传使用同一份内存。带裁剪矩形的绘制在呈现后释放临时纹理。表面自拷贝的临时副本由 ARM64 源码直接分配和释放。后备表面、离屏表面和资源持有者仍通过原地址引用表面，部分消费者仍直接读取旧尺寸和像素缓冲字段。[主帧呈现](src/main/cpp/swd_sdl_surface.cpp) · [视频对象](src/main/cpp/swd_video.cpp)
+主帧呈现和视频播放从显示对象直接读取渲染器和纹理指针。像素缓冲在创建表面时交给 SDL，逐帧绘制与上传使用同一份内存。带裁剪矩形的绘制在呈现后释放临时纹理。表面自拷贝的临时副本由 ARM64 源码直接分配和释放。SDL2 负责表面的裁剪、锁定和引用计数。[主帧呈现](src/main/cpp/swd_sdl_surface.cpp) · [视频对象](src/main/cpp/swd_video.cpp)
 
-混音频道、音乐、采样块和音频转换对象由原生 SDL_mixer 管理。游戏播放列表保存原生 `Mix_Music*`，标题菜单与音效数据库的播放记录保存原生 `Mix_Chunk*`。PCM、视频音轨、音乐和频道结束回调都直接进入 ARM64 函数。播放器和视频打开原生 `SDL_RWops`。[音频对象](src/main/cpp/swd_media.h) · [音频回调](src/main/cpp/swd_sdl_audio.cpp) · [视频对象](src/main/cpp/swd_video.cpp)
+混音频道、音乐、采样块和音频转换对象由原生 SDL_mixer 管理。音乐列表保存 `char*` 和 `Mix_Music*`。音效频道索引、记录池和链表使用原生播放记录指针。音效数据库继续按原字节宽度加载，内存中的采样条目直接保存缓冲区指针。当前视频对象也由原生指针引用。 [音频对象](src/main/cpp/swd_media.h) · [音频回调](src/main/cpp/swd_sdl_audio.cpp) · [视频对象](src/main/cpp/swd_video.cpp)
 
 C++ 异常的 TLS、类型匹配和展开由 NDK 运行时管理。静态镜像已移除 `.ARM.exidx`、`.ARM.extab` 和两个 `__gnu_Unwind_Find_exidx` 导入。[运行时实现](src/main/cpp/swd_runtime.cpp)
 
-字符串查找、比较、复制和数字解析通过边界检查后直接调用 ARM64 实现。数学函数按原调用约定接收和返回浮点位模式。游戏日期和 PNG 时间写入直接读取原生 `tm` 的命名字段，原日期字符串格式和 PNG 时间字段宽度继续沿用。PNG 校验直接调用系统 zlib 的 `crc32` 和 `adler32`。[运行时调用点](tools/port_runtime.py) · [运行时实现](src/main/cpp/swd_runtime.cpp)
+内存、字符串、堆、格式化、文件和媒体的原生入口接收指针。生成代码在调用边界把游戏地址区中的偏移转换为指针，在接收地址返回值时转回偏移。数学函数沿用转译侧的浮点位模式。游戏日期和 PNG 时间写入直接读取原生 `tm` 的命名字段。PNG 校验直接调用系统 zlib 的 `crc32` 和 `adler32`。 [指针调用点](tools/port_native_calls.py) · [运行时实现](src/main/cpp/swd_runtime.cpp)
 
-libpng 和 FreeType 的跳转缓冲与 `setjmp`、`longjmp` 均由 Android C 运行时处理。FreeType 的磁盘流直接持有原生 `FILE*`。游戏磁盘映射借用现有 SDL 流的文件描述符，映射内容仍在游戏地址空间内，随 `cFILE::CloseMapping` 释放。[游戏文件映射](src/main/cpp/swd_game_file.cpp)
+libpng 和 FreeType 的跳转缓冲与 `setjmp`、`longjmp` 均由 Android C 运行时处理。FreeType 的磁盘流直接持有原生 `FILE*`。磁盘映射借用 SDL 流的文件描述符，映射页放在游戏地址区供生成代码读取，随 `cFILE::CloseMapping` 释放。 [游戏文件映射](src/main/cpp/swd_game_file.cpp)
 
 退出和 C++ 异常离开游戏作用域时，SDL 游戏线程先释放当前游戏会话，再按初始化阶段销毁播放列表、原生字体、显示和文件对象。[游戏运行器](src/main/cpp/swd_game.cpp)
 
@@ -93,7 +94,7 @@ libpng 和 FreeType 的跳转缓冲与 `setjmp`、`longjmp` 均由 Android C 运
 
 大量游戏对象及表面像素仍由游戏地址空间持有。角色、资源、存档对象等转译逻辑仍直接访问原游戏栈和堆内的字段。
 
-游戏堆和表面像素堆使用 C++ 分配记录，分配时从空闲区按地址查找可用块，释放时合并相邻的空闲区。游戏地址区保存实际内容。[分配实现](src/main/cpp/swd_allocator.cpp)
+游戏堆和表面像素堆以 `std::byte*` 记录块地址，以 `size_t` 记录容量。分配时从空闲区按地址查找可用块，释放时合并相邻的空闲区。原生表面直接持有像素指针。生成函数的分配接口和仍需逐像素操作的生成代码通过边界函数取得游戏区间内的偏移。[分配实现](src/main/cpp/swd_allocator.cpp) · [分配接口](src/main/cpp/swd_runtime.cpp)
 
 ## 函数分派和调用约定
 
