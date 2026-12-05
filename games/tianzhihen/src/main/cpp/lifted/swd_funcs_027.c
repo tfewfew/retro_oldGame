@@ -5756,7 +5756,7 @@ L_bf064: RC_BLOCK(0xbf064u);
   /*bf076*/ { RC_TICK(); goto L_bec76; }
 L_bf078: RC_BLOCK(0xbf078u);
   /*bf078*/ r3 = LDS16((r7 + 0x4u));
-  /*bf07c*/ { uint32_t r_ = 0x2cu; NZ(r_); r0 = r_; }
+  /*bf07c*/ r0 = sizeof(SwdWater); NZ(r0);
   /*bf07e*/ r5 = LDS16((r7 + 0x6u));
   /*bf082*/ r9 = LDS16((r7 + 0x2u));
   /*bf086*/ r6 = LDS16((r7 + 0x8u));
@@ -5787,12 +5787,11 @@ L_bf0c0: RC_BLOCK(0xbf0c0u);
   /*bf0c0*/ /* =bfba8 */ r2 = 0xffffed54u;
   /*bf0c4*/ r1 = LD32((sp + 0x108u));
   /*bf0c6*/ { uint32_t r_ = 0x1u; NZ(r_); r3 = r_; }
-  /*bf0c8*/ r2 = LD32((r10 + r2));
+  /*bf0c8*/ r2 = swd_game_offset(swd_head_water);
   /*bf0cc*/ r1 = ADDS(r1, 0xau, 0);
   /*bf0ce*/ ST32((sp + 0x108u), r1);
-  /*bf0d0*/ r1 = LD32((r2 + 0x28u));
-  /*bf0d2*/ ST32((r5 + 0x28u), r1);
-  /*bf0d4*/ ST32((r2 + 0x28u), r5);
+  /*bf0d2*/ ((SwdWater*)(m + r5))->next = swd_head_water->next;
+  /*bf0d4*/ swd_head_water->next = (SwdWater*)(m + r5);
   /*bf0d6*/ r2 = LD16((r11 + 0x20u));
   /*bf0da*/ r2 = ADDS(r2, 0xau, 0);
   /*bf0dc*/ ST16((r11 + 0x20u), r2);

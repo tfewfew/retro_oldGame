@@ -9,6 +9,7 @@ POINTER_RESULTS = {
     "try_allocate", "allocate_zeroed_buffer", "try_zeroed_buffer", "memory_move",
     "memory_fill", "memory_find", "text_find", "text_find_last", "text_find_string",
     "text_copy", "text_copy_count", "text_append", "text_duplicate",
+    "effect_fly_rows", "effect_screen_rows",
 }
 POINTER_ARGS = {
     "heap_resize": "p", "heap_release": "p",

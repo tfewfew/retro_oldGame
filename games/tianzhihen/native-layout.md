@@ -53,10 +53,15 @@ ORDER BY offset;
 | `SDL_RWops` | 原分配大小 `0x3c`，`+0x00…+0x10` 为五个 32 位回调地址，`+0x14` 为类型 | 文件流直接使用 ARM64 SDL2 的对象和回调。磁盘流持有 `FILE*`，OBB 流持有文件描述符、64 位范围和游标。[`swd_sdl_rw.cpp`](src/main/cpp/swd_sdl_rw.cpp) |
 | `cBinker` | 原分配大小 `0x4b8`，`SMPEG_Info` 从 `+0x410` 开始，帧、解码器、纹理和互斥锁字段曾使用 32 位引用 | 原生视频对象直接持有 `SMPEG_Info`、`SMPEG_Frame*`、`SMPEG*`、SDL 纹理和互斥锁。解码和纹理上传共享原生帧，关闭时卸载音轨并释放解码器和 SDL 对象。 |
 | `cMapScale3` | `cMS3` 原来通过 SWD `+0xdf808` 取得。`+0x04` 是分层比例表地址，`+0x60c` 是深度图地址 | 地图加载和地图绘制直接调用原生实现。比例表和深度图由 C++ 容器持有，ARLE 文件继续按原始字节宽度读取。旧全局对象引用、析构槽和分派入口已移除。[`swd_map_scale.cpp`](src/main/cpp/swd_map_scale.cpp) |
+| `cWATER` | 原 `+0x20` 和 `+0x24` 保存深度与像素地址，`+0x28` 是水纹链表的下一项 | 两种缓冲区和链表链接使用原生指针。动态分配跟随 `sizeof(SwdWater)`，全局水纹链表头由原生指针持有。 [`swd_game_objects.h`](src/main/cpp/swd_game_objects.h) · [`port_objects.py`](tools/port_objects.py) |
+| `Effect`、`FIGHTfield` | `Effect` 的三组缓冲原位于 `+0xb40`、`+0xb44`、`+0xb68`。战场的 `+0x00` 保存特效对象 | 特效行表和像素缓冲直接使用原生指针。特效对象按新尺寸分配，战场记录以 `SwdEffect*` 保存它。 [`swd_game_objects.h`](src/main/cpp/swd_game_objects.h) |
+| `GRPfont` | 原行表和像素地址在 `+0x14` 和 `+0x18` | 字体对象直接持有 TTF 字体、行表和像素指针。局部清屏直接索引原生行表。已移除无插入调用的旧字形缓存树。 [`swd_font.cpp`](src/main/cpp/swd_font.cpp) · [`port_objects.py`](tools/port_objects.py) |
 
 [`role_positions.h`](src/main/cpp/role_positions.h) 将 `ROLE` 两组坐标落成带 `offsetof` 断言的部分布局。`GetPos/GetPos1` 的分派入口只负责将旧地址转换为 ARM64 指针，实际复制由 C 函数接收源和目标结构体完成。复制保持先读写 x、再读写 y 的顺序，覆盖了输出与原字段重叠的情况。坐标数据仍按原字段宽度读写。
 
 玩家索引、视口边界、界面模式、输入锁、字体选项、前后台、暂停及存读档相关状态共 11 个全局对象，已移到原生 `SwdGameState`。转译代码与原生运行器通过同一份字段读写这些值。生成脚本清除原静态指针槽和数据导出。角色数组、其他对象及转译栈和堆仍由游戏地址空间持有。 [原生状态](src/main/cpp/swd_game_state.h) · [生成规则](tools/port_globals.py)
+
+`StringDBmap` 和 `sFSlot_idx` 使用原生 C++ 映射，分别存储字符串指针和存档槽对象指针。字符串解析、存档预览、存读档选择和退出清理查询同一份原生索引。保存文件的字段宽度继续沿用原格式。战斗角色对象开头的队员、怪物和其他关联数据引用仍使用四字节偏移，与现有角色和怪物数组步长共同使用。 [字符串索引](src/main/cpp/swd_string_db.cpp) · [存档索引](src/main/cpp/swd_save_slots.cpp) · [战斗对象](src/main/cpp/swd_initialization.cpp)
 
 ## JNI 和系统 API
 

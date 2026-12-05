@@ -1200,19 +1200,19 @@ L_cd844: RC_BLOCK(0xcd844u);
   /*cd844*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); sp = w_; }
   /*cd846*/ /* =cd868 */ r5 = 0x121e0u;
   /*cd848*/ r5 = r5 + (B + 0xcd84cu);
-  /*cd84a*/ r5 = LD32((r5 + 0x0u));
-  /*cd84c*/ r4 = LD32((r5 + 0x28u));
+  /*cd84a*/ r5 = swd_game_offset(swd_head_water);
+  /*cd84c*/ r4 = swd_game_offset(swd_head_water->next);
   /*cd84e*/ if (r4 == 0) goto L_cd866;
 L_cd850: RC_BLOCK(0xcd850u);
-  /*cd850*/ r3 = LD32((r4 + 0x28u));
+  /*cd850*/ r3 = swd_game_offset(((const SwdWater*)(m + r4))->next);
   /*cd852*/ r0 = r4;
-  /*cd854*/ ST32((r5 + 0x28u), r3);
+  /*cd854*/ swd_head_water->next = (SwdWater*)swd_game_pointer(m, r3);
   /*cd856*/ r14 = B + 0xcd85bu; CALL(swd_f_0004605c, B + 0x4605du, B + 0xcd85bu);
 L_cd85a: RC_BLOCK(0xcd85au);
   /*cd85a*/ r0 = r4;
   /*cd85c*/ { r14 = B + 0xcd861u; swd_heap_release(swd_game_pointer(m, r0)); r0 = 0; }
 L_cd860: RC_BLOCK(0xcd860u);
-  /*cd860*/ r4 = LD32((r5 + 0x28u));
+  /*cd860*/ r4 = swd_game_offset(swd_head_water->next);
   /*cd862*/ (void)ADDS(r4, 0xffffffffu, 1);
   /*cd864*/ if (!fz) { { RC_TICK(); goto L_cd850; } }
 L_cd866: RC_BLOCK(0xcd866u);

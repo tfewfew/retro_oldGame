@@ -4425,7 +4425,7 @@ L_5cf66: RC_BLOCK(0x5cf66u);
   /*5cf66*/ { RC_TICK(); goto L_5c9d0; }
 L_5cf68: RC_BLOCK(0x5cf68u);
   /*5cf68*/ /* =5d160 */ r3 = 0xfffff348u;
-  /*5cf6a*/ { uint32_t r_ = 0x2cu; NZ(r_); r0 = r_; }
+  /*5cf6a*/ r0 = sizeof(SwdWater); NZ(r0);
   /*5cf6c*/ r3 = LD32((r5 + r3));
   /*5cf6e*/ ST8((r3 + 0x0u), r8);
   /*5cf72*/ { r14 = B + 0x5cf77u; r0 = swd_game_offset(swd_allocate_or_throw(r0)); }
@@ -4737,7 +4737,7 @@ L_5d2e4: RC_BLOCK(0x5d2e4u);
   /*5d2f2*/ /* =5d47c */ r2 = 0xffffee3cu;
   /*5d2f4*/ r7 = rc_memory_offset(s, sp) + 0x8u;
   /*5d2f6*/ r10 = 0x0u;
-  /*5d2fa*/ r6 = LD32((r9 + r2));
+  /*5d2fa*/ r6 = swd_game_offset(swd_main_effect);
 L_5d2fe: RC_BLOCK(0x5d2feu);
   /*5d2fe*/ r1 = r7;
   /*5d300*/ r0 = r6;
@@ -4790,7 +4790,7 @@ L_5d352: RC_BLOCK(0x5d352u);
   /*5d368*/ /* =5d47c */ r2 = 0xffffee3cu;
   /*5d36a*/ r10 = r6;
   /*5d36c*/ r7 = rc_memory_offset(s, sp) + 0x8u;
-  /*5d36e*/ r6 = LD32((r9 + r2));
+  /*5d36e*/ r6 = swd_game_offset(swd_main_effect);
 L_5d372: RC_BLOCK(0x5d372u);
   /*5d372*/ r0 = r6;
   /*5d374*/ r1 = r7;

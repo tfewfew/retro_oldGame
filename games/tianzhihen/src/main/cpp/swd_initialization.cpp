@@ -28,41 +28,26 @@ struct SwdButton {
 };
 static_assert(sizeof(SwdButton) == 0x40 && offsetof(SwdButton, field_3c) == 0x3c);
 
-struct SwdWater {
-    std::uint32_t width, height, x, y, map_width, map_height, scale, field_1c;
-    swd::Address depths, pixels;
-    std::uint32_t field_28;
-};
-static_assert(sizeof(SwdWater) == 0x2c && offsetof(SwdWater, depths) == 0x20);
+static_assert(sizeof(SwdWater) == 0x38 && offsetof(SwdWater, phase) == 0x1c);
+static_assert(sizeof(SwdFont) == 0x70 && offsetof(SwdFont, faces) == 0x34 &&
+              offsetof(SwdFont, row_positions) == 0x3c &&
+              offsetof(SwdFont, background) == 0x48 && offsetof(SwdFont, shadow_flags) == 0x5c);
+static_assert(sizeof(SwdEffect) == 0xb78 && offsetof(SwdEffect, fly_width) == 0xb48 &&
+              offsetof(SwdEffect, bottom) == 0xb64);
 
-struct SwdFont {
-    std::byte reserved_00[8];
-    std::uint32_t screen_width, screen_rows, screen_bytes;
-    swd::Address row_positions;
-    std::uint32_t field_18;
-    char empty_text;
-    std::byte reserved_1d[3];
-    std::uint32_t field_20;
-    swd::Address source_text, current_text;
-    std::uint32_t field_2c;
-    std::byte reserved_30[0x18];
-    std::uint16_t background;
-    std::byte reserved_4a[2];
-    std::int32_t left, top, right, bottom;
-    std::byte reserved_5c[4];
-    std::uint32_t field_60[3], spacing;
-};
-static_assert(sizeof(SwdFont) == 0x70 && offsetof(SwdFont, row_positions) == 0x14 &&
-              offsetof(SwdFont, background) == 0x48 && offsetof(SwdFont, bottom) == 0x58);
+extern "C" {
+SwdWater* swd_head_water = nullptr;
+SwdEffect* swd_main_effect = nullptr;
+}
 
-struct SwdEffect {
-    std::int32_t x_deltas[4][90];
-    std::int32_t y_deltas[4][90];
-    swd::Address fly_rows, screen_rows;
-    std::uint32_t fly_width, fly_height, screen_width, screen_height;
-    std::int32_t left, top, right, bottom;
-};
-static_assert(offsetof(SwdEffect, fly_rows) == 0xb40 && sizeof(SwdEffect) == 0xb68);
+namespace {
+template<class T>
+T* AllocateObjectBuffer(std::size_t count) {
+    return count <= INT32_MAX / sizeof(T)
+        ? static_cast<T*>(swd_allocate_zeroed_buffer(static_cast<std::int32_t>(count * sizeof(T))))
+        : nullptr;
+}
+}  // namespace
 
 extern "C" void swd_initialize_file(SwdFile* file) {
     swd_store_stream(file->stream, nullptr);
@@ -98,9 +83,28 @@ extern "C" void swd_initialize_water(SwdWater* water, std::uint32_t width, std::
     water->map_width = map_width;
     water->map_height = map_height;
     water->scale = 4;
-    water->field_1c = water->field_28 = 0;
-    water->depths = swd::ToGameOffset(swd_allocate_zeroed_buffer(static_cast<std::int32_t>(map_width * map_height * 4)));
-    water->pixels = swd::ToGameOffset(swd_allocate_zeroed_buffer(static_cast<std::int32_t>(width * height * 2)));
+    water->phase = 0;
+    water->depths = AllocateObjectBuffer<std::int32_t>(std::size_t{map_width} * map_height);
+    water->pixels = AllocateObjectBuffer<std::uint16_t>(std::size_t{width} * height);
+    water->next = nullptr;
+}
+
+extern "C" void swd_release_water(SwdWater* water) {
+    swd_heap_release(water->depths);
+    swd_heap_release(water->pixels);
+    water->depths = nullptr;
+    water->pixels = nullptr;
+}
+
+extern "C" void swd_f_00045fb8(rc_state* state) {
+    auto* water = reinterpret_cast<SwdWater*>(swd::ToNativePointer(state->r[0]));
+    swd_initialize_water(water, 640, 480, 0, 0, 640, 480);
+    rc_return(state);
+}
+
+extern "C" void swd_f_0004605c(rc_state* state) {
+    swd_release_water(reinterpret_cast<SwdWater*>(swd::ToNativePointer(state->r[0])));
+    rc_return(state);
 }
 
 extern "C" void swd_set_font_view(SwdFont* font, std::int32_t left, std::int32_t top,
@@ -116,17 +120,15 @@ extern "C" void swd_set_font_background(SwdFont* font, std::uint16_t color) {
 }
 
 extern "C" int swd_set_font_screen_size(SwdFont* font, std::uint32_t width, std::uint32_t height) {
-    if (font->row_positions) {
-        swd_heap_release(swd::ToNativePointer(font->row_positions));
-    }
-    font->row_positions = swd::ToGameOffset(swd_allocate_zeroed_buffer(static_cast<std::int32_t>(height * 4)));
+    swd_release_font_rows(font);
+    font->row_positions = AllocateObjectBuffer<std::uint32_t>(height);
     if (!font->row_positions) {
         return 0;
     }
     font->screen_width = width;
     font->screen_rows = height;
     font->screen_bytes = width * height * 2;
-    auto* rows = reinterpret_cast<std::uint32_t*>(g_mem + font->row_positions);
+    auto* rows = font->row_positions;
     for (std::uint32_t row = 0; row < height; ++row) {
         rows[row] = row * width;
     }
@@ -134,34 +136,57 @@ extern "C" int swd_set_font_screen_size(SwdFont* font, std::uint32_t width, std:
     return 1;
 }
 
+extern "C" void swd_release_font_rows(SwdFont* font) {
+    swd_heap_release(font->row_positions);
+    font->row_positions = nullptr;
+}
+
+extern "C" void swd_release_font_pixels(SwdFont* font) {
+    swd_heap_release(font->pixels);
+    font->pixels = nullptr;
+}
+
+extern "C" void swd_f_000497ec(rc_state* state) {
+    swd_release_font_rows(reinterpret_cast<SwdFont*>(swd::ToNativePointer(state->r[0])));
+    rc_return(state);
+}
+
 namespace {
-void SetEffectRows(swd::Address& rows, std::uint32_t& width, std::uint32_t& height,
+void SetEffectRows(std::uint32_t*& rows, std::uint32_t& width, std::uint32_t& height,
                    std::uint32_t new_width, std::uint32_t new_height) {
-    if (rows) {
-        swd_heap_release(swd::ToNativePointer(rows));
-    }
-    rows = swd::ToGameOffset(swd_allocate_zeroed_buffer(static_cast<std::int32_t>(new_height * 4)));
+    swd_heap_release(rows);
+    rows = AllocateObjectBuffer<std::uint32_t>(new_height);
     if (rows) {
         width = new_width;
         height = new_height;
-        auto* offsets = reinterpret_cast<std::uint32_t*>(g_mem + rows);
         for (std::uint32_t row = 0; row < height; ++row) {
-            offsets[row] = row * width;
+            rows[row] = row * width;
         }
     }
 }
 }  // namespace
 
-extern "C" std::uint32_t swd_effect_fly_rows(SwdEffect* effect, std::uint32_t width,
+extern "C" std::uint32_t* swd_effect_fly_rows(SwdEffect* effect, std::uint32_t width,
                                             std::uint32_t height) {
     SetEffectRows(effect->fly_rows, effect->fly_width, effect->fly_height, width, height);
     return effect->fly_rows;
 }
 
-extern "C" std::uint32_t swd_effect_screen_rows(SwdEffect* effect, std::uint32_t width,
+extern "C" std::uint32_t* swd_effect_screen_rows(SwdEffect* effect, std::uint32_t width,
                                                std::uint32_t height) {
     SetEffectRows(effect->screen_rows, effect->screen_width, effect->screen_height, width, height);
     return effect->screen_rows;
+}
+
+extern "C" void swd_release_effect_pixels(SwdEffect* effect) {
+    swd_heap_release(effect->fly_pixels);
+    effect->fly_pixels = nullptr;
+}
+
+extern "C" void swd_release_effect_rows(SwdEffect* effect) {
+    swd_heap_release(effect->screen_rows);
+    swd_heap_release(effect->fly_rows);
+    effect->screen_rows = effect->fly_rows = nullptr;
 }
 
 extern "C" void swd_effect_view(SwdEffect* effect, std::int32_t left, std::int32_t top,
@@ -241,11 +266,12 @@ void InitializeButtons(Address start, std::size_t count) {
 
 void InitializeFont(Address address) {
     auto& font = *StaticObject<SwdFont>(address);
-    font.field_18 = font.field_20 = font.field_2c = 0;
-    font.empty_text = '\0';
-    font.source_text = font.current_text = swd_base + address + offsetof(SwdFont, empty_text);
+    font.pixels = nullptr;
+    font.row_positions = nullptr;
     swd_font_initialize_owner(reinterpret_cast<std::uint8_t*>(&font));
-    std::ranges::fill(font.field_60, 16u);
+    for (std::size_t index = 0; index < 3; ++index) {
+        font.field_60[index] = 16;
+    }
     swd_set_font_background(&font, 0xfffe);
     swd_set_font_screen_size(&font, 640, 480);
 }
@@ -325,17 +351,10 @@ void InitializeBattleParticipants() {
     }
 }
 
-struct BattleField {
-    Address effect;
-    std::byte reserved_004[0x2714];
-    std::byte field_2718[0x1ec];
-    std::byte reserved_2904[0x11a0];
-    struct Position { std::uint32_t x, y; } positions[32];
-};
-static_assert(offsetof(BattleField, positions) == 0x3aa4);
+static_assert(offsetof(SwdBattleField, positions) == 0x3aa4);
 
-void InitializeBattleField(BattleField& field, Address effect) {
-    std::ranges::fill(field.field_2718, std::byte{0});
+void InitializeBattleField(SwdBattleField& field, SwdEffect* effect) {
+    std::memset(field.field_2718, 0, sizeof(field.field_2718));
     field.effect = effect;
     for (std::uint32_t index = 0; index < 32; ++index) {
         field.positions[index] = {index, index * 5 / 4};
@@ -343,7 +362,7 @@ void InitializeBattleField(BattleField& field, Address effect) {
 }
 
 void InitializeEffect(SwdEffect& effect) {
-    effect.fly_rows = effect.screen_rows = 0;
+    effect.fly_rows = effect.screen_rows = nullptr;
     swd_effect_fly_rows(&effect, 1280, 768);
     swd_effect_screen_rows(&effect, 640, 480);
     swd_effect_view(&effect, 0, 0, 640, 480);
@@ -448,7 +467,6 @@ void InitializeGameObjects() {
     // Preserve the original order for constructors that populate other global objects.
     InitializeEmptyTree(0xe6b98);
     InitializeEmptyTree(0xe6bb8);
-    InitializeEmptyTree(0xe6bd0); // String database index
     for (const Address file : {0x1084f4, 0x108478, 0x1083fc, 0x108380,
                               0x108304, 0x108288, 0x10820c, 0x108190}) {
         swd_initialize_file(StaticObject<SwdFile>(file));
@@ -465,12 +483,15 @@ void InitializeGameObjects() {
     const std::uint8_t stopped_timer[10]{};
     SetInitialValue(0x129b74, stopped_timer);
     SetInitialValue(0x129b64, stopped_timer);
-    swd_initialize_water(StaticObject<SwdWater>(0x12b168), 1, 1, 0, 0, 1, 1);
+    swd_head_water = static_cast<SwdWater*>(swd_allocate_or_throw(sizeof(SwdWater)));
+    swd_initialize_water(swd_head_water, 1, 1, 0, 0, 1, 1);
 
     InitializeBattleParticipants();
     InitializeButtons(0x137e68, 7);
-    InitializeEffect(*StaticObject<SwdEffect>(0x132450));
-    InitializeBattleField(*StaticObject<BattleField>(0x12de9c), swd_base + 0x132450);
+    swd_main_effect = static_cast<SwdEffect*>(swd_allocate_or_throw(sizeof(SwdEffect)));
+    *swd_main_effect = {};
+    InitializeEffect(*swd_main_effect);
+    InitializeBattleField(*StaticObject<SwdBattleField>(0x12de9c), swd_main_effect);
     swd_initialize_file(StaticObject<SwdFile>(0x12dc08));
     InitializeButtons(0x12cae0, 4);
     InitializeButtons(0x12bf28, 5);
@@ -478,7 +499,6 @@ void InitializeGameObjects() {
     InitializeButtons(0x191138, 2);
     InitializeButtons(0x19107c, 1);
     InitializeButtons(0x19103c, 1);
-    InitializeEmptyTree(0x19161c); // Save slot index
     InitializeSaveChecksums();
 
     InitializeButtons(0x19406c, 2);

@@ -4,6 +4,7 @@
 #include "swd_decls.h"
 #include "swd_files.h"
 #include "swd_runtime.h"
+#include "swd_game_objects.h"
 #include "../role_positions.h"
 
 /* _ZN11MONSTERROLE6EscapeEv */
@@ -9249,7 +9250,7 @@ L_8c3aa: RC_BLOCK(0x8c3aau);
   /*8c3b2*/ r10 = r6 + 0xa4eu;
   /*8c3b6*/ r6 = LD32((sp + 0x6cu));
   /*8c3b8*/ r7 = r7 + (B + 0x8c3bcu);
-  /*8c3ba*/ r7 = LD32((r7 + 0x0u));
+  /*8c3ba*/ r7 = swd_game_offset(swd_main_effect);
   /*8c3bc*/ r10 = r4 + (r10 << 2);
   /*8c3c0*/ goto L_8c3ce;
 L_8c3c2: RC_BLOCK(0x8c3c2u);

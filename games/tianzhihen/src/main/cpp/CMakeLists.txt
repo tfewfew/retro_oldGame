@@ -101,6 +101,8 @@ add_library(swd3e_aot SHARED
     swd_initialization.cpp
     swd_random.cpp
     swd_runtime.cpp
+    swd_string_db.cpp
+    swd_save_slots.cpp
     swd_font.cpp
     swd_image.cpp
     swd_game_file.cpp

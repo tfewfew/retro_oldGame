@@ -15,6 +15,9 @@ from port_fonts import FONT_IMPORTS, REMOVED_FONT_ENTRIES, port_font_source
 from port_heap import HEAP_DATA_WORDS, RETIRED_HEAP_ENTRIES, port_heap_source
 from port_media import MEDIA_GLOBALS, MEDIA_IMPORTS, NATIVE_MEDIA, REMOVED_MEDIA, port_media_source
 from port_native_calls import port_native_calls
+from port_objects import (NATIVE_STRING_ENTRIES, REMOVED_STRING_ENTRIES, port_game_object_source,
+                          port_string_db)
+from port_save_slots import REMOVED_SAVE_SLOT_ENTRIES, port_save_slot_source
 from port_runtime import (NATIVE_RUNTIME, REMOVED_RUNTIME, RUNTIME_IMPORTS, port_runtime_source,
                           replace_direct_calls)
 from port_stdio import REMOVED_STDIO, STDIO_IMPORTS, port_stdio_source
@@ -62,9 +65,10 @@ MAP_SCALE_RECEIVER = {
 NATIVE_ENTRIES = {
     "swd": (
         0x2bbd4, 0x2bfa4, 0x2c194, 0x2c1f0, 0x2c24c, 0x2c264, 0x2c2c0,
-        0x2e49c, 0x2e500, 0x2e580, 0x2e5e8, 0x2e60c, 0x2e61c, 0x4cec0,
+        0x2e49c, 0x2e500, 0x2e580, 0x2e5e8, 0x2e60c, 0x2e61c, 0x45fb8, 0x4605c, 0x497ec, 0x4cec0,
         *NATIVE_MEDIA, *NATIVE_RUNTIME["swd"], *NATIVE_EXCEPTIONS, *NATIVE_DISPLAY_ENTRIES,
         *NATIVE_SURFACE_ENTRIES,
+        *NATIVE_STRING_ENTRIES,
     ),
 }
 
@@ -96,6 +100,7 @@ REMOVED_ENTRIES = {
         0x6abd8, 0x7e65c, 0x868dc,
         0x89658, 0x9ccf4, 0x9ec4c,
         *RETIRED_STREAM_ENTRIES, *RETIRED_HEAP_ENTRIES, *NATIVE_CALLS, *STATIC_INITIALIZERS,
+        *REMOVED_STRING_ENTRIES, *REMOVED_SAVE_SLOT_ENTRIES,
     ),
 }
 
@@ -136,10 +141,13 @@ RETIRED_IMPORTS = {
     ("swd", 0xe0fc0): "Android_JNI_FileSize",
 }
 
-RETIRED_DATA = {"APKXs", "cMS3", "pBink", "seed", "r250_buffer", "r250_index", *RETIRED_STREAM_GLOBALS}
+RETIRED_DATA = {"APKXs", "cMS3", "pBink", "seed", "r250_buffer", "r250_index", "StringDBmap", "sFSlot_idx",
+                "HeadWater", "effect",
+                *RETIRED_STREAM_GLOBALS}
 RETIRED_DATA_WORDS = {
     ("swd", offset) for offset in (
-        0xdf4b4, 0xdf4b8, 0xdf4bc, 0xdf808, 0xdf80c, 0xdf894, 0xe0c5c, 0xe0c64,
+        0xdf4b4, 0xdf4b8, 0xdf4bc, 0xdf4d8, 0xdf808, 0xdf80c, 0xdf894, 0xdfa2c, 0xdfb14,
+        0xe03bc, 0xe0c5c, 0xe0c64,
         *EXCEPTION_DATA_WORDS,
         *range(0xe1148, 0xe1534, 4),
         *MEDIA_GLOBALS, *RETIRED_STREAM_SLOTS, *HEAP_DATA_WORDS,
@@ -164,6 +172,8 @@ def prune_body(source, module, address, audio_resumes, stream_resumes, native_re
         resumes = native_resumes[address]
         source = port_heap_source(source, address, resumes)
         source = replace_direct_calls(source, NATIVE_CALLS, resumes)
+        source = port_string_db(source, address, resumes)
+        source = port_save_slot_source(source, address, resumes)
         if address in MAP_SCALE_RECEIVER:
             source = replace_instructions(source, dict.fromkeys(MAP_SCALE_RECEIVER[address], ""))
         for resume in resumes:
@@ -175,6 +185,7 @@ def prune_body(source, module, address, audio_resumes, stream_resumes, native_re
         source = port_file_source(source, address)
         source = port_standalone_streams(source, address, stream_resumes)
         source = port_font_source(source, address)
+        source = port_game_object_source(source, address)
         source = port_media_source(source, address, audio_resumes)
     return port_stdio_source(source, module)
 
@@ -205,7 +216,9 @@ def port_android(lifted, image_path):
             if re.search(r"\bswd_font_\w+\(", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_font.h"\n', 1)
-            if re.search(r"\bswd_(?:initialize_(?:file|button|water)|set_font_\w+|effect_\w+)\(", updated):
+            if re.search(r"\b(?:SwdWater|SwdEffect|SwdFont|SwdBattleField|SwdSaveSlot|swd_(?:insert|set)_string|"
+                         r"swd_(?:set_|discard_)?save_slot|"
+                         r"swd_initialize_(?:file|button)|swd_head_water|swd_main_effect)\b", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_game_objects.h"\n', 1)
             if re.search(r"\bswd_(?:map_scale_\w+|reset_map_scale|import_map_(?:scale|depth))\(", updated):

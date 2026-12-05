@@ -4,6 +4,7 @@
 #include "swd_decls.h"
 #include "swd_game_state.h"
 #include "swd_runtime.h"
+#include "swd_game_objects.h"
 
 /* _Z13BlitGhostVInviiiiPv */
 void swd_f_00040f78(rc_state *s) {
@@ -8036,80 +8037,6 @@ L_exit:
   rc_set_pc(s, npc);
 }
 
-/* _ZN6cWATERC1Ev */
-void swd_f_00045fb8(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-  if (rc_entry_offset(s, B) != 0x45fb8u) switch (rc_entry_offset(s, B)) {
-    case 0x45ff4u: goto L_45ff4;
-    default: rc_bad_entry(s); return;
-  }
-L_45fb8: RC_BLOCK(0x45fb8u);
-  /*45fb8*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); sp = w_; }
-  /*45fba*/ r4 = r0;
-  /*45fbc*/ { uint32_t r_ = 0x0u; NZ(r_); r5 = r_; }
-  /*45fbe*/ r2 = 0x280u;
-  /*45fc2*/ { uint32_t r_ = 0x4u; NZ(r_); r3 = r_; }
-  /*45fc4*/ ST32((r0 + 0x0u), r2);
-  /*45fc6*/ ST32((r0 + 0x18u), r3);
-  /*45fc8*/ r3 = 0x1e0u;
-  /*45fcc*/ ST32((r0 + 0x10u), r2);
-  /*45fce*/ ST32((r0 + 0x4u), r3);
-  /*45fd0*/ r0 = 0x12c000u;
-  /*45fd4*/ ST32((r4 + 0x14u), r3);
-  /*45fd6*/ ST32((r4 + 0x8u), r5);
-  /*45fd8*/ ST32((r4 + 0xcu), r5);
-  /*45fda*/ ST32((r4 + 0x1cu), r5);
-  /*45fdc*/ ST32((r4 + 0x28u), r5);
-  /*45fde*/ { r14 = B + 0x45fe3u; r0 = swd_game_offset(swd_allocate_zeroed_buffer((int32_t)r0)); }
-L_45fe2: RC_BLOCK(0x45fe2u);
-  /*45fe2*/ r3 = LD32((r4 + 0x10u));
-  /*45fe4*/ r2 = LD32((r4 + 0x14u));
-  /*45fe6*/ r1 = r5;
-  /*45fe8*/ r2 = r2 * r3;
-  /*45fec*/ { uint32_t c_ = ((r2 >> 30) & 1); uint32_t r_ = (r2 << 2); NZ(r_); fc = c_; r2 = r_; }
-  /*45fee*/ ST32((r4 + 0x20u), r0);
-  /*45ff0*/ { r14 = B + 0x45ff5u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
-L_45ff4: RC_BLOCK(0x45ff4u);
-  /*45ff4*/ r3 = LD32((r4 + 0x0u));
-  /*45ff6*/ r0 = LD32((r4 + 0x4u));
-  /*45ff8*/ r0 = r0 * r3;
-  /*45ffc*/ { uint32_t c_ = ((r0 >> 31) & 1); uint32_t r_ = (r0 << 1); NZ(r_); fc = c_; r0 = r_; }
-  /*45ffe*/ { r14 = B + 0x46003u; r0 = swd_game_offset(swd_allocate_zeroed_buffer((int32_t)r0)); }
-L_46002: RC_BLOCK(0x46002u);
-  /*46002*/ ST32((r4 + 0x24u), r0);
-  /*46004*/ r0 = r4;
-  /*46006*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
-/* _ZN6cWATERD1Ev */
-void swd_f_0004605c(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-  if (rc_entry_offset(s, B) != 0x4605cu) switch (rc_entry_offset(s, B)) {
-    default: rc_bad_entry(s); return;
-  }
-L_4605c: RC_BLOCK(0x4605cu);
-  /*4605c*/ { uint8_t *a_ = (sp - 8u); uint8_t *w_ = (sp - 8u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r14); sp = w_; }
-  /*4605e*/ r4 = r0;
-  /*46060*/ r0 = LD32((r0 + 0x20u));
-  /*46062*/ { r14 = B + 0x46067u; swd_heap_release(swd_game_pointer(m, r0)); r0 = 0; }
-L_46066: RC_BLOCK(0x46066u);
-  /*46066*/ r0 = LD32((r4 + 0x24u));
-  /*46068*/ { r14 = B + 0x4606du; swd_heap_release(swd_game_pointer(m, r0)); r0 = 0; }
-L_4606c: RC_BLOCK(0x4606cu);
-  /*4606c*/ r0 = r4;
-  /*4606e*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 8u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); sp = w_; r4 = v4_; EXIT(v15_); }
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
 /* _ZN6cWATER13SetMappingPosEii */
 void swd_f_00046070(rc_state *s) {
   RC_LOCALS(swd_base);
@@ -8151,7 +8078,7 @@ void swd_f_000460a4(rc_state *s) {
 L_460a4: RC_BLOCK(0x460a4u);
   /*460a4*/ r3 = LD32((r0 + 0x0u));
   /*460a6*/ r2 = LD32((r0 + 0x4u));
-  /*460a8*/ r0 = LD32((r0 + 0x24u));
+  /*460a8*/ r0 = swd_game_offset(((const SwdWater*)(m + r0))->pixels);
   /*460aa*/ r2 = r2 * r3;
   /*460ae*/ { uint32_t c_ = ((r2 >> 31) & 1); uint32_t r_ = (r2 << 1); NZ(r_); fc = c_; r2 = r_; }
   /*460b0*/ { r0 = swd_game_offset(swd_memory_move(swd_game_pointer(m, r0), swd_game_pointer(m, r1), r2)); EXIT(r14); }
@@ -8177,7 +8104,7 @@ L_460b4: RC_BLOCK(0x460b4u);
   /*460ca*/ r3 = r3 * r6;
   /*460ce*/ ST32((sp + 0xcu), r1);
   /*460d0*/ r2 = r2 * r10 + r10;
-  /*460d4*/ r5 = LD32((r0 + 0x20u));
+  /*460d4*/ r5 = swd_game_offset(((const SwdWater*)(m + r0))->depths);
   /*460d6*/ ST32((sp + 0x8u), r3);
   /*460d8*/ r1 = LD32((sp + 0x8u));
   /*460da*/ r3 = LD32((r0 + 0x8u));
@@ -8213,7 +8140,7 @@ L_46114: RC_BLOCK(0x46114u);
   /*46122*/ r10 = LDS16((r5 + (r10 << 1)));
   /*46126*/ r11 = r4 - r11;
   /*4612a*/ r10 = r4 - r10;
-  /*4612e*/ r4 = LD32((r0 + 0x24u));
+  /*4612e*/ r4 = swd_game_offset(((const SwdWater*)(m + r0))->pixels);
   /*46130*/ r10 = (uint32_t)((int32_t)r10 >> 3);
   /*46134*/ r6 = r6 * r10 + r3;
   /*46138*/ r6 = r6 + r12;
@@ -8229,7 +8156,7 @@ L_46114: RC_BLOCK(0x46114u);
   /*46156*/ r11 = r10 - r11;
   /*4615a*/ r4 = LDS16((r5 + (r4 << 1)));
   /*4615e*/ r10 = r10 - r4;
-  /*46162*/ r4 = LD32((r0 + 0x24u));
+  /*46162*/ r4 = swd_game_offset(((const SwdWater*)(m + r0))->pixels);
   /*46164*/ r10 = (uint32_t)((int32_t)r10 >> 3);
   /*46168*/ r6 = r6 * r10 + r3;
   /*4616c*/ r3 = ADDS(r3, 0x2u, 0);
@@ -8283,7 +8210,7 @@ L_461c0: RC_BLOCK(0x461c0u);
   /*461cc*/ r1 = LD32((r0 + 0x14u));
   /*461ce*/ r6 = LD32((r0 + 0x1cu));
   /*461d0*/ r3 = ADDS(r2, 0x1u, 0);
-  /*461d2*/ r5 = LD32((r0 + 0x20u));
+  /*461d2*/ r5 = swd_game_offset(((const SwdWater*)(m + r0))->depths);
   /*461d4*/ r8 = r3 + r2;
   /*461d8*/ r1 = r1 * r2;
   /*461dc*/ r4 = r6 ^ 0x1u;
@@ -8441,7 +8368,7 @@ L_462e0: RC_BLOCK(0x462e0u);
   /*4633c*/ ;
   /*4633e*/ if ((fn == fv)) { ST32((sp + 0x8u), r1); }
   /*46340*/ r1 = LD32((r11 + 0x1cu));
-  /*46344*/ r3 = LD32((r11 + 0x20u));
+  /*46344*/ r3 = swd_game_offset(((const SwdWater*)(m + r11))->depths);
   /*46348*/ r1 = r1 * r0;
   /*4634c*/ r4 = r4 * r1;
   /*46350*/ r9 = r3 + (r4 << 1);
@@ -8647,7 +8574,7 @@ L_464a2: RC_BLOCK(0x464a2u);
   /*464f8*/ if ((fn == fv)) { r1 = r1 + r3; }
   /*464fa*/ if ((fn == fv)) { ST32((sp + 0x4u), r1); }
   /*464fc*/ r1 = LD32((r11 + 0x1cu));
-  /*46500*/ r3 = LD32((r11 + 0x20u));
+  /*46500*/ r3 = swd_game_offset(((const SwdWater*)(m + r11))->depths);
   /*46504*/ r1 = r1 * r0;
   /*46508*/ r4 = r4 * r1;
   /*4650c*/ r9 = r3 + (r4 << 1);

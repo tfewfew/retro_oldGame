@@ -1,5 +1,6 @@
 #pragma once
 
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
@@ -8,20 +9,69 @@ extern "C" {
 
 typedef struct SwdFile SwdFile;
 typedef struct SwdButton SwdButton;
-typedef struct SwdWater SwdWater;
-typedef struct SwdFont SwdFont;
-typedef struct SwdEffect SwdEffect;
+typedef struct SwdSaveSlot SwdSaveSlot;
+typedef struct SwdFontFaces SwdFontFaces;
+typedef struct SwdWater {
+    uint32_t width, height, x, y, map_width, map_height, scale, phase;
+    int32_t* depths;
+    uint16_t* pixels;
+    struct SwdWater* next;
+} SwdWater;
+
+// Four-byte alignment is required by the original global font slots.
+typedef struct __attribute__((packed, aligned(4))) SwdFont {
+    uint8_t reserved_00[8];
+    uint32_t screen_width, screen_rows, screen_bytes;
+    uint16_t* pixels;
+    uint8_t reserved_1c[0x18];
+    SwdFontFaces* faces;
+    uint32_t* row_positions;
+    uint16_t text_color, shadow_color, background;
+    uint8_t reserved_4a[2];
+    int32_t left, top, right, bottom;
+    uint32_t shadow_flags, field_60[3], spacing;
+} SwdFont;
+
+typedef struct SwdEffect {
+    int32_t x_deltas[4][90], y_deltas[4][90];
+    uint32_t* fly_rows;
+    uint32_t fly_width, fly_height, screen_width, screen_height;
+    int32_t left, top, right, bottom;
+    uint32_t* screen_rows;
+    uint16_t* fly_pixels;
+} SwdEffect;
+
+typedef struct __attribute__((packed, aligned(4))) SwdBattleField {
+    SwdEffect* effect;
+    uint8_t reserved_008[0x2710];
+    uint8_t field_2718[0x1ec];
+    uint8_t reserved_2904[0x11a0];
+    struct { uint32_t x, y; } positions[32];
+} SwdBattleField;
+
+extern SwdWater* swd_head_water;
+extern SwdEffect* swd_main_effect;
 
 void swd_initialize_file(SwdFile* file);
 void swd_initialize_button(SwdButton* button);
 void swd_initialize_water(SwdWater* water, uint32_t width, uint32_t height,
                           uint32_t x, uint32_t y, uint32_t map_width, uint32_t map_height);
+void swd_release_water(SwdWater* water);
 int swd_set_font_screen_size(SwdFont* font, uint32_t width, uint32_t height);
+void swd_release_font_rows(SwdFont* font);
+void swd_release_font_pixels(SwdFont* font);
 void swd_set_font_view(SwdFont* font, int32_t left, int32_t top, int32_t right, int32_t bottom);
 void swd_set_font_background(SwdFont* font, uint16_t color);
-uint32_t swd_effect_fly_rows(SwdEffect* effect, uint32_t width, uint32_t height);
-uint32_t swd_effect_screen_rows(SwdEffect* effect, uint32_t width, uint32_t height);
+uint32_t* swd_effect_fly_rows(SwdEffect* effect, uint32_t width, uint32_t height);
+uint32_t* swd_effect_screen_rows(SwdEffect* effect, uint32_t width, uint32_t height);
+void swd_release_effect_pixels(SwdEffect* effect);
+void swd_release_effect_rows(SwdEffect* effect);
 void swd_effect_view(SwdEffect* effect, int32_t left, int32_t top, int32_t width, int32_t height);
+int swd_insert_string(int32_t index, char* text);
+void swd_set_string(int32_t index, char* text);
+SwdSaveSlot* swd_save_slot(int32_t index);
+void swd_set_save_slot(int32_t index, SwdSaveSlot* slot);
+void swd_discard_save_slot(int32_t index);
 
 #ifdef __cplusplus
 }

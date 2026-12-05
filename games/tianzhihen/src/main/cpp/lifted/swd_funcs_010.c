@@ -542,7 +542,7 @@ L_60498: RC_BLOCK(0x60498u);
   /*60498*/ /* =604e0 */ r0 = 0x7f674u;
   /*6049a*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); sp = w_; }
   /*6049c*/ r0 = r0 + (B + 0x604a0u);
-  /*6049e*/ r0 = LD32((r0 + 0x0u));
+  /*6049e*/ r0 = swd_game_offset(swd_main_effect);
   /*604a0*/ /* =604e4 */ r4 = 0x7f64au;
   /*604a2*/ r14 = B + 0x604a7u; CALL(swd_f_000466e8, B + 0x466e9u, B + 0x604a7u);
 L_604a6: RC_BLOCK(0x604a6u);
@@ -5540,7 +5540,7 @@ L_6369a: RC_BLOCK(0x6369au);
   /*6369a*/ { RC_TICK(); goto L_6326a; }
 L_6369c: RC_BLOCK(0x6369cu);
   /*6369c*/ /* =63fc0 */ r3 = 0xfffff348u;
-  /*636a0*/ { uint32_t r_ = 0x2cu; NZ(r_); r0 = r_; }
+  /*636a0*/ r0 = sizeof(SwdWater); NZ(r0);
   /*636a2*/ r3 = LD32((r4 + r3));
   /*636a4*/ ST8((r3 + 0x0u), r8);
   /*636a8*/ { r14 = B + 0x636adu; r0 = swd_game_offset(swd_allocate_or_throw(r0)); }

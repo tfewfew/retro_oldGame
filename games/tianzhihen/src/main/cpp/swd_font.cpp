@@ -1,18 +1,17 @@
 #include "swd_font.h"
 
-#include <cstring>
 #include <memory>
 #include <mutex>
 #include <new>
 
 #include <SDL_ttf.h>
 
+#include "swd_game_objects.h"
 #include "swd_sdl_abi.h"
 #include "swd_rw_stream.h"
 
 namespace {
 
-constexpr std::size_t kFontSlot = 0x34;
 std::mutex library_lock;
 
 int InitializeLibrary() {
@@ -39,20 +38,20 @@ struct CloseFont {
     void operator()(TTF_Font* font) const { TTF_CloseFont(font); }
 };
 using Font = std::unique_ptr<TTF_Font, CloseFont>;
+}  // namespace
 
-struct Fonts {
+struct SwdFontFaces {
     FontLibraryRef library;
     Font faces[2];
 };
 
-Fonts* Get(const uint8_t* owner) {
-    Fonts* fonts;
-    std::memcpy(&fonts, owner + kFontSlot, sizeof(fonts));
-    return fonts;
+namespace {
+SwdFontFaces* Get(const uint8_t* owner) {
+    return reinterpret_cast<const SwdFont*>(owner)->faces;
 }
 
-void Set(uint8_t* owner, Fonts* fonts) {
-    std::memcpy(owner + kFontSlot, &fonts, sizeof(fonts));
+void Set(uint8_t* owner, SwdFontFaces* fonts) {
+    reinterpret_cast<SwdFont*>(owner)->faces = fonts;
 }
 
 SDL_Color Color(uint32_t packed) {
@@ -75,7 +74,7 @@ void swd_font_initialize_owner(uint8_t* owner) {
 }
 
 void swd_font_release_owner(uint8_t* owner) {
-    std::unique_ptr<Fonts> fonts(Get(owner));
+    std::unique_ptr<SwdFontFaces> fonts(Get(owner));
     Set(owner, nullptr);
 }
 
@@ -98,7 +97,7 @@ int swd_font_open(uint8_t* owner, int alternate, SDL_RWops* input, int size) {
     }
     auto* fonts = Get(owner);
     if (!fonts) {
-        auto storage = std::unique_ptr<Fonts>(new (std::nothrow) Fonts);
+        auto storage = std::unique_ptr<SwdFontFaces>(new (std::nothrow) SwdFontFaces);
         if (!storage || !storage->library.initialized) {
             return 0;
         }
