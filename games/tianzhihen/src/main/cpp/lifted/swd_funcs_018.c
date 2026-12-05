@@ -7548,7 +7548,6 @@ void swd_f_00090f14(rc_state *s) {
     case 0x9147au: goto L_9147a;
     case 0x91508u: goto L_91508;
     case 0x91516u: goto L_91516;
-    case 0x9152cu: goto L_9152c;
     case 0x91538u: goto L_91538;
     case 0x91574u: goto L_91574;
     case 0x9157cu: goto L_9157c;
@@ -8158,7 +8157,7 @@ L_91516: RC_BLOCK(0x91516u);
   /*91520*/ r1 = r0;
   /*91522*/ /* =91b84 */ r0 = 0x4937eu;
   /*91526*/ r0 = r0 + (B + 0x9152au);
-  /*91528*/ r14 = B + 0x9152du; CALL(swd_f_00031020, B + 0x31021u, B + 0x9152du);
+  /*91528*/ { r14 = B + 0x9152du; swd_log_popup((const char*)swd_game_pointer(m, r1), "sd", swd_format_string((const char*)swd_game_pointer(m, r2)), (int)r3); r0 = 0; }
 L_9152c: RC_BLOCK(0x9152cu);
   /*9152c*/ sp = sp + 0x4cu;
   /*9152e*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }

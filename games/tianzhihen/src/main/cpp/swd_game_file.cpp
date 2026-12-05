@@ -5,11 +5,10 @@
 #include <vector>
 
 #include <android/log.h>
-#include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
-#include "armbat/guest_memory.h"
+#include "swd_aot.h"
 #include "swd_files.h"
 #include "swd_runtime.h"
 #include "swd_rw_stream.h"
@@ -73,7 +72,7 @@ RwStream OpenGameFile(const char* path, std::uint32_t access, std::uint32_t disp
 }
 
 SwdFileTransfer TransferStream(SDL_RWops* stream, void* buffer, std::size_t length, bool write) {
-    auto* data = MappedBuffer(buffer, length, !write);
+    auto* data = MappedBuffer(buffer, length);
     if (!stream || (length && !data)) {
         return {SIZE_MAX, 0};
     }
@@ -188,7 +187,7 @@ SwdFileTransfer swd_write_file(SDL_RWops* stream, const void* buffer, std::size_
 int swd_store_transfer_count(SwdFileTransfer result, void* destination) {
     if (result.count != SIZE_MAX) {
         const auto count = static_cast<std::uint32_t>(result.count);
-        if (auto* output = swd::MappedBuffer(destination, sizeof(count), true)) {
+        if (auto* output = swd::MappedBuffer(destination, sizeof(count))) {
             std::memcpy(output, &count, sizeof(count));
         }
     }
@@ -233,15 +232,11 @@ void* swd_map_disk_file(SDL_RWops* stream, std::size_t* size, int* descriptor) {
         return nullptr;
     }
     *size = static_cast<std::size_t>(status.st_size);
-    const auto address = swd::GameMappings().Map(0, *size, MAP_PRIVATE, *descriptor, 0, nullptr);
-    return swd::ToNativePointer(address);
+    return swd::MapDiskSnapshot(*descriptor, *size);
 }
 
 void swd_unmap_disk_file(void* address, std::size_t size) {
-    const auto offset = swd::ToGameOffset(address);
-    if (offset && size <= UINT32_MAX) {
-        swd::GameMappings().Unmap(offset, static_cast<std::uint32_t>(size));
-    }
+    swd::UnmapDiskSnapshot(address, size);
 }
 
 void* swd_file_mapping(const std::uint8_t* file) {

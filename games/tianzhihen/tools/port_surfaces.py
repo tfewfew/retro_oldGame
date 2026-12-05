@@ -1,4 +1,4 @@
-"""Replace the pinned SDL surface and popup-log PLT calls."""
+"""Replace the pinned SDL surface PLT calls."""
 
 from port_events import replace_instructions
 from port_runtime import replace_direct_calls
@@ -24,7 +24,6 @@ DIRECT_CALLS = {
     0x2a7c8: "r0 = (uint32_t)swd_surface_blit(r0, r1, r2, r3);",
     0x2a7d4: "r0 = (uint32_t)swd_surface_set_color_key(r0, (int32_t)r1, r2);",
     0x2a7e0: "r0 = (uint32_t)swd_surface_fill(r0, r1, r2);",
-    0x2a7f8: "swd_log_popup(r0, r1); r0 = 0;",
     0x2a804: "r0 = (uint32_t)swd_surface_lock(r0);",
     0x2a810: "swd_surface_unlock(r0); r0 = 0;",
     0x2a8a0: "swd_surface_free(r0); r0 = 0;",
@@ -32,7 +31,7 @@ DIRECT_CALLS = {
 THUMB_VENEERS = {0xd4bf0: 0x2a7e0, 0xd4c00: 0x2a810, 0xd4cb0: 0x2a804, 0xd4cc0: 0x2a8a0}
 DIRECT_CALLS.update({veneer: DIRECT_CALLS[plt] for veneer, plt in THUMB_VENEERS.items()})
 RETIRED_SURFACE_ENTRIES = (
-    *DIRECT_CALLS, 0x2a8d0, 0x2abb8, 0x4b6e4, *(veneer + 4 for veneer in THUMB_VENEERS),
+    *DIRECT_CALLS, 0x2a7f8, 0x2a8d0, 0x2abb8, 0x4b6e4, *(veneer + 4 for veneer in THUMB_VENEERS),
 )
 NATIVE_SURFACE_ENTRIES = (
     0x35574, 0x35598, 0x4b3cc, 0x4c884, 0x4ccf4, 0x4cf3c,
@@ -43,7 +42,6 @@ NATIVE_SURFACE_ENTRIES = (
 )
 
 SURFACE_RESUME_POINTS = {
-    0x31020: (0x3102f,),
     0x48944: (0x48ad3, 0x48af5, 0x48bfd, 0x48c0f),
 }
 

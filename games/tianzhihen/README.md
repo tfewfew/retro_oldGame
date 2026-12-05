@@ -4,6 +4,8 @@
 
 静态镜像保留部分原版地址布局、常量和全局变量初值。可确定的跳转表和只读地址读取已转为 C 源码，导出符号索引仅供开发工具读取。SDL 游戏线程按 C++ 源码指定的顺序初始化游戏对象。原导入槽已移除，Android 系统库和 SDL2 由 ARM64 源码直接链接。游戏执行由静态转译的 ARM64 代码完成，遇到缺失入口时会记录地址并停止该次调用。[数据结构迁移记录](native-layout.md)
 
+游戏数据、栈和堆使用 Android 原生内存映射。磁盘文件视图以原生指针持有快照，供现有按偏移访问数据的游戏代码使用。调试消息在各调用点传入有类型的参数，由 SDL 格式化。
+
 SDL2 使用上游 2.0.4，对应原版游戏的 SDL API。游戏循环和标题菜单直接读取原生输入事件，主画面由原生 SDL2 完成混合、纹理更新和呈现。SDL_mixer 直接调用 SDL2 打开设备、转换音频和混音。开场视频的解码、音轨和 SDL 帧回调都在 ARM64 源码中运行。SDL 的 Android 回调直接注册到 `com.softstar.swd3e` 的 Java 类。游戏归档和磁盘文件共用原生 SDL 文件流，OBB 流保存文件描述符、64 位范围和游标。
 
 - SDL_mixer 2.0.0 入库的源码支持 WAV、AIFF、VOC 和 MP3。源包 SHA-256 为 `a8ce0e161793791adeff258ca6214267fdd41b3c073d2581cd5265c8646f725b`。游戏直接持有 SDL_mixer 分配的采样块与音乐对象。[SDL_mixer 源包](https://www.libsdl.org/projects/SDL_mixer/release/SDL2_mixer-2.0.0.tar.gz)
@@ -29,4 +31,3 @@ SDL2 使用上游 2.0.4，对应原版游戏的 SDL API。游戏循环和标题�
 只有重新生成转译源码和静态数据时才需要原版 Android 3.1.0 APK。从仓库根目录运行 `python -B games/tianzhihen/tools/regenerate_sources.py --apk .local/tianzhihen/source.apk`。Windows 重新转译时加 `--zig <Zig 0.15.2 可执行文件>`。该工具核对原版 APK 的 ARMv7 库校验值，重新生成游戏核心的转译源码，并应用工程中的修正。[原版校验值](tools/source_inputs.py) · [转译修正](tools/lifted-fixes.patch)
 
 - [droidlift，MIT，71df8d4](https://github.com/thedankest/droidlift/tree/71df8d4157b5ebb17cffc14230bff2dea5eb4a64)
-- [Armbat，Apache-2.0，v0.1.5](https://github.com/dima-xd/armbat/tree/cd8aa37bfc243ec54274f57b70b1607cfedc0193)

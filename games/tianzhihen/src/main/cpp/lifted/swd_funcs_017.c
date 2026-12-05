@@ -7017,7 +7017,6 @@ void swd_f_0008b0c0(rc_state *s) {
     case 0x8b130u: goto L_8b130;
     case 0x8b15eu: goto L_8b15e;
     case 0x8b16eu: goto L_8b16e;
-    case 0x8b182u: goto L_8b182;
     case 0x8b19au: goto L_8b19a;
     case 0x8b1eau: goto L_8b1ea;
     case 0x8b25eu: goto L_8b25e;
@@ -7101,7 +7100,7 @@ L_8b16e: RC_BLOCK(0x8b16eu);
   /*8b178*/ r1 = r0;
   /*8b17a*/ /* =8b374 */ r0 = 0x4f71cu;
   /*8b17c*/ r0 = r0 + (B + 0x8b180u);
-  /*8b17e*/ r14 = B + 0x8b183u; CALL(swd_f_00031020, B + 0x31021u, B + 0x8b183u);
+  /*8b17e*/ { r14 = B + 0x8b183u; swd_log_popup((const char*)swd_game_pointer(m, r1), "sd", swd_format_string((const char*)swd_game_pointer(m, r2)), (int)r3); r0 = 0; }
 L_8b182: RC_BLOCK(0x8b182u);
   /*8b182*/ r0 = r11;
   /*8b184*/ sp = sp + 0x2cu;

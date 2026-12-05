@@ -19,9 +19,7 @@
 
 #include <android/log.h>
 #include <strings.h>
-#include <unistd.h>
 
-#include "armbat/guest_arena.h"
 #include "swd_allocator.h"
 #include "swd_aot.h"
 
@@ -68,25 +66,12 @@ std::optional<std::string_view> Text(const char* text, std::size_t limit = kText
         }
         return std::nullopt;
     }
-    const auto& arena = swd::GameArena();
-    const auto* start = text;
-    static const auto page_size = static_cast<std::size_t>(getpagesize());
-    std::size_t size = 0;
-    for (std::uint64_t cursor = address; size < limit && cursor < arena.Size();) {
-        if (!arena.IsMapped(static_cast<Address>(cursor))) {
-            break;
-        }
-        const auto page_offset = static_cast<std::size_t>(cursor % page_size);
-        const auto count = std::min(limit - size, page_size - page_offset);
-        const auto* terminator = static_cast<const char*>(std::memchr(start + size, 0, count));
-        if (terminator) {
-            return std::string_view(start, terminator - start);
-        }
-        size += count;
-        cursor += count;
+    const auto size = std::min(limit, swd::ReadableGameBytes(text));
+    if (const auto* terminator = static_cast<const char*>(std::memchr(text, 0, size))) {
+        return std::string_view(text, terminator - text);
     }
     if (!require_terminator && size == limit) {
-        return std::string_view(start, size);
+        return std::string_view(text, size);
     }
     return std::nullopt;
 }
@@ -109,7 +94,7 @@ const char* TextPosition(const char* text, std::size_t position) {
 
 void CopyText(char* destination, std::string_view source, std::size_t capacity) {
     if (capacity) {
-        auto* output = swd::MappedBuffer(destination, capacity, true);
+        auto* output = swd::MappedBuffer(destination, capacity);
         if (!output) {
             return;
         }
@@ -243,7 +228,7 @@ extern "C" void swd_checksum_add_buffer(std::uint8_t* state, const void* buffer,
 
 extern "C" void* swd_memory_move(void* destination, const void* source, std::size_t size) {
     if (size) {
-        auto* output = swd::MappedBuffer(destination, size, true);
+        auto* output = swd::MappedBuffer(destination, size);
         const auto* input = swd::MappedBuffer(source, size);
         if (output && input) {
             std::memmove(output, input, size);
@@ -256,7 +241,7 @@ extern "C" void* swd_memory_move(void* destination, const void* source, std::siz
 
 extern "C" void* swd_memory_fill(void* destination, int value, std::size_t size) {
     if (size) {
-        if (auto* output = swd::MappedBuffer(destination, size, true)) {
+        if (auto* output = swd::MappedBuffer(destination, size)) {
             std::memset(output, value, size);
         } else {
             ReportMemoryFault("memset", destination, 0, size);
@@ -351,7 +336,7 @@ extern "C" std::size_t swd_text_copy_bounded(char* destination, const char* sour
 extern "C" char* swd_text_append(char* destination, const char* source) {
     const auto prefix = Text(destination);
     const auto suffix = Text(source);
-    if (prefix && suffix && swd::MappedBuffer(destination, prefix->size() + suffix->size() + 1, true)) {
+    if (prefix && suffix && swd::MappedBuffer(destination, prefix->size() + suffix->size() + 1)) {
         CopyText(destination + prefix->size(), *suffix, suffix->size() + 1);
     }
     return destination;
@@ -396,7 +381,7 @@ extern "C" double swd_text_strtod(const char* address) {
 extern "C" double swd_math_frexp(double value, void* exponent_address) {
     int exponent;
     const double result = std::frexp(value, &exponent);
-    if (auto* output = swd::MappedBuffer(exponent_address, sizeof(exponent), true)) {
+    if (auto* output = swd::MappedBuffer(exponent_address, sizeof(exponent))) {
         std::memcpy(output, &exponent, sizeof(exponent));
     }
     return result;
@@ -405,7 +390,7 @@ extern "C" double swd_math_frexp(double value, void* exponent_address) {
 extern "C" double swd_math_modf(double value, void* integer_address) {
     double integer;
     const double result = std::modf(value, &integer);
-    if (auto* output = swd::MappedBuffer(integer_address, sizeof(integer), true)) {
+    if (auto* output = swd::MappedBuffer(integer_address, sizeof(integer))) {
         std::memcpy(output, &integer, sizeof(integer));
     }
     return result;
@@ -413,7 +398,7 @@ extern "C" double swd_math_modf(double value, void* integer_address) {
 
 extern "C" Address swd_time_now(void* address) {
     const auto now = static_cast<std::int32_t>(std::time(nullptr));
-    if (auto* output = swd::MappedBuffer(address, sizeof(now), true)) {
+    if (auto* output = swd::MappedBuffer(address, sizeof(now))) {
         std::memcpy(output, &now, sizeof(now));
     }
     return static_cast<Address>(now);
@@ -424,7 +409,7 @@ extern "C" const char* swd_format_string(const char* address) {
 }
 
 extern "C" int swd_format_into(char* address, std::size_t capacity, const char* format, ...) {
-    auto* buffer = reinterpret_cast<char*>(swd::MappedBuffer(address, capacity, true));
+    auto* buffer = reinterpret_cast<char*>(swd::MappedBuffer(address, capacity));
     if (!buffer || capacity == 0) {
         return -1;
     }
@@ -464,7 +449,7 @@ extern "C" int swd_format_output(char* address, const char* format, ...) {
         return -1;
     }
     const auto capacity = static_cast<std::size_t>(length) + 1;
-    auto* output = swd::MappedBuffer(address, capacity, true);
+    auto* output = swd::MappedBuffer(address, capacity);
     if (!output) {
         va_end(arguments);
         return -1;
@@ -509,7 +494,7 @@ extern "C" void swd_f_0002bb4c(rc_state* state) {
                                       local.tm_hour, local.tm_min, local.tm_sec);
     if (length >= 0 && static_cast<std::size_t>(length) < sizeof(value)) {
         const auto size = static_cast<std::size_t>(length) + 1;
-        if (auto* output = swd::Mapped(state->r[0], size, true)) {
+        if (auto* output = swd::Mapped(state->r[0], size)) {
             std::memcpy(output, value, size);
         }
     }
@@ -530,7 +515,7 @@ extern "C" void swd_f_0002bb90(rc_state* state) {
             static_cast<std::uint16_t>(local.tm_sec),
             0,
         };
-        if (auto* output = swd::Mapped(state->r[0], sizeof(result), true)) {
+        if (auto* output = swd::Mapped(state->r[0], sizeof(result))) {
             std::memcpy(output, &result, sizeof(result));
         }
     }

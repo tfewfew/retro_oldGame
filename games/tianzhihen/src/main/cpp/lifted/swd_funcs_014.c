@@ -6144,7 +6144,6 @@ void swd_f_0007a65c(rc_state *s) {
     case 0x7bf36u: goto L_7bf36;
     case 0x7c06eu: goto L_7c06e;
     case 0x7c078u: goto L_7c078;
-    case 0x7c084u: goto L_7c084;
     case 0x7c0deu: goto L_7c0de;
     case 0x7c0fau: goto L_7c0fa;
     case 0x7c126u: goto L_7c126;
@@ -8646,7 +8645,7 @@ L_7c078: RC_BLOCK(0x7c078u);
   /*7c07a*/ r2 = LD16((r3 + 0x4u));
   /*7c07c*/ r1 = r0;
   /*7c07e*/ r0 = r5;
-  /*7c080*/ r14 = B + 0x7c085u; CALL(swd_f_00031020, B + 0x31021u, B + 0x7c085u);
+  /*7c080*/ { r14 = B + 0x7c085u; swd_log_popup((const char*)swd_game_pointer(m, r1), "d", (int)r2); r0 = 0; }
 L_7c084: RC_BLOCK(0x7c084u);
   /*7c084*/ r3 = LD32((r6 + 0x0u));
   /*7c086*/ r0 = r4;

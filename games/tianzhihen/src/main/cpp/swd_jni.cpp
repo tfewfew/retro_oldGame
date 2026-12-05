@@ -5,7 +5,7 @@
 #include <exception>
 #include <mutex>
 
-#include "armbat/log.h"
+#include <android/log.h>
 #include "swd_aot.h"
 
 namespace swd {
@@ -57,13 +57,13 @@ extern "C" JNIEXPORT jstring JNICALL Java_com_softstar_swd3e_GameRuntime_initial
 extern "C" JNIEXPORT jint JNICALL Java_com_softstar_swd3e_SDLActivity_nativeInit(
         JNIEnv*, jclass) {
     if (game_started.exchange(true)) {
-        ARMBAT_LOG_ERROR("SwdAot", "The game has already run in this process");
+        __android_log_print(ANDROID_LOG_ERROR, "SwdAot", "The game has already run in this process");
         return -1;
     }
     try {
         return RunGame();
     } catch (const std::exception& failure) {
-        ARMBAT_LOG_ERROR("SwdAot", "%s", failure.what());
+        __android_log_print(ANDROID_LOG_ERROR, "SwdAot", "%s", failure.what());
         return -1;
     }
 }

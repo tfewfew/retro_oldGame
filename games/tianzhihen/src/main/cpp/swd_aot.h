@@ -5,24 +5,20 @@
 #include "rc_runtime.h"
 #include "swd_android.h"
 
-namespace armbat {
-class GuestArena;
-class GuestMemory;
-}
-
 namespace swd {
 
 class GameAllocator;
 
 void InitializeGameStorage();
-armbat::GuestArena& GameArena();
 std::byte* ToNativePointer(Address offset);
 Address ToGameOffset(const void* pointer);
-std::byte* MappedBuffer(void* pointer, std::size_t size, bool writable = false);
+std::size_t ReadableGameBytes(const void* pointer);
+std::byte* MappedBuffer(void* pointer, std::size_t size);
 const std::byte* MappedBuffer(const void* pointer, std::size_t size);
 GameAllocator& GameHeap();
 GameAllocator& SurfacePixelHeap();
-armbat::GuestMemory& GameMappings();
+std::byte* MapDiskSnapshot(int descriptor, std::size_t size);
+void UnmapDiskSnapshot(void* address, std::size_t size);
 
 // Owned by the SDL game thread. Arguments are encoded into the original
 // word slots only when a native caller enters a translated routine.

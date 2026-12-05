@@ -6,7 +6,7 @@
 #include <cstring>
 #include <unistd.h>
 
-#include "armbat/log.h"
+#include <android/log.h>
 #include "rc_runtime.h"
 
 extern "C" void swd_enable_game_state();
@@ -42,7 +42,7 @@ public:
         if (env_) {
             if (env_->ExceptionCheck()) {
                 env_->ExceptionClear();
-                ARMBAT_LOG_ERROR("SwdAndroid", "Android platform callback failed");
+                __android_log_print(ANDROID_LOG_ERROR, "SwdAndroid", "Android platform callback failed");
             }
             env_->PopLocalFrame(nullptr);
         }
@@ -72,7 +72,7 @@ std::optional<std::string> PlatformPath(Path path) {
 
 void CopyPath(Address output, Path path) {
     const auto text = PlatformPath(path).value_or("");
-    if (auto* buffer = Mapped(output, text.size() + 1, true)) {
+    if (auto* buffer = Mapped(output, text.size() + 1)) {
         std::memcpy(buffer, text.c_str(), text.size() + 1);
     }
 }

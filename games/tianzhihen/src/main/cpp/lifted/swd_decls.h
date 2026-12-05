@@ -155,7 +155,6 @@ void swd_f_00030ca4(rc_state *s);
 void swd_f_00030cc0(rc_state *s);
 void swd_f_00030e10(rc_state *s);
 void swd_f_00030f08(rc_state *s);
-void swd_f_00031020(rc_state *s);
 void swd_f_00031038(rc_state *s);
 void swd_f_00031064(rc_state *s);
 void swd_f_0003106c(rc_state *s);

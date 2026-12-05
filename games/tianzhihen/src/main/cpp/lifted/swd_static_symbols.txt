@@ -1693,7 +1693,6 @@
     {"_Z9Memoryer1tt", 0x6550719, true},
     {"_Z9MouseDownb", 0x65716c5, true},
     {"_Z9PlayMagicv", 0x656a721, true},
-    {"_Z9PopUpTextPKcS0_z", 0x6531021, true},
     {"_Z9PrintLineP5cFILEPc", 0x6531039, true},
     {"_Z9ReadmeTxtPc", 0x65b90f1, true},
     {"_Z9RedShadowR4ROLEiii", 0x65580d5, true},

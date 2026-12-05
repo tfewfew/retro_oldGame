@@ -2867,7 +2867,6 @@ void swd_f_00083c84(rc_state *s) {
     case 0x84190u: goto L_84190;
     case 0x841b0u: goto L_841b0;
     case 0x84200u: goto L_84200;
-    case 0x84214u: goto L_84214;
     case 0x84232u: goto L_84232;
     case 0x842b8u: goto L_842b8;
     case 0x842ceu: goto L_842ce;
@@ -3409,7 +3408,7 @@ L_84200: RC_BLOCK(0x84200u);
   /*8420a*/ r1 = r0;
   /*8420c*/ /* =8438c */ r0 = 0x565eeu;
   /*8420e*/ r0 = r0 + (B + 0x84212u);
-  /*84210*/ r14 = B + 0x84215u; CALL(swd_f_00031020, B + 0x31021u, B + 0x84215u);
+  /*84210*/ { r14 = B + 0x84215u; swd_log_popup((const char*)swd_game_pointer(m, r1), "sd", swd_format_string((const char*)swd_game_pointer(m, r2)), (int)r3); r0 = 0; }
 L_84214: RC_BLOCK(0x84214u);
   /*84214*/ { RC_TICK(); goto L_83f42; }
 L_84216: RC_BLOCK(0x84216u);
@@ -8223,7 +8222,6 @@ void swd_f_00086c10(rc_state *s) {
     case 0x86f08u: goto L_86f08;
     case 0x86f90u: goto L_86f90;
     case 0x86fceu: goto L_86fce;
-    case 0x86fe4u: goto L_86fe4;
     case 0x86ff2u: goto L_86ff2;
     case 0x8700au: goto L_8700a;
     case 0x8703au: goto L_8703a;
@@ -8620,7 +8618,7 @@ L_86fce: RC_BLOCK(0x86fceu);
   /*86fd8*/ r1 = r0;
   /*86fda*/ /* =875d8 */ r0 = 0x5381eu;
   /*86fde*/ r0 = r0 + (B + 0x86fe2u);
-  /*86fe0*/ r14 = B + 0x86fe5u; CALL(swd_f_00031020, B + 0x31021u, B + 0x86fe5u);
+  /*86fe0*/ { r14 = B + 0x86fe5u; swd_log_popup((const char*)swd_game_pointer(m, r1), "sd", swd_format_string((const char*)swd_game_pointer(m, r2)), (int)r3); r0 = 0; }
 L_86fe4: RC_BLOCK(0x86fe4u);
   /*86fe4*/ r0 = r9;
   /*86fe6*/ sp = sp + 0x3cu;

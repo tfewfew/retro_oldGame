@@ -119,14 +119,9 @@ add_library(swd3e_aot SHARED
     swd_aot.cpp
     swd_allocator.cpp
     static_images.cpp
-    armbat/src/armbat/version.cpp
-    armbat/src/cpu/guest_arena.cpp
-    armbat/src/hle/hle_format.cpp
-    armbat/src/kernel/guest_memory.cpp
-    armbat/src/runtime/log.cpp
 )
 target_compile_features(swd3e_aot PRIVATE cxx_std_20)
-target_include_directories(swd3e_aot PRIVATE . armbat/include lifted)
+target_include_directories(swd3e_aot PRIVATE . lifted)
 target_compile_options(swd3e_aot PRIVATE -ffunction-sections -fdata-sections -fvisibility=hidden)
 target_link_options(swd3e_aot PRIVATE -Wl,--gc-sections -Wl,--no-undefined
     -Wl,--exclude-libs,libtianzhihen_media.a)

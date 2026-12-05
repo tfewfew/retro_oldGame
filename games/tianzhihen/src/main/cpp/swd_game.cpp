@@ -140,7 +140,7 @@ struct GameResources {
         if (display) {
             Cleanup(code, GameFunction::DestroyMusic, {StaticObjectArgument(kMusic)});
             for (const auto offset : {kNormalFont, kMenuFont, kCgFont, kBigFont}) {
-                if (auto* font = Mapped(swd_base + offset, 0x70, true)) {
+                if (auto* font = Mapped(swd_base + offset, 0x70)) {
                     swd_font_release_owner(reinterpret_cast<std::uint8_t*>(font));
                 }
             }

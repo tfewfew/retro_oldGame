@@ -1,22 +1,27 @@
 #include "swd_aot.h"
 
 #include <algorithm>
+#include <array>
+#include <cerrno>
 #include <climits>
 #include <cstdlib>
 #include <cstring>
 #include <iterator>
+#include <map>
 #include <mutex>
+#include <new>
 #include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <system_error>
 
+#include <android/log.h>
+#include <sys/mman.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
-#include "armbat/guest_arena.h"
-#include "armbat/guest_memory.h"
-#include "armbat/log.h"
 #include "swd_allocator.h"
 #include "swd_files.h"
 #include "swd_runtime.h"
@@ -39,19 +44,62 @@ constexpr Address kHeapBase = 0x02000000;
 constexpr std::size_t kHeapSize = 64u << 20;
 constexpr Address kPixelsBase = 0x10000000;
 constexpr std::size_t kPixelsSize = 128u << 20;
+constexpr Address kSnapshotsStart = 0x20000000;
+constexpr Address kSnapshotsEnd = 0xc0000000;
+constexpr std::size_t kOffsetSpaceSize = std::size_t{1} << 32;
+
+struct StorageRange {
+    std::size_t start, end;
+};
 
 struct GameStorage {
-    armbat::GuestArena arena;
+    const std::size_t page_size = static_cast<std::size_t>(getpagesize());
+    std::array<StorageRange, 4> regions{};
     std::span<std::uint8_t> stack;
     swd::GameAllocator heap;
     swd::GameAllocator pixels;
-    armbat::GuestMemory mappings{arena, 0x20000000, 0xc0000000, 0xc0000000, 0xc0000000};
+    std::mutex snapshots_mutex;
+    std::map<std::size_t, std::size_t> snapshots;
 };
 
 GameStorage& Storage() {
-    // The game process owns the arena for the lifetime of the native resources.
+    // Native resources share this storage for the lifetime of the game process.
     static auto* const storage = new GameStorage;
     return *storage;
+}
+
+std::size_t PageEnd(std::size_t offset, std::size_t page_size) {
+    return (offset + page_size - 1) & ~(page_size - 1);
+}
+
+std::size_t ReadableBytes(Address offset) {
+    if (!g_mem || !offset) {
+        return 0;
+    }
+    auto& storage = Storage();
+    if (offset < kSnapshotsStart) {
+        for (const auto& region : storage.regions) {
+            if (region.start <= offset && offset < region.end) {
+                return region.end - offset;
+            }
+        }
+    } else if (offset < kSnapshotsEnd) {
+        const std::lock_guard lock(storage.snapshots_mutex);
+        const auto next = storage.snapshots.upper_bound(offset);
+        if (next != storage.snapshots.begin()) {
+            const auto [start, end] = *std::prev(next);
+            if (offset < end) {
+                return end - offset;
+            }
+        }
+    }
+    return 0;
+}
+
+bool DiscardSnapshot(std::size_t start, std::size_t end) {
+    // Keep the span reserved while discarding all of its committed pages.
+    return mmap(g_mem + start, end - start, PROT_NONE,
+                MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED | MAP_NORESERVE, -1, 0) != MAP_FAILED;
 }
 
 std::mutex obb_entry_mutex;
@@ -88,65 +136,133 @@ namespace swd {
 
 void InitializeGameStorage() {
     auto& storage = Storage();
-    auto& arena = storage.arena;
-    if (!arena.Ok()) {
-        throw std::runtime_error(arena.Error());
+    const auto page_size = storage.page_size;
+    const auto& image = SwdStaticImages().front();
+    const auto image_start = image.base & ~(page_size - 1);
+    const auto image_end = PageEnd(std::size_t{image.base} + image.size, page_size);
+    storage.regions = {{
+        {kStackBase, kStackBase + kStackSize},
+        {kHeapBase, kHeapBase + kHeapSize},
+        {image_start, image_end},
+        {kPixelsBase, kPixelsBase + kPixelsSize},
+    }};
+    // Lifted code still indexes its data with offsets relative to this base.
+    auto* memory = static_cast<std::uint8_t*>(mmap(nullptr, kOffsetSpaceSize, PROT_NONE,
+        MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0));
+    if (memory == MAP_FAILED) {
+        throw std::system_error(errno, std::generic_category(), "Reserve Tianzhihen game storage");
     }
-    const auto& image = armbat::SwdStaticImages().front();
-    if (!arena.Map(kStackBase, kStackSize) || !arena.Map(image.base, image.size)) {
-        throw std::runtime_error("Unable to map Tianzhihen game storage");
+    try {
+        for (const auto& [start, end] : storage.regions) {
+            if (mprotect(memory + start, end - start, PROT_READ | PROT_WRITE) != 0) {
+                throw std::system_error(errno, std::generic_category(), "Commit Tianzhihen game storage");
+            }
+        }
+        storage.heap.Initialize(reinterpret_cast<std::byte*>(memory + kHeapBase), kHeapSize);
+        storage.pixels.Initialize(reinterpret_cast<std::byte*>(memory + kPixelsBase), kPixelsSize);
+    } catch (...) {
+        munmap(memory, kOffsetSpaceSize);
+        throw;
     }
-    if (!arena.Map(kHeapBase, kHeapSize) || !arena.Map(kPixelsBase, kPixelsSize)) {
-        throw std::runtime_error("Unable to map Tianzhihen game heaps");
-    }
-    storage.stack = {reinterpret_cast<std::uint8_t*>(arena.Ptr(kStackBase)), kStackSize - kStackEndPadding};
-    storage.heap.Initialize(arena.Ptr(kHeapBase), kHeapSize);
-    storage.pixels.Initialize(arena.Ptr(kPixelsBase), kPixelsSize);
+    storage.stack = {memory + kStackBase, kStackSize - kStackEndPadding};
     for (const auto& content : image.contents) {
-        std::memcpy(arena.Ptr(image.base + content.offset), content.data.data(), content.data.size());
+        std::memcpy(memory + image.base + content.offset, content.data.data(), content.data.size());
     }
     swd_stack_canary = arc4random();
     swd_base = image.base;
-    g_mem = reinterpret_cast<std::uint8_t*>(arena.Base());
+    g_mem = memory;
 }
 
-armbat::GuestArena& GameArena() { return Storage().arena; }
-
 std::byte* ToNativePointer(Address offset) {
-    return offset ? GameArena().Ptr(offset) : nullptr;
+    return offset && g_mem ? reinterpret_cast<std::byte*>(g_mem + offset) : nullptr;
 }
 
 Address ToGameOffset(const void* pointer) {
-    if (!pointer) {
+    if (!pointer || !g_mem) {
         return 0;
     }
     const auto offset = reinterpret_cast<std::uintptr_t>(pointer) -
-                        reinterpret_cast<std::uintptr_t>(GameArena().Base());
-    return offset <= UINT32_MAX ? static_cast<Address>(offset) : 0;
+                        reinterpret_cast<std::uintptr_t>(g_mem);
+    return offset < kOffsetSpaceSize ? static_cast<Address>(offset) : 0;
 }
 
 GameAllocator& GameHeap() { return Storage().heap; }
 GameAllocator& SurfacePixelHeap() { return Storage().pixels; }
-armbat::GuestMemory& GameMappings() { return Storage().mappings; }
 
-std::byte* Mapped(Address address, std::size_t size, bool writable) {
-    auto& arena = GameArena();
-    if (!address || !size || size > arena.Size() - address || !arena.IsMapped(address, size)) {
+std::byte* MapDiskSnapshot(int descriptor, std::size_t size) {
+    if (!g_mem || descriptor < 0 || !size || size > kSnapshotsEnd - kSnapshotsStart) {
         return nullptr;
     }
-    const auto end = std::uint64_t{address} + size;
-    if (writable && arena.AccessibleEnd(address, end) < end) {
+    auto& storage = Storage();
+    const auto length = PageEnd(size, storage.page_size);
+    const std::lock_guard lock(storage.snapshots_mutex);
+    std::size_t start = kSnapshotsStart;
+    for (const auto& [next_start, next_end] : storage.snapshots) {
+        if (next_start - start >= length) {
+            break;
+        }
+        start = next_end;
+    }
+    if (length > kSnapshotsEnd - start) {
         return nullptr;
     }
-    return arena.Ptr(address);
+    const auto end = start + length;
+    decltype(storage.snapshots)::iterator entry;
+    try {
+        entry = storage.snapshots.emplace(start, end).first;
+    } catch (const std::bad_alloc&) {
+        return nullptr;
+    }
+    auto* bytes = g_mem + start;
+    if (mprotect(bytes, length, PROT_READ | PROT_WRITE) != 0) {
+        storage.snapshots.erase(entry);
+        return nullptr;
+    }
+    // Keep the snapshot valid if a save is truncated after it is opened.
+    for (std::size_t filled = 0; filled < size;) {
+        const auto count = pread(descriptor, bytes + filled, size - filled, static_cast<off_t>(filled));
+        if (count < 0 && errno == EINTR) {
+            continue;
+        }
+        if (count < 0) {
+            if (DiscardSnapshot(start, end)) {
+                storage.snapshots.erase(entry);
+            }
+            return nullptr;
+        }
+        if (count == 0) {
+            break;  // Fresh anonymous pages already contain zeroes.
+        }
+        filled += static_cast<std::size_t>(count);
+    }
+    return reinterpret_cast<std::byte*>(bytes);
 }
 
-std::byte* MappedBuffer(void* pointer, std::size_t size, bool writable) {
+void UnmapDiskSnapshot(void* address, std::size_t size) {
+    auto& storage = Storage();
+    const auto start = ToGameOffset(address);
+    const std::lock_guard lock(storage.snapshots_mutex);
+    const auto entry = storage.snapshots.find(start);
+    if (entry != storage.snapshots.end() && size <= kSnapshotsEnd - kSnapshotsStart &&
+        entry->second - start == PageEnd(size, storage.page_size) && DiscardSnapshot(start, entry->second)) {
+        storage.snapshots.erase(entry);
+    }
+}
+
+std::size_t ReadableGameBytes(const void* pointer) {
+    return ReadableBytes(ToGameOffset(pointer));
+}
+
+std::byte* Mapped(Address address, std::size_t size) {
+    return size && size <= ReadableBytes(address) ? ToNativePointer(address) : nullptr;
+}
+
+std::byte* MappedBuffer(void* pointer, std::size_t size) {
     if (!pointer || !size) {
         return nullptr;
     }
     const auto offset = ToGameOffset(pointer);
-    return offset || pointer == g_mem ? Mapped(offset, size, writable) : static_cast<std::byte*>(pointer);
+    return offset || pointer == g_mem ? Mapped(offset, size) : static_cast<std::byte*>(pointer);
 }
 
 const std::byte* MappedBuffer(const void* pointer, std::size_t size) {
@@ -154,19 +270,13 @@ const std::byte* MappedBuffer(const void* pointer, std::size_t size) {
 }
 
 std::optional<std::string_view> ReadGameString(Address address) {
-    const auto* bytes = reinterpret_cast<const char*>(Mapped(address, 1));
-    if (!bytes) {
+    const auto available = std::min<std::size_t>(ReadableBytes(address), PATH_MAX);
+    if (!available) {
         return std::nullopt;
     }
-    for (std::size_t size = 0; size < PATH_MAX && std::uint64_t{address} + size <= UINT32_MAX; ++size) {
-        if (!Mapped(address + size, 1)) {
-            break;
-        }
-        if (!bytes[size]) {
-            return std::string_view(bytes, size);
-        }
-    }
-    return std::nullopt;
+    const auto* bytes = reinterpret_cast<const char*>(ToNativePointer(address));
+    const auto* end = static_cast<const char*>(std::memchr(bytes, 0, available));
+    return end ? std::optional(std::string_view(bytes, end - bytes)) : std::nullopt;
 }
 
 std::optional<std::string_view> ReadGameString(const char* pointer) {
@@ -228,7 +338,7 @@ std::uint32_t GameCode::Call(Address entry, std::initializer_list<Argument> argu
                 continue;
             }
         }
-        ARMBAT_LOG_ERROR("SwdAot", "Call %08x stopped at %p (link=%08x)",
+        __android_log_print(ANDROID_LOG_ERROR, "SwdAot", "Call %08x stopped at %p (link=%08x)",
                         entry, reinterpret_cast<void*>(pc), registers_.link);
         throw std::runtime_error("Tianzhihen game call failed");
     }
@@ -281,7 +391,7 @@ std::string swd::SelectedObbEntry() {
 }
 
 extern "C" void swd_copy_obb_entry(char* output, std::size_t capacity) {
-    auto* destination = reinterpret_cast<char*>(swd::MappedBuffer(output, capacity, true));
+    auto* destination = reinterpret_cast<char*>(swd::MappedBuffer(output, capacity));
     if (!destination) {
         return;
     }
@@ -295,6 +405,6 @@ extern "C" void swd_copy_obb_entry(char* output, std::size_t capacity) {
 }
 
 extern "C" void rc_bad_entry(rc_state* state) {
-    ARMBAT_LOG_ERROR("SwdAot", "invalid entry at %p", reinterpret_cast<void*>(state->pc));
+    __android_log_print(ANDROID_LOG_ERROR, "SwdAot", "invalid entry at %p", reinterpret_cast<void*>(state->pc));
     std::abort();
 }

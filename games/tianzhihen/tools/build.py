@@ -49,11 +49,9 @@ def main():
     (args.assets / "swd3e-guest.zip").unlink(missing_ok=True)
     notices = args.assets / "tianzhihen-licenses"
     notices.mkdir(parents=True, exist_ok=True)
-    for filename in ("Bionic-NOTICE.txt", "Boost-LICENSE.txt"):
+    for filename in ("Bionic-NOTICE.txt", "Boost-LICENSE.txt", "Armbat-LICENSE.txt", "Armbat-NOTICE.txt"):
         (notices / filename).unlink(missing_ok=True)
     for filename, source in {
-        "Armbat-LICENSE.txt": CPP / "armbat/LICENSE",
-        "Armbat-NOTICE.txt": CPP / "armbat/NOTICE",
         "droidlift-LICENSE.txt": CPP / "lifted/runtime/LICENSE",
         "SDL2-LICENSE.txt": CPP / "third_party/sdl2/LICENSE.txt",
     }.items():

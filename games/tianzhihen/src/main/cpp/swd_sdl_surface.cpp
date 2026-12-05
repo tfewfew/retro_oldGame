@@ -102,7 +102,7 @@ SDL_Surface* CreateSurfaceFromPixels(void* pixels, int width, int height, int de
                                      Uint32 red, Uint32 green, Uint32 blue, Uint32 alpha) {
     const auto bytes = height > 0 && pitch > 0
         ? std::uint64_t{static_cast<unsigned>(height)} * pitch : 0;
-    auto* mapped = bytes && bytes <= UINT32_MAX && pixels ? swd::MappedBuffer(pixels, bytes, true) : nullptr;
+    auto* mapped = bytes && bytes <= UINT32_MAX && pixels ? swd::MappedBuffer(pixels, bytes) : nullptr;
     return mapped ? SDL_CreateRGBSurfaceFrom(mapped, width, height, depth, pitch,
                                              red, green, blue, alpha) : nullptr;
 }
@@ -188,7 +188,7 @@ Uint32 swd_surface_glyph_data(Uint32 address) {
 void swd_surface_set_glyph_data(Uint32 address, Uint32 glyph) {
     if (auto* surface = swd_surface_native(address)) {
         // The glyph record is allocated and freed by GRPfont or its caller.
-        surface->userdata = glyph ? swd::Mapped(glyph, 12, true) : nullptr;
+        surface->userdata = glyph ? swd::Mapped(glyph, 12) : nullptr;
     }
 }
 

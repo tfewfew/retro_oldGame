@@ -1137,7 +1137,6 @@ void swd_f_000b2654(rc_state *s) {
     case 0xb2674u: goto L_b2674;
     case 0xb269eu: goto L_b269e;
     case 0xb26acu: goto L_b26ac;
-    case 0xb26beu: goto L_b26be;
     default: rc_bad_entry(s); return;
   }
 L_b2654: RC_BLOCK(0xb2654u);
@@ -1187,7 +1186,7 @@ L_b26ac: RC_BLOCK(0xb26acu);
   /*b26b4*/ r1 = r0;
   /*b26b6*/ /* =b26c8 */ r0 = 0x28480u;
   /*b26b8*/ r0 = r0 + (B + 0xb26bcu);
-  /*b26ba*/ r14 = B + 0xb26bfu; CALL(swd_f_00031020, B + 0x31021u, B + 0xb26bfu);
+  /*b26ba*/ { r14 = B + 0xb26bfu; swd_log_popup((const char*)swd_game_pointer(m, r1), "ddd", (int)r2, (int)r3, (int)LD32(sp)); r0 = 0; }
 L_b26be: RC_BLOCK(0xb26beu);
   /*b26be*/ sp = sp + 0x8u;
   /*b26c0*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
@@ -7836,7 +7835,6 @@ void swd_f_000b62e0(rc_state *s) {
     case 0xb6436u: goto L_b6436;
     case 0xb645au: goto L_b645a;
     case 0xb6464u: goto L_b6464;
-    case 0xb646eu: goto L_b646e;
     default: rc_bad_entry(s); return;
   }
 L_b62e0: RC_BLOCK(0xb62e0u);
@@ -8015,7 +8013,7 @@ L_b6464: RC_BLOCK(0xb6464u);
   /*b6464*/ r2 = r5;
   /*b6466*/ r1 = r0;
   /*b6468*/ r0 = r7;
-  /*b646a*/ r14 = B + 0xb646fu; CALL(swd_f_00031020, B + 0x31021u, B + 0xb646fu);
+  /*b646a*/ { r14 = B + 0xb646fu; swd_log_popup((const char*)swd_game_pointer(m, r1), "d", (int)r2); r0 = 0; }
 L_b646e: RC_BLOCK(0xb646eu);
   /*b646e*/ { RC_TICK(); goto L_b63da; }
 L_exit:
@@ -8035,7 +8033,6 @@ void swd_f_000b6470(rc_state *s) {
     case 0xb6544u: goto L_b6544;
     case 0xb65fcu: goto L_b65fc;
     case 0xb6606u: goto L_b6606;
-    case 0xb6610u: goto L_b6610;
     default: rc_bad_entry(s); return;
   }
 L_b6470: RC_BLOCK(0xb6470u);
@@ -8233,7 +8230,7 @@ L_b6606: RC_BLOCK(0xb6606u);
   /*b6606*/ r2 = r7;
   /*b6608*/ r1 = r0;
   /*b660a*/ r0 = r6;
-  /*b660c*/ r14 = B + 0xb6611u; CALL(swd_f_00031020, B + 0x31021u, B + 0xb6611u);
+  /*b660c*/ { r14 = B + 0xb6611u; swd_log_popup((const char*)swd_game_pointer(m, r1), "d", (int)r2); r0 = 0; }
 L_b6610: RC_BLOCK(0xb6610u);
   /*b6610*/ r0 = LD32((r4 + 0xb0u));
   /*b6614*/ { r14 = B + 0xb6619u; swd_heap_release(swd_game_pointer(m, r0)); r0 = 0; }

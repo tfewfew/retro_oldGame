@@ -1,17 +1,14 @@
 #include "swd_native_sdl.h"
 
-#include "armbat/src/hle/hle_format.h"
-#include "swd_android.h"
-#include "swd_display.h"
 #include "swd_runtime.h"
 
 #include <algorithm>
+#include <cstdarg>
 #include <iterator>
-#include <string>
+#include <string_view>
 
 #include <SDL_log.h>
-
-#include "swd_aot.h"
+#include <SDL_render.h>
 
 extern "C" void SDL_Android_Init(JNIEnv*, jclass);
 
@@ -42,15 +39,39 @@ SDL_ACTIVITY_INT(onNativePadUp, jint, jint);
 extern "C" void TianzhihenSDL_SDLInputConnection_nativeCommitText(JNIEnv*, jobject, jstring, jint);
 extern "C" void TianzhihenSDL_SDLInputConnection_nativeSetComposingText(JNIEnv*, jobject, jstring, jint);
 
-extern "C" void swd_log_popup(const char* format_address, const void* arguments) {
-    // PopUpText spills its variadic arguments into the original AAPCS frame.
-    const auto& arena = swd::GameArena();
-    std::string format;
-    if (armbat::detail::ReadArenaString(arena, swd::ToGameOffset(format_address), 1u << 16, true, format)) {
-        const auto reader = armbat::detail::MakeVaListReader(arena, static_cast<const std::byte*>(arguments));
-        const auto message = armbat::detail::RenderFormat(reader, format);
-        SDL_Log("%s", message.c_str());
+namespace {
+
+bool PopupFormatMatches(std::string_view format, std::string_view conversions) {
+    // The supported StringDB messages use bare %d, %x and %s, plus %%.
+    for (auto next = format.find('%'); next != format.npos; next = format.find('%')) {
+        format.remove_prefix(next + 1);
+        if (format.empty()) {
+            return false;
+        }
+        const char conversion = format.front();
+        format.remove_prefix(1);
+        if (conversion != '%') {
+            if (conversions.empty() || conversions.front() != conversion) {
+                return false;
+            }
+            conversions.remove_prefix(1);
+        }
     }
+    return conversions.empty();
+}
+
+}  // namespace
+
+extern "C" void swd_log_popup(const char* format, const char* conversions, ...) {
+    format = swd_format_string(format);
+    if (!PopupFormatMatches(format, conversions)) {
+        SDL_Log("%s", format);
+        return;
+    }
+    va_list arguments;
+    va_start(arguments, conversions);
+    SDL_LogMessageV(SDL_LOG_CATEGORY_APPLICATION, SDL_LOG_PRIORITY_INFO, format, arguments);
+    va_end(arguments);
 }
 
 extern "C" void swd_log_renderer(const SDL_RendererInfo* info) {

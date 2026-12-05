@@ -7,7 +7,6 @@
 #include <cstring>
 #include <limits>
 #include <memory>
-#include <type_traits>
 
 #include "swd_allocator.h"
 #include "swd_aot.h"
@@ -26,7 +25,7 @@ bool Read(Address address, T& value) {
 
 template<class T>
 bool Write(Address address, const T& value) {
-    auto* bytes = Mapped(address, sizeof(value), true);
+    auto* bytes = Mapped(address, sizeof(value));
     if (!bytes) {
         return false;
     }
@@ -39,7 +38,7 @@ T* Memory(Address address, std::size_t count = 1) {
     if (count > UINT32_MAX / sizeof(T)) {
         return nullptr;
     }
-    return reinterpret_cast<T*>(Mapped(address, count * sizeof(T), !std::is_const_v<T>));
+    return reinterpret_cast<T*>(Mapped(address, count * sizeof(T)));
 }
 
 inline int Int(Address word) {

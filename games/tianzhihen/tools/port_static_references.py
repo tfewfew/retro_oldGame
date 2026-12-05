@@ -20,6 +20,23 @@ from source_inputs import SWD_GOT_END, SWD_GOT_START, write_changed
 # stack slot. Stores through other pointers prevent the general trace from
 # carrying the literal to the load. Each offset was checked along its block.
 STACK_GOT_LOADS = {
+    # arlePak stores the GOT base at SP + 0x1c before choosing a packing mode.
+    0x3114c: ("(r1 + r3)", 0xdf534),
+    0x31174: ("(r7 + r1)", 0xdf538),
+    0x3117c: ("(r7 + r2)", 0xdf53c),
+    0x31308: ("(r1 + r3)", 0xdf534),
+    0x3132e: ("(r7 + r0)", 0xdf538),
+    0x31336: ("(r7 + r1)", 0xdf540),
+    0x3133a: ("(r7 + r2)", 0xdf544),
+    0x31358: ("(r7 + r3)", 0xdf53c),
+    # Blit_PS_Normal spills the base at 0x33e66, after earlier uses of the slot.
+    0x33e88: ("(r8 + r3)", 0xdf6c8),
+    0x33e8e: ("(r8 + r2)", 0xdf698),
+    0x33ea4: ("(r8 + r2)", 0xdf6cc),
+    0x33eda: ("(r8 + r2)", 0xdf6d4),
+    0x33ede: ("(r8 + r5)", 0xdf6d0),
+    0x33f00: ("(r8 + r7)", 0xdf6d8),
+    0x33fe2: ("(r8 + r12)", 0xdf6dc),
     0x6ec02: ("(r9 + r0)", 0xdfb08),  # MagicItemName
     0x6fef0: ("(r4 + r7)", 0xdfc58),  # ActiveMan
     0xb1d5c: ("(r4 + r0)", 0xe08e0),  # TotalProp

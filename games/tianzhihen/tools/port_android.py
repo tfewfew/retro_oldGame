@@ -23,6 +23,7 @@ from port_media import MEDIA_GLOBALS, MEDIA_IMPORTS, NATIVE_MEDIA, REMOVED_MEDIA
 from port_native_calls import port_native_calls
 from port_objects import (NATIVE_STRING_ENTRIES, REMOVED_STRING_ENTRIES, port_game_object_source,
                           port_string_db)
+from port_popups import POPUP_CALLS, POPUP_ENTRY, port_popup_source
 from port_role_data import FIELDS as ROLE_DATA_FIELDS, NATIVE_PATHS as NATIVE_ROLE_DATA_PATHS, port_role_data_source
 from port_role_members import (FIELDS as ROLE_MEMBER_FIELDS, ROLE_MEMBER_RESUMES, port_role_instructions,
                                port_role_members)
@@ -106,6 +107,7 @@ REMOVED_ENTRIES = {
         0xd0410, 0xd0514, 0xd054c, 0xd080c, 0xd08e0, 0xd0998, 0xd1168,
         *REMOVED_MEDIA, *REMOVED_RUNTIME["swd"], *REMOVED_STDIO["swd"], *REMOVED_FONT_ENTRIES,
         *REMOVED_EXCEPTIONS, *REMOVED_DISPLAY_ENTRIES, *RETIRED_SURFACE_ENTRIES, *REMOVED_FILE_ENTRIES,
+        POPUP_ENTRY,
         0x356c0, 0x45dd8, 0x45efc, 0x45f84, 0x47030, 0x4871c, 0x49dac, 0x4a19c,
         0x4b0dc, 0x4d5b4, 0x4d5e4,
         0x6abd8, 0x7e65c, 0x868dc,
@@ -172,7 +174,7 @@ DISABLED_CALLBACKS = {0x2bf30: "  s->r[0] = 0;\n", 0x2c09c: "", 0x2c0b4: ""}
 FUNCTION = re.compile(r"^/\* [^\n]* \*/\nvoid (\w+)_f_([0-9a-f]{8})\(rc_state \*s\) \{\n.*?^\}\n\n", re.S | re.M)
 
 
-def prune_body(source, module, address, audio_resumes, stream_resumes, native_resumes):
+def prune_body(source, module, address, audio_resumes, stream_resumes, native_resumes, popup_sites):
     if address in (*NATIVE_ENTRIES[module], *REMOVED_ENTRIES[module]):
         return ""
     if module == "swd" and address in DISABLED_CALLBACKS:
@@ -186,6 +188,7 @@ def prune_body(source, module, address, audio_resumes, stream_resumes, native_re
         source = port_string_db(source, address, resumes)
         source = port_save_slot_source(source, address, resumes)
         source = port_lookup_tables(source, address, resumes)
+        source = port_popup_source(source, resumes, popup_sites)
         if address in MAP_SCALE_RECEIVER:
             source = replace_instructions(source, dict.fromkeys(MAP_SCALE_RECEIVER[address], ""))
         for resume in resumes:
@@ -216,6 +219,7 @@ def port_android(lifted, image_path):
         audio_resumes = set()
         stream_resumes = defaultdict(set)
         native_resumes = defaultdict(set)
+        popup_sites = set(POPUP_CALLS) if module == "swd" else set()
         role_data_sites = ROLE_DATA_FIELDS.keys() | NATIVE_ROLE_DATA_PATHS.keys() if module == "swd" else set()
         role_member_sites = set(ROLE_MEMBER_FIELDS) if module == "swd" else set()
         battle_item_sites = BATTLE_ITEM_READS | BATTLE_ITEM_RELEASES if module == "swd" else set()
@@ -225,7 +229,7 @@ def port_android(lifted, image_path):
             def port(match):
                 address = int(match[2], 16)
                 return prune_body(match[0], match[1], address, audio_resumes, stream_resumes,
-                                  native_resumes)
+                                  native_resumes, popup_sites)
 
             updated = port_native_calls(FUNCTION.sub(port, source))
             if module == "swd":
@@ -323,6 +327,8 @@ def port_android(lifted, image_path):
             if updated != source:
                 write_changed(path, updated.encode("utf-8"))
 
+        if popup_sites:
+            raise ValueError("Missing popup callers: " + ", ".join(map(hex, sorted(popup_sites))))
         if role_data_sites:
             raise ValueError("Missing ROLE instructions: " + ", ".join(map(hex, sorted(role_data_sites))))
         if battle_item_sites:

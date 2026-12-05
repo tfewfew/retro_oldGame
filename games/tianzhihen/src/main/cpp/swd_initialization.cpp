@@ -252,7 +252,7 @@ namespace {
 
 template<class T>
 T* StaticObject(Address offset) {
-    auto* bytes = Mapped(swd_base + offset, sizeof(T), true);
+    auto* bytes = Mapped(swd_base + offset, sizeof(T));
     if (!bytes) {
         throw std::runtime_error("Tianzhihen static object is outside game storage");
     }

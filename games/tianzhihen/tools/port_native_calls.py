@@ -19,7 +19,7 @@ POINTER_ARGS = {
     "text_compare_case": "ss", "text_find": "s", "text_find_last": "s", "text_find_string": "ss",
     "text_copy": "ws", "text_copy_count": "ws", "text_copy_bounded": "ws", "text_append": "ws",
     "text_duplicate": "s", "text_atoi": "s", "text_atol": "s", "text_strtol": "s", "text_strtod": "s",
-    "format_string": "s", "format_into": "w", "format_output": "w", "log_popup": "sp",
+    "format_string": "s", "format_into": "w", "format_output": "w", "log_popup": "s",
     "math_frexp": "-p", "math_modf": "-p", "time_now": "p",
     "file_exists": "s", "file_last_modified": "s", "truncate_file": "s",
     "select_obb_entry": "ss", "copy_obb_entry": "w",

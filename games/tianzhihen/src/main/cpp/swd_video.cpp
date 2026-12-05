@@ -101,7 +101,7 @@ extern "C" std::uint32_t swd_video_size() {
 }
 
 extern "C" int swd_video_open(void* address, const char* path, int volume) {
-    auto* video = reinterpret_cast<Video*>(swd::MappedBuffer(address, sizeof(Video), true));
+    auto* video = reinterpret_cast<Video*>(swd::MappedBuffer(address, sizeof(Video)));
     if (!video) {
         return -1;
     }

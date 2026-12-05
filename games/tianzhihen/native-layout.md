@@ -116,12 +116,12 @@ libpng 和 FreeType 的跳转缓冲与 `setjmp`、`longjmp` 均由 Android C 运
 
 已迁移的分配和释放、节点大小、存档校验、文件状态以及游戏模式调用直接进入 ARM64 函数。原入口和已失去调用来源的恢复地址从分派表移除。游戏入口直接更新原生游戏模式。[调用点生成规则](tools/port_android.py) · [游戏入口](src/main/cpp/swd_game.cpp)
 
-`rc_state` 用原生宽度保存指令位置，用指针保存栈游标。直接调用同时核对返回位置和调用方栈地址，间接调用和恢复入口也由同一个分派器接收这两项。分派表仍用原模块偏移标记入口和跳表目标，并持有编译器生成的 ARM64 函数指针。原生游戏入口以不同参数类型传入指针和整数，在调用生成函数时按其四字节参数槽写入。内存仍使用 Armbat 的地址区间和文件映射实现。[执行状态](src/main/cpp/lifted/runtime/rc_runtime.h) · [分派实现](src/main/cpp/swd_aot.cpp)
+`rc_state` 用原生宽度保存指令位置，用指针保存栈游标。直接调用同时核对返回位置和调用方栈地址，间接调用和恢复入口也由同一个分派器接收这两项。分派表仍用原模块偏移标记入口和跳表目标，并持有编译器生成的 ARM64 函数指针。原生游戏入口以不同参数类型传入指针和整数，在调用生成函数时按其四字节参数槽写入。游戏栈、数据、两处堆及磁盘文件快照使用 `mmap`、`mprotect` 和 `pread`，生成代码继续以基址加偏移访问这些区间。[执行状态](src/main/cpp/lifted/runtime/rc_runtime.h) · [分派和存储实现](src/main/cpp/swd_aot.cpp)
 
 ## 初始化和线程接入
 
 Android 界面线程绑定 JNI 和 SDL 回调。现有的 SDL 游戏线程进入 `nativeInit` 后初始化数据区与游戏对象，再运行游戏和清理资源。原 `.init_array` 的 26 个包装入口已移除。启动时的文件、按钮、字体、音频、显示、战斗角色、战场和效果构造均直接调用 C++ 实现。运行期间创建文件对象和水面效果时也直接传递结构体指针和标量。相关构造入口及其调用恢复地址已从分派表删除。[JNI 入口](src/main/cpp/swd_jni.cpp) · [对象初始化](src/main/cpp/swd_initialization.cpp) · [调用点生成规则](tools/port_android.py)
 
-游戏线程独占调用状态和游戏栈。界面线程提交音量，游戏线程在启动、事件轮询或视频绘制时应用。Armbat 的容器、线程附着、旧 TLS、加载器和通用调用桥接已从 `swd3e_aot` 的编译目标移除。进程内的游戏入口只接受一次启动。[音量处理](src/main/cpp/swd_sdl_audio.cpp) · [构建目标](src/main/cpp/CMakeLists.txt)
+游戏线程独占调用状态和游戏栈。界面线程提交音量，游戏线程在启动、事件轮询或视频绘制时应用。天之痕原生目标从工程内源码和 ARM64 依赖构建，Armbat 已移除。进程内的游戏入口只接受一次启动。[音量处理](src/main/cpp/swd_sdl_audio.cpp) · [构建目标](src/main/cpp/CMakeLists.txt)
 
 转译核心仍直接读写这些对象中的旧字段。部分指针槽仍保存游戏偏移，间接调用在分派前把四字节目标转为原生指令位置。SDL 视频延时和计时的 Thumb 跳板已改为直接调用 ARM64 SDL API。地图绘制、角色输入和动态场景中的视口、主角索引、扩展状态通过原生字段访问，覆盖了先前跨栈保存地址的访问点。[显示调用点](tools/port_display.py) · [游戏状态调用点](tools/port_globals.py)
