@@ -11,8 +11,9 @@ import struct
 from elf_imports import content, entries, name, sections
 from port_exceptions import EXCEPTION_SECTION_SLOTS, LEGACY_RTTI_SLOTS
 from port_fx_callbacks import fx_bindings
-from port_globals import BLIT_GLOBALS
+from port_globals import BLIT_GLOBALS, GLOBALS, ROLE_BUFFERS
 from port_got_slots import CURSOR_BINDINGS, EXIT_DESTRUCTOR_POOLS, MOD_PATH_SLOT
+from port_lookup_tables import TABLES
 from port_menu_callbacks import menu_bindings, menu_function_bindings
 from port_pixel_callbacks import PIXEL_CALLBACK_BINDINGS
 from port_scalar_globals import SCALAR_GLOBALS
@@ -99,7 +100,12 @@ def read_original_got(elf):
 
 def write_got_catalog(slots, image_path, lifted):
     native_bindings = {**fx_bindings(slots), **menu_bindings(slots), **PIXEL_CALLBACK_BINDINGS, **CURSOR_BINDINGS,
-                       **{slot: fields[1] for slot, fields in BLIT_GLOBALS.items()}}
+                       **{slot: fields[1] for slot, fields in BLIT_GLOBALS.items()},
+                       **{slot: f"swd_game_state.{fields[0].split('.')[0]}"
+                          for slot, (_, _, fields, _, _) in GLOBALS.items()},
+                       **{slot: fields[2] for slot, fields in ROLE_BUFFERS.items()},
+                       **{slot: f"swd_lookup_{table}" if table else "crc32"
+                          for _, _, slot, table, _, _ in TABLES}}
     menu_functions = menu_function_bindings(lifted)
     with sqlite3.connect(":memory:") as db:
         db.executescript(SCHEMA)

@@ -4,7 +4,7 @@ from collections import defaultdict, deque
 import re
 import sqlite3
 
-from layout_ir import COMMENT, OPERATION, split_arguments
+from layout_ir import COMMENT, OPERATION, PC, split_arguments
 from port_scalar_aliases import address_aliases
 from port_static_branches import read_word
 from scan_layouts import SCHEMA, function_bodies, scan
@@ -28,7 +28,7 @@ INTEGERS = frozenset("""
     SpotViewDestX GammaEffFrames PlayTerminate sDW1 performance Debugtrace
     gSSPtr RoleAmbientBaseB gStreamFadeTemp MechuAniFrame gWordSpeed lastFrameTick
     Phase2 ShadowPal b_r_shift difSrc iYSignVal iYOrgLine iPicRight iPicBottom
-    rFix gFix RUNset hFiletoMapping
+    rFix gFix RUNset hFiletoMapping fPTR
 """.split())
 POINTERS = frozenset("""
     SCR_start parlePhasePtr8 DrawDestBottom g_NODE_POOL hFight ltObj
@@ -56,6 +56,22 @@ COMPLEMENTARY_FLAGS = {
 }
 ARITHMETIC_OPERAND = re.compile(r"[rB0-9a-fx+() <>*u-]+")
 COMPARE_IMMEDIATE = re.compile(r"^\s*\(void\)ADDS\(r\d+, 0x[0-9a-f]+u, 1\);$", re.M)
+
+# The flag editor keeps the cursor address in r6 across flag operations. Its
+# draw function copies the address from r9 through r2 to r11. After the
+# value accesses are rewritten, these registers no longer carry the address.
+FLAG_CURSOR_ADDRESS_SETUPS = {
+    0x98d60: "r3 = 0xfffff680u;",
+    0x98d62: "r6 = (B + 0x191b00u) ;",
+    0x98e38: "r3 = 0xfffff680u;",
+    0x98e3a: "r6 = (B + 0x191b00u) ;",
+    0x98ea4: "r9 = 0x474a4u;",
+    0x98eb0: "r9 = r9 + (B + 0x98eb4u);",
+    0x98eb2: "r9 = (B + 0x191b00u) ;",
+    0x98eec: "r2 = r9;",
+    0x98f04: "r11 = r2;",
+}
+FLAG_CURSOR_POOLS = {0x98e94: 0xfffff680, 0x98fd4: 0x474a4}
 
 
 def register_bits(names):
@@ -153,6 +169,10 @@ def port_scalar_globals(lifted, image_path, module, got):
                for offset in range(record.target, record.target + record.size)}
     literals = {(slot - SWD_GOT_BASE) & 0xffffffff: name for name, (slot, _) in objects.items()}
     regions = {(slot, 4) for slot, _ in objects.values()} | {(r.target, r.size) for _, r in objects.values()}
+    for pool, value in FLAG_CURSOR_POOLS.items():
+        if read_word(module.initial, pool, 4) != value:
+            raise ValueError(f"Changed flag cursor literal at {pool:#x}")
+        regions.add((pool, 4))
     old_addresses = targets.keys() | literals.keys() | {slot for slot, _ in objects.values()}
     address_literals = "|".join(f"{address:x}" for address in sorted(old_addresses))
     stale = re.compile(rf"\b0x0*(?:{address_literals})[uUlL]*\b", re.I)
@@ -206,6 +226,15 @@ def port_scalar_globals(lifted, image_path, module, got):
         replacements = accesses.get(path.name, {})
         for line, operations in replacements.items():
             lines[line - 1] = direct_access(lines[line - 1], (item[1:] for item in sorted(operations)))
+        if path.name == "swd_funcs_020.c":
+            pending = FLAG_CURSOR_ADDRESS_SETUPS.copy()
+            for index, line in enumerate(lines):
+                if (match := PC.match(line.lstrip())) and (pc := int(match[1], 16)) in pending:
+                    if COMMENT.sub("", line).strip() != pending.pop(pc):
+                        raise ValueError(f"Changed flag cursor address instruction at {pc:#x}")
+                    lines[index] = ""
+            if pending:
+                raise ValueError(f"Missing flag cursor address instructions: {sorted(map(hex, pending))}")
         numbered = ((i, line.rstrip("\n")) for i, line in enumerate(lines, 1))
         original = source.splitlines()
         for function, entry, _, body in function_bodies(numbered):
