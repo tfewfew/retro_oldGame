@@ -6844,7 +6844,6 @@ static const rc_func funcs[] = {
   {0x0008fe05u, swd_f_0008fdc4, 0},
   {0x0008feb5u, swd_f_0008feb4, "_ZN4ROLE14AddInfectCountEv"},
   {0x0008fecdu, swd_f_0008fecc, "_ZN4ROLE8AddSmokeEiiss"},
-  {0x0008fef1u, swd_f_0008fecc, 0},
   {0x0008ff05u, swd_f_0008ff04, "_ZN4ROLE9ShowSmokeEv"},
   {0x0008ff33u, swd_f_0008ff04, 0},
   {0x0008ff8du, swd_f_0008ff04, 0},

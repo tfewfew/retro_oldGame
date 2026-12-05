@@ -47,8 +47,9 @@ ORDER BY offset;
 | `Role[300]` | SWD `+0xf7748`，步长 `0xd8`。`+0x04/+0x08` 为 32 位坐标，`+0x10` 有一个 32 位状态字 | `PlayConsole` 在 `0x53c4a–0x53ca6` 计算索引并读取坐标，在 `0x53fec–0x53ff6` 修改状态位。下一命名对象 `sLayerHead` 位于 `+0x107468`，间距正好容纳 300 项。 |
 | `MainActor`、`gView` | 原玩家索引在 SWD `+0x1093ac`。原视口边界在 `+0xece28`，依次是左、上、右、下四个 32 位值 | `PlayConsole` 直接读取 `SwdGameState` 的索引与视口原点。地图渲染和场景脚本读写同一份原生边界。 |
 | `ROLE` 坐标 | `+0xeea/+0xeec` 和 `+0xf06/+0xf08` 各有一对 16 位坐标，`+0x29d6` 选择坐标组 | `GetAbsXy`、`GetPos` 和 `GetPos1` 直接读取 `SwdBattleRole` 的命名字段。`SetPos` 写入第一组，并从 `+0xed4` 复制 28 字节到 `+0xef0`。 |
-| `manrole`、`msrole` | 原静态镜像存放 10 个队员和 20 个怪物，步长分别为 `0x3218`、`0x2dfc` | `SwdBattleParticipants` 在游戏堆上持有两组类型化数组。生成代码使用 `sizeof` 计算步长，ARM64 怪物记录为 `0x2e00`。原静态指针槽和数据导出已移除。 [结构定义](src/main/cpp/swd_game_objects.h) · [生成规则](tools/port_globals.py) |
+| `manrole`、`msrole` | 原静态镜像存放 10 个队员和 20 个怪物，步长分别为 `0x3218`、`0x2dfc` | `SwdBattleParticipants` 在游戏堆上持有两组类型化数组。生成代码按 `sizeof` 计算原生记录步长。原静态指针槽和数据导出已移除。 [结构定义](src/main/cpp/swd_game_objects.h) · [生成规则](tools/port_globals.py) |
 | `ROLE` 战斗数据引用 | 原开头的五个四字节引用由 `SwdBattleRole::party` 和 `opponent_data` 取代。队员结构直接持有 `_TAG_MAN` 副本、当前队员数据、`_TAG_MAN2*` 和 `cGHOST*`。 | 分配、复制、借用和释放使用原生指针。仍按偏移传参的转译函数在调用边界转换地址。`EffectEx` 在 `0x8b690` 读取 `ROLE + 0x2880` 的特效数据。 [队员和怪物访问点](tools/port_role_data.py) · [护驾和上限访问点](tools/port_battle_roles.py) |
+| `ROLE` 动画和物品引用 | 原 `+0x2858` 到 `+0x286c` 保存帧地址，`+0x2870` 保存角色名地址，`+0x27b0` 保存烟雾链表头，队员 `+0x3198` 到 `+0x31a8` 保存物品和法术游标 | 帧、角色名、烟雾节点及物品游标直接存放原生指针。死亡缩放效果的像素、尺寸和渲染参数由 `SwdRoleZoom` 持有。生成函数在传递给仍按偏移寻址的调用方时转换地址。 [字段调用点](tools/port_role_members.py) |
 | `SDL_Rect` | `x/y/w/h` 在 `+0x00/+0x04/+0x08/+0x0c`，各 32 位 | 两种 ABI 的布局一致，直接交给 ARM64 SDL2。 |
 | `SDL_Surface` | 原分配大小 `0x3c`。`+0x04` 是格式指针，`+0x08/+0x0c/+0x10` 是宽、高和行跨度，`+0x14` 是像素指针 | 宽、高、行跨度、像素指针和字形 `userdata` 直接取自 ARM64 SDL2 的表面。按钮、字体及主表面初始化均已切到原生字段。尚在迁移的游戏对象用旧槽位保存不透明的表面引用。 [表面实现](src/main/cpp/swd_sdl_surface.cpp) · [字段调用点](tools/port_surfaces.py) |
 | `SDL_PixelFormat`、`SDL_Palette` | 原格式对象的 `+0x09` 是每像素字节数，`+0x0c/+0x10/+0x14` 是 RGB 掩码 | 游戏直接读取原生格式的字节数和掩码，颜色映射及图片、字形解码使用 SDL 管理的原生调色板。已移除格式、调色板和颜色数组的旧副本和同步。[表面访问点](tools/port_surfaces.py) |

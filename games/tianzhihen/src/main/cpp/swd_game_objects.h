@@ -13,6 +13,8 @@ typedef struct SwdSaveSlot SwdSaveSlot;
 typedef struct SwdFontFaces SwdFontFaces;
 typedef struct SwdGhost SwdGhost;
 typedef struct SwdOpponentData SwdOpponentData;
+typedef struct SwdAnimationFrame SwdAnimationFrame;
+typedef struct SwdItemProperty SwdItemProperty;
 typedef struct SwdManData {
     uint8_t bytes[0x3c];
 } SwdManData;
@@ -33,6 +35,36 @@ typedef struct SwdBattlePartyData {
 typedef struct SwdRolePosition {
     int16_t x, y;
 } SwdRolePosition;
+
+typedef struct SwdRoleSmoke {
+    uint8_t reserved_00[4];
+    uint8_t action[0x98];
+    int32_t frame_counter;
+    int16_t x, y;
+    int8_t finished;
+    struct SwdRoleSmoke* next;
+} SwdRoleSmoke;
+
+typedef struct SwdRoleFrames {
+    SwdAnimationFrame* current;
+    SwdAnimationFrame* effect;
+    SwdAnimationFrame* shadow;
+    SwdAnimationFrame* body_effect;
+    SwdAnimationFrame* weapon;
+    SwdAnimationFrame* dodge;
+} SwdRoleFrames;
+
+typedef struct SwdRoleZoom {
+    uint16_t* pixels;
+    uint16_t width, height;
+    int32_t pivot_x, pivot_y;
+    int32_t x, y;
+    uint32_t reserved[2];
+    int32_t scale_x, scale_y;
+    uint16_t flags, reserved_flags;
+    uint32_t alpha_red, alpha_green, alpha_blue;
+    int32_t angle;
+} SwdRoleZoom;
 
 typedef struct SwdBattleRole {
     SwdBattlePartyData* party;
@@ -63,16 +95,31 @@ typedef struct SwdBattleRole {
     uint16_t field_2db0;
     uint8_t reserved_2db2[8];
     uint8_t field_2dba;
-    uint8_t reserved_2dbb[0x41];
-} SwdBattleRole;
-
-typedef struct SwdBattlePartyMember {
-    SwdBattleRole role;
-    uint8_t reserved_role_tail[0x31f0 - sizeof(SwdBattleRole)];
+    // The battle code also addresses the party-specific numeric fields by
+    // offset from ROLE. Keep that range before the native references.
+    uint8_t reserved_2dbb[0x31f0 - 0x2dbb];
     uint16_t field_31f0;
     uint8_t reserved_31f2[0x14];
     uint16_t field_3206;
     uint8_t reserved_3208[0x10];
+    SwdRoleFrames frames;
+    const char* name;
+    SwdRoleSmoke* smoke;
+    void* owned_buffer;
+    SwdRoleZoom zoom;
+} SwdBattleRole;
+
+typedef struct SwdBattleInventory {
+    SwdItemProperty* magic_cursor;
+    SwdItemProperty* magic_head;
+    SwdItemProperty* item_cursor;
+    SwdItemProperty* item_head;
+    SwdItemProperty* selected_item;
+} SwdBattleInventory;
+
+typedef struct SwdBattlePartyMember {
+    SwdBattleRole role;
+    SwdBattleInventory inventory;
 } SwdBattlePartyMember;
 
 typedef struct SwdBattleParticipants {

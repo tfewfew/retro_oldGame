@@ -19,6 +19,8 @@ from port_native_calls import port_native_calls
 from port_objects import (NATIVE_STRING_ENTRIES, REMOVED_STRING_ENTRIES, port_game_object_source,
                           port_string_db)
 from port_role_data import FIELDS as ROLE_DATA_FIELDS, NATIVE_PATHS as NATIVE_ROLE_DATA_PATHS, port_role_data_source
+from port_role_members import (FIELDS as ROLE_MEMBER_FIELDS, ROLE_MEMBER_RESUMES, port_role_instructions,
+                               port_role_members)
 from port_save_slots import REMOVED_SAVE_SLOT_ENTRIES, port_save_slot_source
 from port_runtime import (NATIVE_RUNTIME, REMOVED_RUNTIME, RUNTIME_IMPORTS, port_runtime_source,
                           replace_direct_calls)
@@ -207,6 +209,7 @@ def port_android(lifted, image_path):
         stream_resumes = defaultdict(set)
         native_resumes = defaultdict(set)
         role_data_sites = ROLE_DATA_FIELDS.keys() | NATIVE_ROLE_DATA_PATHS.keys() if module == "swd" else set()
+        role_member_sites = set(ROLE_MEMBER_FIELDS) if module == "swd" else set()
         for path in sorted(lifted.glob(f"{module}_funcs_*.c")):
             source = path.read_text(encoding="utf-8")
 
@@ -218,13 +221,16 @@ def port_android(lifted, image_path):
             updated = port_native_calls(FUNCTION.sub(port, source))
             if module == "swd":
                 updated = FUNCTION.sub(lambda match: port_role_data_source(match[0], role_data_sites), updated)
+                updated = FUNCTION.sub(lambda match: port_role_instructions(match[0], int(match[2], 16)), updated)
+                updated = FUNCTION.sub(lambda match: port_role_members(match[0], role_member_sites), updated)
             if match := retired_reference.search(updated):
                 raise ValueError(f"{path.name} still references retired function {match[0]}")
             updated = updated.replace("extern uint32_t swd_android_jni_env(void);\n\n", "")
             if re.search(r"\bswd_font_\w+\(", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_font.h"\n', 1)
-            if re.search(r"\b(?:SwdWater|SwdEffect|SwdFont|SwdBattleField|SwdBattleRole|SwdSaveSlot|swd_(?:insert|set)_string|"
+            if re.search(r"\b(?:SwdWater|SwdEffect|SwdFont|SwdBattleField|SwdBattleRole|SwdBattlePartyMember|SwdRoleZoom|"
+                         r"SwdSaveSlot|swd_(?:insert|set)_string|"
                          r"swd_(?:set_|discard_)?save_slot|"
                          r"swd_initialize_(?:file|button)|swd_head_water|swd_main_effect)\b", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
@@ -295,6 +301,8 @@ def port_android(lifted, image_path):
 
         if role_data_sites:
             raise ValueError("Missing ROLE instructions: " + ", ".join(map(hex, sorted(role_data_sites))))
+        if role_member_sites:
+            raise ValueError("Missing ROLE member instructions: " + ", ".join(map(hex, sorted(role_member_sites))))
         table = lifted / f"{module}_table.c"
         source = table.read_text(encoding="utf-8")
 
@@ -314,6 +322,8 @@ def port_android(lifted, image_path):
             if module == "swd" and int(offset, 16) in SURFACE_RESUME_POINTS.get(address, ()):
                 return ""
             if module == "swd" and int(offset, 16) in OWNER_RESUME_POINTS.get(address, ()):
+                return ""
+            if module == "swd" and int(offset, 16) in ROLE_MEMBER_RESUMES.get(address, ()):
                 return ""
             if module == "swd" and int(offset, 16) in FILE_RESUME_POINTS.get(address, ()):
                 return ""

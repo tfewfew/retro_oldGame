@@ -281,7 +281,7 @@ void InitializeFont(Address address) {
 
 static_assert(sizeof(SwdManData) == 0x3c && offsetof(SwdBattlePartyData, active) == 0x48);
 static_assert(sizeof(SwdRolePosition) == 4 && offsetof(SwdRolePosition, y) == 2);
-static_assert(sizeof(SwdBattleRole) == 0x2e00 && alignof(SwdBattleRole) == alignof(void*) &&
+static_assert(alignof(SwdBattleRole) == alignof(void*) &&
               offsetof(SwdBattleRole, party) == 0 && offsetof(SwdBattleRole, opponent_data) == 8 &&
               offsetof(SwdBattleRole, base_stats) == 0x14 &&
               offsetof(SwdBattleRole, position) == 0xeea &&
@@ -289,11 +289,14 @@ static_assert(sizeof(SwdBattleRole) == 0x2e00 && alignof(SwdBattleRole) == align
               offsetof(SwdBattleRole, alternate_position_active) == 0x29d6 &&
               offsetof(SwdBattleRole, effect_head_data) == 0x2880 &&
               offsetof(SwdBattleRole, status) == 0x292c && offsetof(SwdBattleRole, field_29b8) == 0x29b8 &&
-              offsetof(SwdBattleRole, field_2d66) == 0x2d66 && offsetof(SwdBattleRole, field_2dba) == 0x2dba);
+              offsetof(SwdBattleRole, field_2d66) == 0x2d66 && offsetof(SwdBattleRole, field_2dba) == 0x2dba &&
+              offsetof(SwdBattleRole, field_31f0) == 0x31f0 && offsetof(SwdBattleRole, field_3206) == 0x3206 &&
+              offsetof(SwdBattleRole, frames) == 0x3218);
 
-static_assert(sizeof(SwdBattlePartyMember) == 0x3218 &&
-              offsetof(SwdBattlePartyMember, field_31f0) == 0x31f0 &&
-              offsetof(SwdBattlePartyMember, field_3206) == 0x3206);
+static_assert(offsetof(SwdBattlePartyMember, role) == 0 && alignof(SwdBattlePartyMember) == alignof(void*));
+static_assert(offsetof(SwdRoleSmoke, action) == 4 && offsetof(SwdRoleSmoke, frame_counter) == 0x9c &&
+              offsetof(SwdRoleSmoke, x) == 0xa0 && offsetof(SwdRoleSmoke, y) == 0xa2 &&
+              offsetof(SwdRoleSmoke, finished) == 0xa4 && offsetof(SwdRoleSmoke, next) == 0xa8);
 
 void InitializeBattleRole(SwdBattleRole& role) {
     role.field_2964 = 15;
@@ -306,16 +309,27 @@ void InitializeBattleRole(SwdBattleRole& role) {
     role.field_2d76[2] = 24;
 }
 
+void DestroyBattleRole(SwdBattleRole& role) {
+    for (auto* smoke = role.smoke; smoke;) {
+        auto* next = smoke->next;
+        swd_heap_release(smoke);
+        smoke = next;
+    }
+    swd_heap_release(role.owned_buffer);
+    swd_heap_release(role.zoom.pixels);
+    swd_heap_release(role.party);
+    swd_heap_release(role.opponent_data);
+}
+
 void DestroyBattleParticipants(SwdBattleParticipants* participants) {
     if (!participants) {
         return;
     }
     for (auto& member : participants->party) {
-        swd_heap_release(member.role.party);
-        swd_heap_release(member.role.opponent_data);
+        DestroyBattleRole(member.role);
     }
     for (auto& monster : participants->monsters) {
-        swd_heap_release(monster.opponent_data);
+        DestroyBattleRole(monster);
     }
     swd_heap_release(participants);
 }

@@ -2099,7 +2099,7 @@ void swd_f_00047a20(rc_state *s) {
 L_47a20: RC_BLOCK(0x47a20u);
   /*47a20*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
   /*47a24*/ r7 = r2;
-  /*47a26*/ r6 = LD16((r7 + 0x4u));
+  /*47a26*/ r6 = ((const SwdRoleZoom*)(m + r7))->width;
   /*47a28*/ sp = sp - 0x74u;
   /*47a2a*/ /* =47c5c */ r3 = 0x992a4u;
   /*47a2c*/ r11 = r0;
@@ -2110,28 +2110,28 @@ L_47a20: RC_BLOCK(0x47a20u);
   /*47a36*/ { uint32_t c_ = ((r6 >> 22) & 1); uint32_t r_ = (r6 << 10); NZ(r_); fc = c_; r0 = r_; }
   /*47a38*/ ST32((sp + 0x34u), r1);
   /*47a3a*/ r2 = LD32((r3 + r2));
-  /*47a3c*/ r4 = LD16((r7 + 0x6u));
+  /*47a3c*/ r4 = ((const SwdRoleZoom*)(m + r7))->height;
   /*47a3e*/ r3 = LD32((sp + 0x1cu));
-  /*47a40*/ r5 = LD32((r7 + 0x2cu));
+  /*47a40*/ r5 = ((const SwdRoleZoom*)(m + r7))->alpha_red;
   /*47a42*/ /* =47c64 */ r12 = 0xffffe908u;
-  /*47a46*/ r6 = LD32((r7 + 0x0u));
+  /*47a46*/ r6 = swd_game_offset(((const SwdRoleZoom*)(m + r7))->pixels);
   /*47a48*/ r14 = r4 * r3;
   /*47a4c*/ ST32((r2 + 0x0u), r5);
   /*47a4e*/ r2 = r12;
   /*47a50*/ r12 = LD32((sp + 0x14u));
-  /*47a54*/ r1 = LD32((r7 + 0x30u));
+  /*47a54*/ r1 = ((const SwdRoleZoom*)(m + r7))->alpha_green;
   /*47a56*/ /* =47c68 */ r5 = 0xffffe904u;
   /*47a58*/ r14 = r14 - r3;
   /*47a5c*/ r2 = LD32((r12 + r2));
   /*47a60*/ r6 = r6 + (r14 << 1);
-  /*47a64*/ r8 = LD32((r7 + 0x20u));
+  /*47a64*/ r8 = (uint32_t)((const SwdRoleZoom*)(m + r7))->scale_x;
   /*47a68*/ ST32((sp + 0x10u), r6);
   /*47a6a*/ ST32((r2 + 0x0u), r1);
   /*47a6c*/ r2 = LD32((r12 + r5));
   /*47a70*/ r1 = r8;
-  /*47a72*/ r5 = LD32((r7 + 0x34u));
-  /*47a74*/ r3 = LD32((r7 + 0x24u));
-  /*47a76*/ r6 = LD32((r7 + 0x10u));
+  /*47a72*/ r5 = ((const SwdRoleZoom*)(m + r7))->alpha_blue;
+  /*47a74*/ r3 = (uint32_t)((const SwdRoleZoom*)(m + r7))->scale_y;
+  /*47a76*/ r6 = (uint32_t)((const SwdRoleZoom*)(m + r7))->x;
   /*47a78*/ ST32((r2 + 0x0u), r5);
   /*47a7a*/ r5 = 0x168u;
   /*47a7e*/ ST32((sp + 0x20u), r3);
@@ -2143,7 +2143,7 @@ L_47a86: RC_BLOCK(0x47a86u);
   /*47a8a*/ { uint32_t c_ = ((r4 >> 22) & 1); uint32_t r_ = (r4 << 10); NZ(r_); fc = c_; r0 = r_; }
   /*47a8c*/ { r14 = B + 0x47a91u; r0 = r1 ? (uint32_t)((int64_t)(int32_t)r0 / (int32_t)r1) : (uint32_t)raise(SIGFPE); }
 L_47a90: RC_BLOCK(0x47a90u);
-  /*47a90*/ r4 = LD32((r7 + 0x38u));
+  /*47a90*/ r4 = (uint32_t)((const SwdRoleZoom*)(m + r7))->angle;
   /*47a92*/ r1 = 0x60b7u;
   /*47a96*/ r1 = (r1 & 0xffffu) | 0xb60b0000u;
   /*47a9a*/ r2 = r4 + 0x5au;
@@ -2157,7 +2157,7 @@ L_47a90: RC_BLOCK(0x47a90u);
   /*47aae*/ ST32((sp + 0x40u), r6);
   /*47ab0*/ ST32((sp + 0x4cu), r6);
   /*47ab2*/ r4 = (uint32_t)((int32_t)r4 >> 8) - r1;
-  /*47ab6*/ r1 = LD32((r7 + 0x14u));
+  /*47ab6*/ r1 = (uint32_t)((const SwdRoleZoom*)(m + r7))->y;
   /*47ab8*/ ST32((sp + 0x50u), r6);
   /*47aba*/ r2 = r2 - r5 * r4;
   /*47abe*/ ST32((sp + 0x48u), r1);
@@ -2218,7 +2218,7 @@ L_47b1e: RC_BLOCK(0x47b1eu);
   /*47b36*/ if ((fn == fv)) { goto L_47b84; }
   /*47b38*/ r12 = LD32((sp + 0x14u));
   /*47b3c*/ /* =47c6c */ r2 = 0xffffe860u;
-  /*47b3e*/ r1 = LD16((r7 + 0x4u));
+  /*47b3e*/ r1 = ((const SwdRoleZoom*)(m + r7))->width;
   /*47b40*/ r2 = LD32((r12 + r2));
   /*47b44*/ r12 = LD32((sp + 0x18u));
   /*47b48*/ r1 = r1 - r12;
@@ -2255,7 +2255,7 @@ L_47b90: RC_BLOCK(0x47b90u);
   /*47b92*/ r1 = r9;
   /*47b94*/ r14 = B + 0x47b99u; CALL(swd_f_00047584, B + 0x47585u, B + 0x47b99u);
 L_47b98: RC_BLOCK(0x47b98u);
-  /*47b98*/ r3 = LD16((r7 + 0x28u));
+  /*47b98*/ r3 = ((const SwdRoleZoom*)(m + r7))->flags;
   /*47b9a*/ { uint32_t c_ = ((r3 >> 1) & 1); uint32_t r_ = (r3 << 31); NZ(r_); fc = c_; r2 = r_; }
   /*47b9c*/ if (fn) { { RC_TICK(); goto L_47b1e; } }
   /*47b9e*/ (void)ADDS(r4, 0xffffffffu, 1);

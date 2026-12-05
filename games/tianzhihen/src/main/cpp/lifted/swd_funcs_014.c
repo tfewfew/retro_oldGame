@@ -3276,7 +3276,7 @@ L_78ccc: RC_BLOCK(0x78cccu);
   /*78cd2*/ r3 = ADDS(r3, 0xffffffebu, 1);
   /*78cd4*/ r3 = r2 * r3 + r11;
   /*78cd8*/ r3 = r3 + 0x3180u;
-  /*78cdc*/ r0 = LD32((r3 + 0x20u));
+  /*78cdc*/ r0 = swd_game_offset(((SwdBattlePartyMember*)(m + (r3 - 0x3180u)))->inventory.item_cursor);
   /*78cde*/ r14 = B + 0x78ce3u; CALL(swd_f_000a0410, B + 0xa0411u, B + 0x78ce3u);
 L_78ce2: RC_BLOCK(0x78ce2u);
   /*78ce2*/ r12 = LD32((sp + 0x34u));

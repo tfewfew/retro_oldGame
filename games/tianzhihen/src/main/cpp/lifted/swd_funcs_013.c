@@ -3777,7 +3777,7 @@ L_73c18: RC_BLOCK(0x73c18u);
   /*73c22*/ r3 = r7 * r3 + r5;
   /*73c26*/ { uint32_t r_ = 0x10u; NZ(r_); r7 = r_; }
   /*73c28*/ r3 = r3 + 0x3180u;
-  /*73c2c*/ r0 = LD32((r3 + 0x18u));
+  /*73c2c*/ r0 = swd_game_offset(((SwdBattlePartyMember*)(m + (r3 - 0x3180u)))->inventory.magic_cursor);
   /*73c2e*/ r14 = B + 0x73c33u; CALL(swd_f_000a0410, B + 0xa0411u, B + 0x73c33u);
 L_73c32: RC_BLOCK(0x73c32u);
   /*73c32*/ /* =73da4 */ r3 = 0xfffff528u;
@@ -5347,7 +5347,7 @@ L_74ad6: RC_BLOCK(0x74ad6u);
   /*74ada*/ r3 = ADDS(r3, 0xffffffebu, 1);
   /*74adc*/ r3 = r10 * r3 + r11;
   /*74ae0*/ r3 = r3 + 0x3180u;
-  /*74ae4*/ r0 = LD32((r3 + 0x18u));
+  /*74ae4*/ r0 = swd_game_offset(((SwdBattlePartyMember*)(m + (r3 - 0x3180u)))->inventory.magic_cursor);
   /*74ae6*/ r14 = B + 0x74aebu; CALL(swd_f_000a0410, B + 0xa0411u, B + 0x74aebu);
 L_74aea: RC_BLOCK(0x74aeau);
   /*74aea*/ r1 = LD32((sp + 0x30u));
