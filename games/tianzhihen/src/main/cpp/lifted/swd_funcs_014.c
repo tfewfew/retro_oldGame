@@ -2079,7 +2079,7 @@ L_78116: RC_BLOCK(0x78116u);
   /*78122*/ r3 = ADDS(r3, 0xffffffebu, 1);
   /*78124*/ r0 = r0 * r3 + r2;
   /*78128*/ ST32((sp + 0x38u), r2);
-  /*7812c*/ r3 = ((const SwdBattleRole*)(m + r0))->man_data2->limit;
+  /*7812c*/ r3 = ((const SwdBattleRole*)(m + r0))->party->man_data2->limit;
   /*7812e*/ (void)ADDS(r3, 0xffffffcfu, 1);
   /*78130*/ if (fz) { goto L_785a0; }
 L_78134: RC_BLOCK(0x78134u);

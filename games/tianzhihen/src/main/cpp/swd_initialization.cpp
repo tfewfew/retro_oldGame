@@ -276,9 +276,11 @@ void InitializeFont(Address address) {
     swd_set_font_screen_size(&font, 640, 480);
 }
 
+static_assert(sizeof(SwdManData) == 0x3c && offsetof(SwdBattlePartyData, active) == 0x48);
 static_assert(sizeof(SwdBattleRole) == 0x2dfc && alignof(SwdBattleRole) == 4 &&
+              offsetof(SwdBattleRole, party) == 0 && offsetof(SwdBattleRole, opponent_data) == 8 &&
               offsetof(SwdBattleRole, base_stats) == 0x14 &&
-              offsetof(SwdBattleRole, man_data2) == 0x2880 && offsetof(SwdBattleRole, ghost) == 0x2888 &&
+              offsetof(SwdBattleRole, effect_head_data) == 0x2880 &&
               offsetof(SwdBattleRole, status) == 0x292c && offsetof(SwdBattleRole, field_29b8) == 0x29b8 &&
               offsetof(SwdBattleRole, field_2d66) == 0x2d66 && offsetof(SwdBattleRole, field_2dba) == 0x2dba);
 
@@ -293,8 +295,8 @@ struct BattlePartyMember {
 static_assert(sizeof(BattlePartyMember) == 0x3218 && offsetof(BattlePartyMember, field_3206) == 0x3206);
 
 void InitializeBattleRole(SwdBattleRole& role) {
-    role.man_data2 = nullptr;
-    role.ghost = nullptr;
+    role.party = nullptr;
+    role.opponent_data = nullptr;
     std::ranges::fill(role.base_stats, 0);
     std::ranges::fill(role.status, 0);
     role.field_287c = 0;
@@ -320,12 +322,12 @@ void InitializeBattleParticipants() {
         auto& member = *StaticObject<BattlePartyMember>(kParty + index * sizeof(BattlePartyMember));
         InitializeBattleRole(member.role);
         member.field_31f0 = member.field_3206 = 0;
-        member.role.party_data_offset = swd::ToGameOffset(swd_allocate_zeroed_buffer(60));
+        member.role.party = static_cast<SwdBattlePartyData*>(swd_allocate_zeroed_buffer(sizeof(SwdBattlePartyData)));
     }
     for (std::size_t index = 0; index < 20; ++index) {
         auto& monster = *StaticObject<SwdBattleRole>(kMonsters + index * sizeof(SwdBattleRole));
         InitializeBattleRole(monster);
-        monster.monster_data_offset = swd::ToGameOffset(swd_allocate_zeroed_buffer(168));
+        monster.opponent_data = static_cast<SwdOpponentData*>(swd_allocate_zeroed_buffer(SWD_OPPONENT_DATA_SIZE));
     }
 }
 

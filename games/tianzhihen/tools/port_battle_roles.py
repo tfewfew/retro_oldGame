@@ -5,21 +5,25 @@ from port_events import replace_instructions
 
 
 LIMIT_ACCESS = {
+    0x58bde: ("r2 = LD32((r6 + 0x8u));", ""),
+    0x58be4: ("r2 = LD32((r2 + 0x0u));", "r2 = ((const SwdBattleRole*)(m + r6))->party->man_data2->limit;"),
+    0x5baf0: ("r4 = LD32((r4 + 0x8u));", "const SwdManData2* man_data2 = ((const SwdBattleRole*)(m + r4))->party->man_data2;"),
+    0x5bb12: ("r2 = LD32((r4 + 0x0u));", "r2 = man_data2->limit;"),
     0x7812a: ("r3 = LD32((r0 + 0x8u));", ""),
-    0x7812c: ("r3 = LD32((r3 + 0x0u));", "r3 = ((const SwdBattleRole*)(m + r0))->man_data2->limit;"),
+    0x7812c: ("r3 = LD32((r3 + 0x0u));", "r3 = ((const SwdBattleRole*)(m + r0))->party->man_data2->limit;"),
     0x7e7c4: ("ST32((r4 + 0x8u), r2);",
-              "((SwdBattleRole*)(m + r4))->man_data2 = (SwdManData2*)swd_game_pointer(m, r2);"),
-    0x8df70: ("r3 = LD32((r0 + 0x8u));", "SwdManData2* man_data2 = ((const SwdBattleRole*)(m + r0))->man_data2;"),
+              "((SwdBattleRole*)(m + r4))->party->man_data2 = (SwdManData2*)swd_game_pointer(m, r2);"),
+    0x8df70: ("r3 = LD32((r0 + 0x8u));", "SwdManData2* man_data2 = ((const SwdBattleRole*)(m + r0))->party->man_data2;"),
     0x8df78: ("if (fz) { ST32((r3 + 0x0u), r2); }", "if (fz) { man_data2->limit = r2; }"),
     0x8df7e: ("ST32((r3 + 0x0u), r1);", "man_data2->limit = r1;"),
     0x8df84: ("r2 = LD32((r3 + 0x0u));", "r2 = man_data2->limit;"),
     0x8df9a: ("if ((fn == fv)) { ST32((r3 + 0x0u), r2); }", "if ((fn == fv)) { man_data2->limit = r2; }"),
     0x8dfd8: ("ST32((r3 + 0x0u), r2);", "man_data2->limit = r2;"),
-    0x8dfe4: ("r3 = LD32((r0 + 0x8u));", "man_data2 = ((const SwdBattleRole*)(m + r0))->man_data2;"),
+    0x8dfe4: ("r3 = LD32((r0 + 0x8u));", "man_data2 = ((const SwdBattleRole*)(m + r0))->party->man_data2;"),
     0x8dfe6: ("r2 = LD32((r3 + 0x0u));", "r2 = man_data2->limit;"),
     0x8dff4: ("ST32((r3 + 0x0u), r1);", "man_data2->limit = r1;"),
     0x8e00c: ("r3 = LD32((r0 + 0x8u));", ""),
-    0x8e00e: ("r0 = LD32((r3 + 0x0u));", "r0 = ((const SwdBattleRole*)(m + r0))->man_data2->limit;"),
+    0x8e00e: ("r0 = LD32((r3 + 0x0u));", "r0 = ((const SwdBattleRole*)(m + r0))->party->man_data2->limit;"),
 }
 
 # Include both incoming paths at the shared AssignMagic checks. They use
@@ -68,7 +72,7 @@ def port_battle_role_source(source):
     if GHOST_STORE in instructions:
         if instructions[GHOST_STORE] != "ST32((r4 + 0x10u), r14);":
             raise ValueError(f"Unexpected cGHOST assignment at {GHOST_STORE:#x}")
-        changes[GHOST_STORE] = "((SwdBattleRole*)(m + r4))->ghost = (SwdGhost*)swd_game_pointer(m, r14);"
+        changes[GHOST_STORE] = "((SwdBattleRole*)(m + r4))->party->ghost = (SwdGhost*)swd_game_pointer(m, r14);"
     for pc, consumers in GHOST_ACCESS.items():
         if pc not in instructions:
             continue
@@ -85,7 +89,7 @@ def port_battle_role_source(source):
             if not use:
                 raise ValueError(f"Unexpected cGHOST data access at {consumer:#x}")
             target, operation, offset, value = use.groups()
-            member = f"((const SwdBattleRole*)(m + {owner}))->ghost"
+            member = f"((const SwdBattleRole*)(m + {owner}))->party->ghost"
             if operation == "ST32":
                 changes[consumer] = f"rc_st32((uint8_t*){member} + {offset}, {value});"
             else:

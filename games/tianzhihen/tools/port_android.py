@@ -18,6 +18,7 @@ from port_media import MEDIA_GLOBALS, MEDIA_IMPORTS, NATIVE_MEDIA, REMOVED_MEDIA
 from port_native_calls import port_native_calls
 from port_objects import (NATIVE_STRING_ENTRIES, REMOVED_STRING_ENTRIES, port_game_object_source,
                           port_string_db)
+from port_role_data import FIELDS as ROLE_DATA_FIELDS, NATIVE_PATHS as NATIVE_ROLE_DATA_PATHS, port_role_data_source
 from port_save_slots import REMOVED_SAVE_SLOT_ENTRIES, port_save_slot_source
 from port_runtime import (NATIVE_RUNTIME, REMOVED_RUNTIME, RUNTIME_IMPORTS, port_runtime_source,
                           replace_direct_calls)
@@ -203,6 +204,7 @@ def port_android(lifted, image_path):
         audio_resumes = set()
         stream_resumes = defaultdict(set)
         native_resumes = defaultdict(set)
+        role_data_sites = ROLE_DATA_FIELDS.keys() | NATIVE_ROLE_DATA_PATHS.keys() if module == "swd" else set()
         for path in sorted(lifted.glob(f"{module}_funcs_*.c")):
             source = path.read_text(encoding="utf-8")
 
@@ -212,6 +214,8 @@ def port_android(lifted, image_path):
                                   native_resumes)
 
             updated = port_native_calls(FUNCTION.sub(port, source))
+            if module == "swd":
+                updated = FUNCTION.sub(lambda match: port_role_data_source(match[0], role_data_sites), updated)
             if match := retired_reference.search(updated):
                 raise ValueError(f"{path.name} still references retired function {match[0]}")
             updated = updated.replace("extern uint32_t swd_android_jni_env(void);\n\n", "")
@@ -285,6 +289,8 @@ def port_android(lifted, image_path):
             if updated != source:
                 write_changed(path, updated.encode("utf-8"))
 
+        if role_data_sites:
+            raise ValueError("Missing ROLE instructions: " + ", ".join(map(hex, sorted(role_data_sites))))
         table = lifted / f"{module}_table.c"
         source = table.read_text(encoding="utf-8")
 

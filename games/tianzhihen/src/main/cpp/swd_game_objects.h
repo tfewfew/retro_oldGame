@@ -12,21 +12,31 @@ typedef struct SwdButton SwdButton;
 typedef struct SwdSaveSlot SwdSaveSlot;
 typedef struct SwdFontFaces SwdFontFaces;
 typedef struct SwdGhost SwdGhost;
+typedef struct SwdOpponentData SwdOpponentData;
+typedef struct SwdManData {
+    uint8_t bytes[0x3c];
+} SwdManData;
 typedef struct SwdManData2 {
     uint32_t limit;
 } SwdManData2;
 
-// Both battle arrays place ROLE records on four-byte boundaries.
-typedef struct __attribute__((packed, aligned(4))) SwdBattleRole {
-    uint32_t party_data_offset, active_party_data_offset;
-    uint8_t reserved_08[4];
-    uint32_t monster_data_offset;
-    uint8_t reserved_10[4], base_stats[0xa8], reserved_bc[0x27c0];
-    uint32_t field_287c;
-    // Borrowed references loaded by LoadManData and LoadGhostData.
+enum { SWD_OPPONENT_DATA_SIZE = 0xa8 };
+
+typedef struct SwdBattlePartyData {
+    SwdManData copy;
+    uint8_t copy_padding[0xc]; // Preserve the original copy allocation's trailing bytes.
+    SwdManData* active; // The copy or the current player record.
     SwdManData2* man_data2;
     SwdGhost* ghost;
-    uint8_t reserved_2890[0x9c], status[0x10], reserved_293c[0x28];
+} SwdBattlePartyData;
+
+// Both battle arrays place ROLE records on four-byte boundaries.
+typedef struct __attribute__((packed, aligned(4))) SwdBattleRole {
+    SwdBattlePartyData* party;
+    SwdOpponentData* opponent_data; // Monster, keeper or NPC combat data.
+    uint8_t reserved_10[4], base_stats[0xa8], reserved_bc[0x27c0];
+    uint32_t field_287c;
+    uint8_t effect_head_data[0xac], status[0x10], reserved_293c[0x28];
     uint32_t field_2964, field_2968;
     uint8_t reserved_296c[0x4c];
     uint16_t field_29b8[2];
@@ -46,6 +56,14 @@ typedef struct __attribute__((packed, aligned(4))) SwdBattleRole {
     uint8_t field_2dba;
     uint8_t reserved_2dbb[0x41];
 } SwdBattleRole;
+
+static inline SwdManData* swd_battle_party_copy(const SwdBattleRole* role) {
+    return role->party ? &role->party->copy : NULL;
+}
+
+static inline SwdManData* swd_battle_active_party_data(const SwdBattleRole* role) {
+    return role->party ? role->party->active : NULL;
+}
 
 typedef struct SwdWater {
     uint32_t width, height, x, y, map_width, map_height, scale, phase;
