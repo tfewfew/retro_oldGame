@@ -9,9 +9,10 @@ import sqlite3
 import struct
 
 from elf_imports import content, entries, name, sections
+from port_exceptions import EXCEPTION_SECTION_SLOTS, LEGACY_RTTI_SLOTS
 from port_fx_callbacks import fx_bindings
 from port_globals import BLIT_GLOBALS
-from port_got_slots import EXIT_DESTRUCTOR_POOLS, MOD_PATH_SLOT
+from port_got_slots import CURSOR_BINDINGS, EXIT_DESTRUCTOR_POOLS, MOD_PATH_SLOT
 from port_menu_callbacks import menu_bindings, menu_function_bindings
 from port_pixel_callbacks import PIXEL_CALLBACK_BINDINGS
 from port_scalar_globals import SCALAR_GLOBALS
@@ -97,7 +98,7 @@ def read_original_got(elf):
 
 
 def write_got_catalog(slots, image_path, lifted):
-    native_bindings = {**fx_bindings(slots), **menu_bindings(slots), **PIXEL_CALLBACK_BINDINGS,
+    native_bindings = {**fx_bindings(slots), **menu_bindings(slots), **PIXEL_CALLBACK_BINDINGS, **CURSOR_BINDINGS,
                        **{slot: fields[1] for slot, fields in BLIT_GLOBALS.items()}}
     menu_functions = menu_function_bindings(lifted)
     with sqlite3.connect(":memory:") as db:
@@ -127,6 +128,8 @@ def write_got_catalog(slots, image_path, lifted):
                 binding = " // removed: ELF exit registration"
             elif offset == MOD_PATH_SLOT:
                 binding = " // removed: empty GetModPath prefix"
+            elif slot.kind == "SECTION" and offset in (*EXCEPTION_SECTION_SLOTS, *LEGACY_RTTI_SLOTS):
+                binding = " // removed: ARM exception runtime"
         rows.append(f"SWD_GOT_SLOT({offset:#08x}, {slot.relocation}, {slot.kind}, "
                     f"{slot.target:#010x}, {slot.size:#x}, {symbol}, {word:#010x}){binding}")
     write_changed(lifted / CATALOG_NAME, ("\n".join(rows) + "\n").encode("utf-8"))

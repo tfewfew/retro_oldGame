@@ -1,5 +1,6 @@
 #include "swd_input.h"
 
+#include "rc_runtime.h"
 #include "swd_game_state.h"
 
 #include <SDL_scancode.h>
@@ -39,6 +40,7 @@ bool moving_with_controller = false;
 int root_menu_selection = 0;
 int main_menu_key = 0;
 std::bitset<SDL_NUM_SCANCODES> consumed_menu_keys;
+std::uint32_t cursor_x, cursor_y;
 
 bool field_movement_active() {
     // The save/load extension can run while the last published mode is still 7.
@@ -60,6 +62,20 @@ std::mutex acceleration_mutex;
 std::optional<Acceleration> acceleration;
 
 }  // namespace
+
+extern "C" void swd_f_0002bb10(rc_state* state) {
+    state->r[2] = cursor_x;
+    rc_st32(state->memory + state->r[0], cursor_x);
+    state->r[3] = cursor_y;
+    rc_st32(state->memory + state->r[1], cursor_y);
+    rc_return(state);
+}
+
+extern "C" void swd_f_0002bb30(rc_state* state) {
+    cursor_x = state->r[0];
+    cursor_y = state->r[1];
+    rc_return(state);
+}
 
 extern "C" void swd_enable_game_state() {
     const std::lock_guard lock(game_mode_mutex);

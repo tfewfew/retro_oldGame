@@ -14,7 +14,12 @@ EXCEPTION_IMPORTS = {
     0xe0cc8: "__gnu_Unwind_Find_exidx", 0xe0ffc: "__gnu_Unwind_Find_exidx",
     0xe0fec: "dlopen", 0xe0ff0: "dlsym", 0xe0ff4: "dlclose",
 }
+# The two old exception constructors loaded the DSO handle through .data.
+# The old EHABI unwinder used .ARM.exidx and the end marker at .rodata.
+EXCEPTION_SECTION_SLOTS = (0xe0c84, 0xe0ccc, 0xe0cd0)
+EXCEPTION_SECTION_POOLS = (0x2b810, 0x2b87c, 0xd3ec0, 0xd3ec4)
 EXCEPTION_DATA_WORDS = (
     0xded20, 0xded24,  # Old allocator mutex and exception TLS initializers.
     0xe0cbc, 0xe0cc0, 0xe0cc4, 0xe0cd4, 0xe671c,  # Retired personality and terminate targets.
+    *EXCEPTION_SECTION_SLOTS, *EXCEPTION_SECTION_POOLS,
 )

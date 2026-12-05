@@ -76,7 +76,7 @@ MAP_SCALE_RECEIVER = {
 # in the game sources. Their old resume points cannot be reached.
 NATIVE_ENTRIES = {
     "swd": (
-        0x2bbd4, 0x2bfa4, 0x2c194, 0x2c1f0, 0x2c24c, 0x2c264, 0x2c2c0,
+        0x2bb10, 0x2bb30, 0x2bbd4, 0x2bfa4, 0x2c194, 0x2c1f0, 0x2c24c, 0x2c264, 0x2c2c0,
         0x2e49c, 0x2e500, 0x2e580, 0x2e5e8, 0x2e60c, 0x2e61c, 0x45fb8, 0x4605c, 0x497ec, 0x4cec0,
         *NATIVE_MEDIA, *NATIVE_RUNTIME["swd"], *NATIVE_EXCEPTIONS, *NATIVE_DISPLAY_ENTRIES,
         *NATIVE_SURFACE_ENTRIES,

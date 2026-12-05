@@ -14,48 +14,6 @@
 #include "../swd_input.h"
 #include "../swd_files.h"
 
-/* _Z12GetCursorPosPiS_ */
-void swd_f_0002bb10(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-L_2bb10: RC_BLOCK(0x2bb10u);
-  /*2bb10*/ /* =2bb28 */ r2 = 0xb395cu;
-  /*2bb12*/ /* =2bb2c */ r3 = 0xb395cu;
-  /*2bb14*/ r2 = r2 + (B + 0x2bb18u);
-  /*2bb16*/ r2 = (B + 0xe6778u) /* CursorPOSX */;
-  /*2bb18*/ r3 = r3 + (B + 0x2bb1cu);
-  /*2bb1a*/ r3 = (B + 0xe6774u) /* CursorPOSY */;
-  /*2bb1c*/ r2 = LD32((r2 + 0x0u));
-  /*2bb1e*/ ST32((r0 + 0x0u), r2);
-  /*2bb20*/ r3 = LD32((r3 + 0x0u));
-  /*2bb22*/ ST32((r1 + 0x0u), r3);
-  /*2bb24*/ EXIT(r14);
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
-/* _Z12SetCursorPosii */
-void swd_f_0002bb30(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-L_2bb30: RC_BLOCK(0x2bb30u);
-  /*2bb30*/ /* =2bb44 */ r2 = 0xb393cu;
-  /*2bb32*/ /* =2bb48 */ r3 = 0xb393cu;
-  /*2bb34*/ r2 = r2 + (B + 0x2bb38u);
-  /*2bb36*/ r2 = (B + 0xe6778u) /* CursorPOSX */;
-  /*2bb38*/ r3 = r3 + (B + 0x2bb3cu);
-  /*2bb3a*/ r3 = (B + 0xe6774u) /* CursorPOSY */;
-  /*2bb3c*/ ST32((r2 + 0x0u), r0);
-  /*2bb3e*/ ST32((r3 + 0x0u), r1);
-  /*2bb40*/ EXIT(r14);
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
 /* _Z11timeGetTimev */
 void swd_f_0002bbd0(rc_state *s) {
   RC_LOCALS(swd_base);

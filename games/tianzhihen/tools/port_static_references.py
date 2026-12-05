@@ -7,10 +7,12 @@ import struct
 
 from bind_imports import STACK_GUARD_SLOT
 from layout_ir import COMMENT, OPERATION, split_arguments
-from port_exceptions import LEGACY_EXCEPTION_CODE, LEGACY_RTTI_DATA, LEGACY_RTTI_SLOTS, NATIVE_EXCEPTIONS
+from port_exceptions import (EXCEPTION_SECTION_POOLS, EXCEPTION_SECTION_SLOTS, LEGACY_EXCEPTION_CODE,
+                             LEGACY_RTTI_DATA, LEGACY_RTTI_SLOTS, NATIVE_EXCEPTIONS)
 from port_fx_callbacks import FX_CALLBACK_SLOTS, FX_TABLE_SLOT, port_fx_callbacks
 from port_globals import BLIT_GLOBALS, port_blit_globals
-from port_got_slots import MOD_PATH_SLOT, port_mod_path_prefix, retired_callback_regions, unused_got_regions
+from port_got_slots import (MOD_PATH_SLOT, port_mod_path_prefix, retired_callback_regions, retired_cursor_regions,
+                            unused_got_regions)
 from port_lookup_tables import TABLES
 from port_menu_callbacks import port_menu_callbacks
 from port_pixel_callbacks import CALLBACK_SLOTS, port_pixel_callbacks
@@ -211,8 +213,10 @@ def port_static_references(lifted, image_path, got):
         module = catalog(db, image_path, lifted)["swd"]
     jump_tables = port_static_branches(lifted, module.initial)
     regions = jump_tables | legacy_rtti_regions(module)
+    regions.update(retired_cursor_regions(module, got))
     regions.update((slot, 4) for slot in (*FONT_NAME_SLOTS, UNUSED_CACHE_FILENAME_SLOT,
-                                         *CALLBACK_SLOTS, STACK_GUARD_SLOT[1]))
+                                         *CALLBACK_SLOTS, STACK_GUARD_SLOT[1],
+                                         *EXCEPTION_SECTION_SLOTS, *EXCEPTION_SECTION_POOLS))
     for _, address, slot, _, _, data_format in TABLES:
         regions.update(((address, struct.calcsize("<" + data_format)), (slot, 4)))
     timestamp = (TIMESTAMP_TEMPLATE_ADDRESS, len(TIMESTAMP_TEMPLATE))

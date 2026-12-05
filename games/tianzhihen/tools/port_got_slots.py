@@ -41,6 +41,9 @@ PIXEL_OBJECT_POOLS = {
 PIXEL_STATIC_ALIASES = {0xdf5f4: 0xe1a5c, 0xdf5fc: 0xe1a58}
 MOD_PATH_SLOT = 0xe0c54
 MOD_PATH_POOL = 0xd0050
+CURSOR_BINDINGS = {0xdf474: "cursor_x", 0xdf478: "cursor_y"}
+# GetCursorPos and SetCursorPos used PC-relative pairs to load each word.
+CURSOR_POOLS = {0x2bb28: 0x2bb18, 0x2bb2c: 0x2bb1c, 0x2bb44: 0x2bb38, 0x2bb48: 0x2bb3c}
 
 
 def port_mod_path_prefix(module, lifted, target):
@@ -88,6 +91,22 @@ def retired_callback_regions(module, lifted, got):
             base = 0xcffe8 if slot == MOD_PATH_SLOT else SWD_GOT_BASE
             if read_word(module.initial, literal, 4) != (slot - base) & MASK:
                 raise ValueError(f"Unexpected GOT displacement at {literal:#x}")
+    return regions
+
+
+def retired_cursor_regions(module, got):
+    regions = set()
+    for slot in CURSOR_BINDINGS:
+        target = got[slot].target
+        aliases = {addr for addr in module.initial if read_word(module.initial, addr, 4) == module.base + target}
+        if got[slot].size != 4 or read_word(module.initial, target, 4) or aliases != {slot}:
+            raise ValueError(f"Unexpected cursor storage at {target:#x}")
+        regions.update(((target, 4), (slot, 4)))
+    for pool, pc in CURSOR_POOLS.items():
+        slot = read_word(module.initial, pool, 4) + pc
+        if slot not in CURSOR_BINDINGS:
+            raise ValueError(f"Unexpected cursor GOT load at {pool:#x}")
+        regions.add((pool, 4))
     return regions
 
 
