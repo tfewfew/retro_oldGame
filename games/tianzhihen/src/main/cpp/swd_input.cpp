@@ -17,6 +17,8 @@ constexpr int kFieldMode = 7;
 constexpr int kMainMenu = 1;
 constexpr unsigned kHeldMask = 0xf;
 constexpr unsigned kPendingShift = 4;
+constexpr unsigned kPendingMask = kHeldMask << kPendingShift;
+constexpr unsigned kYieldMovement = 1u << 8;
 // PlayConsole's facing values, in the same order as its direction tables.
 constexpr SwdMoveStep kSteps[] = {
     {0, -1, 0}, {0, 1, 1}, {-1, 0, 2}, {1, 0, 3},
@@ -97,22 +99,26 @@ extern "C" int swd_has_move_input() {
         && (moving_with_controller || movement.load(std::memory_order_relaxed) != 0);
 }
 
-extern "C" int swd_take_move_step(SwdMoveStep* step) {
+extern "C" SwdMoveInput swd_take_move_step(SwdMoveStep* step, int scripted_movement) {
     if (!swd_has_move_input()) {
-        return 0;
+        return SWD_MOVE_NONE;
     }
     const unsigned state = movement.fetch_and(kHeldMask, std::memory_order_relaxed);
+    if (scripted_movement || (state & kYieldMovement)) {
+        // A touch or an active event takes over movement on this same tick.
+        return std::exchange(moving_with_controller, false) ? SWD_MOVE_YIELD : SWD_MOVE_NONE;
+    }
     const unsigned held = state & kHeldMask;
     const unsigned direction = held ? held : state >> kPendingShift;
     if (!direction) {
         // On release, drive the idle path for one tick to retire the last step.
         *step = {};
         moving_with_controller = false;
-    } else {
-        *step = kSteps[direction - 1];
-        moving_with_controller = true;
+        return SWD_MOVE_STOP;
     }
-    return 1;
+    *step = kSteps[direction - 1];
+    moving_with_controller = true;
+    return SWD_MOVE_STEP;
 }
 
 extern "C" void swd_set_root_menu_active(int active) {
@@ -170,7 +176,7 @@ extern "C" JNIEXPORT jboolean JNICALL Java_com_softstar_swd3e_GameRuntime_fieldM
 extern "C" JNIEXPORT void JNICALL Java_com_softstar_swd3e_GameRuntime_setMovement(
     JNIEnv*, jclass, jint x, jint y, jboolean clear) {
     if (clear) {
-        movement.store(0, std::memory_order_relaxed);
+        movement.store(kYieldMovement, std::memory_order_relaxed);
         return;
     }
     unsigned direction = 0;
@@ -183,8 +189,8 @@ extern "C" JNIEXPORT void JNICALL Java_com_softstar_swd3e_GameRuntime_setMovemen
     unsigned previous = movement.load(std::memory_order_relaxed);
     while ((previous & kHeldMask) != direction) {
         const unsigned pending = field_movement_active()
-            ? (direction ? direction : previous >> kPendingShift) : 0;
-        const unsigned next = (pending << kPendingShift) | direction;
+            ? (direction ? direction << kPendingShift : previous & kPendingMask) : 0;
+        const unsigned next = (previous & kYieldMovement) | pending | direction;
         if (movement.compare_exchange_weak(previous, next, std::memory_order_relaxed)) {
             break;
         }

@@ -17,8 +17,15 @@ typedef struct {
     uint32_t facing;
 } SwdMoveStep;
 
+typedef enum {
+    SWD_MOVE_NONE,
+    SWD_MOVE_STEP,
+    SWD_MOVE_STOP,
+    SWD_MOVE_YIELD,
+} SwdMoveInput;
+
 int swd_has_move_input(void);
-int swd_take_move_step(SwdMoveStep* step);
+SwdMoveInput swd_take_move_step(SwdMoveStep* step, int scripted_movement);
 
 enum {
     SWD_ROOT_LOAD_GAME = 1,

@@ -197,7 +197,9 @@ class SDLSurface extends SurfaceView implements SurfaceHolder.Callback, View.OnK
             SDLActivity.onNativeMouse(event.getButtonState(), action, event.getX(), event.getY());
             return true;
         }
-        gameInput.onTouch(action);
+        if (action == MotionEvent.ACTION_DOWN) {
+            gameInput.onTouch(action);
+        }
         int i = -1;
         switch (action) {
             case 0:
@@ -221,6 +223,7 @@ class SDLSurface extends SurfaceView implements SurfaceHolder.Callback, View.OnK
                     float p2 = event.getPressure(i3);
                     SDLActivity.onNativeTouch(touchDevId, pointerFingerId2, 1, x2, y2, p2);
                 }
+                gameInput.onTouch(action);
                 return true;
             case 4:
             default:
@@ -237,6 +240,9 @@ class SDLSurface extends SurfaceView implements SurfaceHolder.Callback, View.OnK
         float y3 = event.getY(i) / mHeight;
         float p3 = event.getPressure(i);
         SDLActivity.onNativeTouch(touchDevId, pointerFingerId3, action, x3, y3, p3);
+        if (action == MotionEvent.ACTION_UP) {
+            gameInput.onTouch(action);
+        }
         return true;
     }
 

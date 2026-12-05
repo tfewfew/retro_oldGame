@@ -8112,19 +8112,23 @@ L_5403a: RC_BLOCK(0x5403au);
   /* Feed the native movement and collision path before the touch/key register checks. */
   {
     SwdMoveStep step;
-    if (swd_take_move_step(&step)) {
+    int scripted_movement = LD16((B + 0xf7670u) + 0x24u) != 0xffffu; /* TalkDummy */
+    SwdMoveInput input = swd_take_move_step(&step, scripted_movement);
+    if (input != SWD_MOVE_NONE) {
       /* Reset C_move and camera scroll requests (Xd/Yd) from the preceding tick. */
       ST32(r11, 0u);
       ST32(r11 + 4u, 0u);
       ST32((B + 0x108098u) /* Xd */, 0u);
       ST32((B + 0x108094u) /* Yd */, 0u);
-      ST32(sp + 0x24u, 0u);
-      ST32(sp + 0x58u, (uint32_t)step.x);
-      ST32(sp + 0x5cu, (uint32_t)step.y);
-      if (step.x == 0 && step.y == 0) goto L_54120;
-      ST32(r4 + 0x74u, step.facing);
-      r6 = (uint32_t)step.y;
-      goto L_54096;
+      if (input != SWD_MOVE_YIELD) {
+        ST32(sp + 0x24u, 0u);
+        ST32(sp + 0x58u, (uint32_t)step.x);
+        ST32(sp + 0x5cu, (uint32_t)step.y);
+        if (input == SWD_MOVE_STOP) goto L_54120;
+        ST32(r4 + 0x74u, step.facing);
+        r6 = (uint32_t)step.y;
+        goto L_54096;
+      }
     }
   }
   /*5403a*/ r6 = LD32((r8 + 0x3cu));
