@@ -11,6 +11,7 @@ import struct
 from elf_imports import content, entries, name, sections
 from port_fx_callbacks import fx_bindings
 from port_globals import BLIT_GLOBALS
+from port_menu_callbacks import menu_bindings, menu_function_bindings
 from port_scalar_globals import SCALAR_GLOBALS
 from scan_layouts import SCHEMA, catalog
 from source_inputs import HERE, SWD_GOT_END, SWD_GOT_START, inputs, write_changed
@@ -94,7 +95,9 @@ def read_original_got(elf):
 
 
 def write_got_catalog(slots, image_path, lifted):
-    native_bindings = {**fx_bindings(slots), **{slot: fields[1] for slot, fields in BLIT_GLOBALS.items()}}
+    native_bindings = {**fx_bindings(slots), **menu_bindings(slots),
+                       **{slot: fields[1] for slot, fields in BLIT_GLOBALS.items()}}
+    menu_functions = menu_function_bindings(lifted)
     with sqlite3.connect(":memory:") as db:
         db.executescript(SCHEMA)
         module = catalog(db, image_path, lifted)["swd"]
@@ -113,6 +116,8 @@ def write_got_catalog(slots, image_path, lifted):
         binding = ""
         if word == 0:
             native = native_bindings.get(offset) or SCALAR_GLOBALS.get(slot.symbol)
+            if not native and slot.kind == "FUNCTION":
+                native = menu_functions.get(slot.target)
             if native:
                 binding = f" // native: {native}"
         rows.append(f"SWD_GOT_SLOT({offset:#08x}, {slot.relocation}, {slot.kind}, "

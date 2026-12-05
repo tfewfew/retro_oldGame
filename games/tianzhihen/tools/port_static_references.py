@@ -12,6 +12,7 @@ from port_fx_callbacks import FX_CALLBACK_SLOTS, FX_TABLE_SLOT, port_fx_callback
 from port_globals import BLIT_GLOBALS, port_blit_globals
 from port_got_slots import unused_got_regions
 from port_lookup_tables import TABLES
+from port_menu_callbacks import port_menu_callbacks
 from port_pixel_callbacks import CALLBACK_SLOTS, port_pixel_callbacks
 from port_save_slots import TIMESTAMP_TEMPLATE, TIMESTAMP_TEMPLATE_ADDRESS
 from port_scalar_globals import port_scalar_globals
@@ -232,6 +233,7 @@ def port_static_references(lifted, image_path, got):
                 verify_retired_regions(db, regions | {(slot, 4) for slot in native_slots})
                 regions.update(port_blit_globals(db, module, lifted))
                 regions.update(port_fx_callbacks(db, module, lifted, got))
+                regions.update(port_menu_callbacks(db, module, lifted, got))
         if not rewritten:
             break
         folded += rewritten
