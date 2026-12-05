@@ -2376,15 +2376,13 @@ L_9e53e: RC_BLOCK(0x9e53eu);
 L_9e544: RC_BLOCK(0x9e544u);
   /*9e544*/ /* =9e59c */ r12 = 0xffffe93cu;
   /*9e548*/ r14 = 0xffffffffu;
-  /*9e54c*/ /* =9e5a0 */ r1 = 0xffffead8u;
   /*9e54e*/ r2 = r14;
   /*9e550*/ r0 = LD32((r7 + 0x0u));
   /*9e552*/ r3 = r14;
   /*9e554*/ r7 = (B + 0xe1a54u) /* SysLinePitch */;
-  /*9e558*/ r1 = (B + 0xe1a4cu) /* SysHeight */;
   /*9e55a*/ ST32((sp + 0x0u), r14);
   /*9e55e*/ r7 = LD32((r7 + 0x0u));
-  /*9e560*/ r1 = LD32((r1 + 0x0u));
+  /*9e560*/ r1 = swd_system_height;
   /*9e562*/ r1 = r7 * r1;
   /*9e566*/ r1 = r1 + (r1 >> 31);
   /*9e56a*/ { uint32_t c_ = ((r1 >> 0) & 1); uint32_t r_ = (uint32_t)((int32_t)r1 >> 1); NZ(r_); fc = c_; r1 = r_; }
@@ -5372,14 +5370,12 @@ L_9fae0: RC_BLOCK(0x9fae0u);
   /*9fae4*/ r8 = r0;
   /*9fae6*/ /* =9fd8c */ r7 = 0x411e6u;
   /*9fae8*/ r6 = r3;
-  /*9faea*/ /* =9fd90 */ r0 = 0xffffe9b0u;
   /*9faec*/ r4 = r2;
   /*9faee*/ r7 = r7 + (B + 0x9faf2u);
   /*9faf0*/ r9 = r1;
   /*9faf2*/ sp = sp - 0x2cu;
-  /*9faf4*/ r3 = (B + 0x10dbccu) /* ScrnLeft */;
   /*9faf6*/ r5 = LD32((sp + 0x50u));
-  /*9faf8*/ r2 = LD32((r3 + 0x0u));
+  /*9faf8*/ r2 = swd_clip_rect.x;
   /*9fafa*/ (void)ADDS(r2, ~r8, 1);
   /*9fafc*/ ;
   /*9fafe*/ if ((!fz && fn == fv)) { r3 = r8 - r2; }
@@ -5387,24 +5383,20 @@ L_9fae0: RC_BLOCK(0x9fae0u);
   /*9fb06*/ ;
   /*9fb08*/ if ((!fz && fn == fv)) { r8 = r2; }
   /*9fb0a*/ r0 = r8 + r4;
-  /*9fb10*/ r3 = swd_ScrnTop;
+  /*9fb10*/ r3 = swd_clip_rect.y;
   /*9fb12*/ (void)ADDS(r3, ~r1, 1);
   /*9fb14*/ ;
   /*9fb16*/ if ((!fz && fn == fv)) { r1 = r1 - r3; }
   /*9fb1a*/ if ((!fz && fn == fv)) { r6 = r6 + r1; }
-  /*9fb1c*/ /* =9fd98 */ r1 = 0xffffe9acu;
   /*9fb1e*/ ;
   /*9fb20*/ if ((!fz && fn == fv)) { r9 = r3; }
-  /*9fb22*/ r1 = (B + 0x10dbc4u) /* ScrnWidth */;
-  /*9fb24*/ r1 = LD32((r1 + 0x0u));
+  /*9fb24*/ r1 = swd_clip_rect.width;
   /*9fb26*/ r2 = r2 + r1;
   /*9fb28*/ r1 = r9 + r6;
   /*9fb2c*/ (void)ADDS(r0, ~r2, 1);
   /*9fb2e*/ ;
   /*9fb30*/ if ((!fz && fn == fv)) { r4 = r2 - r8; }
-  /*9fb34*/ /* =9fd9c */ r2 = 0xffffe9b8u;
-  /*9fb36*/ r2 = (B + 0x10dbc0u) /* ScrnHeight */;
-  /*9fb38*/ r2 = LD32((r2 + 0x0u));
+  /*9fb38*/ r2 = swd_clip_rect.height;
   /*9fb3a*/ r3 = r3 + r2;
   /*9fb3c*/ (void)ADDS(r1, ~r3, 1);
   /*9fb3e*/ ;

@@ -3603,36 +3603,28 @@ L_2e968: RC_BLOCK(0x2e968u);
   /*2e972*/ r0 = r4;
   /*2e974*/ r14 = B + 0x2e979u; CALL(swd_f_0002e880, B + 0x2e881u, B + 0x2e979u);
 L_2e978: RC_BLOCK(0x2e978u);
-  /*2e978*/ /* =2e9b8 */ r6 = 0xb0b42u;
-  /*2e97a*/ r6 = r6 + (B + 0x2e97eu);
-  /*2e97c*/ r6 = (B + 0xe6798u) /* txttemp */;
   /*2e97e*/ ST32((r4 + 0x8u), r0);
-  /*2e980*/ r0 = r6;
-  /*2e982*/ r14 = B + 0x2e987u; CALL(swd_f_0002bf48, B + 0x2bf49u, B + 0x2e987u);
+  /*2e982*/ r14 = B + 0x2e987u; swd_copy_selected_obb_entry(swd_file_scratch, sizeof(swd_file_scratch));
 L_2e986: RC_BLOCK(0x2e986u);
-  /*2e986*/ r0 = r6;
-  /*2e988*/ { r14 = B + 0x2e98du; r0 = (uint32_t)swd_text_length((const char*)swd_game_pointer(m, r0)); }
+  /*2e988*/ r14 = B + 0x2e98du; r0 = (uint32_t)strlen(swd_file_scratch);
 L_2e98c: RC_BLOCK(0x2e98cu);
   /*2e98c*/ r0 = ADDS(r0, 0x1u, 0);
   /*2e98e*/ { r14 = B + 0x2e993u; r0 = swd_game_offset(swd_allocate_or_throw(r0)); }
 L_2e992: RC_BLOCK(0x2e992u);
-  /*2e992*/ r1 = r6;
   /*2e994*/ swd_store_file_name(m + r4, (char*)swd_game_pointer(m, r0));
-  /*2e996*/ { r14 = B + 0x2e99bu; r0 = swd_game_offset(swd_text_copy((char*)swd_game_pointer(m, r0), (const char*)swd_game_pointer(m, r1))); }
+  /*2e996*/ r14 = B + 0x2e99bu; r0 = swd_game_offset(swd_text_copy((char*)swd_game_pointer(m, r0), swd_file_scratch));
 L_2e99a: RC_BLOCK(0x2e99au);
   /*2e99a*/ r5 = LD32((r4 + 0x64u));
   /*2e99c*/ /* =2e9bc */ r1 = 0xaa814u;
-  /*2e99e*/ r0 = r6;
   /*2e9a0*/ r2 = swd_game_offset(swd_file_name(m + r4));
   /*2e9a2*/ r3 = LD32((r4 + 0x8u));
   /*2e9a4*/ r1 = r1 + (B + 0x2e9a8u);
   /*2e9a6*/ ST32((sp + 0x0u), r5);
-  /*2e9a8*/ r14 = B + 0x2e9adu; r0 = (uint32_t)swd_format_output((char*)swd_game_pointer(m, r0), "%s len=%ld off=%ld", swd_format_string((const char*)swd_game_pointer(m, r2)), (long)(int32_t)r3, (long)(int32_t)LD32(sp));
+  /*2e9a8*/ r14 = B + 0x2e9adu; r0 = (uint32_t)snprintf(swd_file_scratch, sizeof(swd_file_scratch), "%s len=%ld off=%ld", swd_format_string((const char*)swd_game_pointer(m, r2)), (long)(int32_t)r3, (long)(int32_t)LD32(sp));
 L_2e9ac: RC_BLOCK(0x2e9acu);
   /*2e9ac*/ /* =2e9c0 */ r0 = 0xaa81cu;
-  /*2e9ae*/ r1 = r6;
   /*2e9b0*/ r0 = r0 + (B + 0x2e9b4u);
-  /*2e9b2*/ r14 = B + 0x2e9b7u; CALL(swd_f_0002baec, B + 0x2baedu, B + 0x2e9b7u);
+  /*2e9b2*/ r14 = B + 0x2e9b7u; r0 = swd_debug_log((const char*)swd_game_pointer(m, r0), swd_file_scratch);
 L_2e9b6: RC_BLOCK(0x2e9b6u);
   /*2e9b6*/ { RC_TICK(); goto L_2e934; }
 L_exit:
@@ -3716,10 +3708,7 @@ L_2ea0c: RC_BLOCK(0x2ea0cu);
   /*2ea10*/ r5 = LD8((r0 + 0x60u));
   /*2ea14*/ sp = sp - 0xcu;
   /*2ea16*/ if (r5 == 0) goto L_2ea30;
-  /*2ea18*/ /* =2eb2c */ r3 = 0xb0aa6u;
-  /*2ea1a*/ r3 = r3 + (B + 0x2ea1eu);
-  /*2ea1c*/ r3 = (B + 0xe670cu) /* fileIOMapPointer */;
-  /*2ea1e*/ r3 = LD32((r3 + 0x0u));
+  /*2ea1e*/ r3 = swd_unmapped_file_io;
   /*2ea20*/ r3 = ADDS(r3, 0x1u, 0);
   /*2ea22*/ if (fz) { goto L_2eafe; }
   /*2ea24*/ { uint32_t r_ = 0x1u; NZ(r_); r3 = r_; }
@@ -3734,19 +3723,14 @@ L_2ea30: RC_BLOCK(0x2ea30u);
   /*2ea34*/ if (fz) { { RC_TICK(); goto L_2ea2a; } }
   /*2ea36*/ r14 = B + 0x2ea3bu; CALL(swd_f_0002e880, B + 0x2e881u, B + 0x2ea3bu);
 L_2ea3a: RC_BLOCK(0x2ea3au);
-  /*2ea3a*/ /* =2eb30 */ r6 = 0xb0a7eu;
   /*2ea3c*/ /* =2eb34 */ r1 = 0xaa7a6u;
-  /*2ea3e*/ r6 = r6 + (B + 0x2ea42u);
-  /*2ea40*/ r6 = (B + 0xe6798u) /* txttemp */;
   /*2ea42*/ r1 = r1 + (B + 0x2ea46u);
   /*2ea44*/ r2 = r0;
-  /*2ea46*/ r0 = r6;
-  /*2ea48*/ r14 = B + 0x2ea4du; r0 = (uint32_t)swd_format_output((char*)swd_game_pointer(m, r0), "MappingSize = %d", (int32_t)r2);
+  /*2ea48*/ r14 = B + 0x2ea4du; r0 = (uint32_t)snprintf(swd_file_scratch, sizeof(swd_file_scratch), "MappingSize = %d", (int32_t)r2);
 L_2ea4c: RC_BLOCK(0x2ea4cu);
   /*2ea4c*/ /* =2eb38 */ r0 = 0xaa7acu;
-  /*2ea4e*/ r1 = r6;
   /*2ea50*/ r0 = r0 + (B + 0x2ea54u);
-  /*2ea52*/ r14 = B + 0x2ea57u; CALL(swd_f_0002baec, B + 0x2baedu, B + 0x2ea57u);
+  /*2ea52*/ r14 = B + 0x2ea57u; r0 = swd_debug_log((const char*)swd_game_pointer(m, r0), swd_file_scratch);
 L_2ea56: RC_BLOCK(0x2ea56u);
   /*2ea56*/ r0 = r4;
   /*2ea58*/ r14 = B + 0x2ea5du; CALL(swd_f_0002e880, B + 0x2e881u, B + 0x2ea5du);

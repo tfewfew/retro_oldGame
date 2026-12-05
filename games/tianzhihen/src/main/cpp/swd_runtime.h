@@ -51,6 +51,7 @@ double swd_math_modf(double value, void* integer_address);
 uint32_t swd_time_now(void* address);
 uint32_t swd_game_offset(const void* pointer);
 const char* swd_format_string(const char* address);
+uint32_t swd_debug_log(const char* title, const char* text);
 void swd_log_popup(const char* format, const char* conversions, ...);
 int swd_format_into(char* address, size_t capacity, const char* format, ...)
     __attribute__((format(printf, 3, 4)));

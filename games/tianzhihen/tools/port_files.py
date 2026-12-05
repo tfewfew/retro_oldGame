@@ -2,11 +2,81 @@
 
 import re
 
+from layout_ir import COMMENT
 from port_events import replace_instructions
+from port_static_branches import read_word
+from source_inputs import write_changed
 
 
 FILE_IMPORTS = {0xe0ec4: "IMG_Load_RW"}
 REMOVED_FILE_ENTRIES = (0x2abac, 0x4c7a8, 0x4fbec)
+FILE_SCRATCH_SLOT = 0xdf4c0
+FILE_SCRATCH_BINDING = "swd_file_scratch"
+
+# Both cFILE paths passed the same scratch buffer through argument registers.
+# The pathname and format now go to native C functions using that array.
+FILE_SCRATCH_EDITS = {
+    0x2e978: ("r6 = 0xb0b42u;", ""),
+    0x2e97a: ("r6 = r6 + (B + 0x2e97eu);", ""),
+    0x2e97c: ("r6 = (B + 0xe6798u) ;", ""),
+    0x2e980: ("r0 = r6;", ""),
+    0x2e982: ("r14 = B + 0x2e987u; CALL(swd_f_0002bf48, B + 0x2bf49u, B + 0x2e987u);",
+              "r14 = B + 0x2e987u; swd_copy_selected_obb_entry(swd_file_scratch, sizeof(swd_file_scratch));"),
+    0x2e986: ("r0 = r6;", ""),
+    0x2e988: ("{ r14 = B + 0x2e98du; r0 = (uint32_t)swd_text_length((const char*)swd_game_pointer(m, r0)); }",
+              "r14 = B + 0x2e98du; r0 = (uint32_t)strlen(swd_file_scratch);"),
+    0x2e992: ("r1 = r6;", ""),
+    0x2e996: ("{ r14 = B + 0x2e99bu; r0 = swd_game_offset(swd_text_copy((char*)swd_game_pointer(m, r0), "
+              "(const char*)swd_game_pointer(m, r1))); }",
+              "r14 = B + 0x2e99bu; r0 = swd_game_offset(swd_text_copy((char*)swd_game_pointer(m, r0), "
+              "swd_file_scratch));"),
+    0x2e99e: ("r0 = r6;", ""),
+    0x2e9a8: ("r14 = B + 0x2e9adu; r0 = (uint32_t)swd_format_output((char*)swd_game_pointer(m, r0), "
+              '"%s len=%ld off=%ld", swd_format_string((const char*)swd_game_pointer(m, r2)), '
+              "(long)(int32_t)r3, (long)(int32_t)LD32(sp));",
+              "r14 = B + 0x2e9adu; r0 = (uint32_t)snprintf(swd_file_scratch, sizeof(swd_file_scratch), "
+              '"%s len=%ld off=%ld", swd_format_string((const char*)swd_game_pointer(m, r2)), '
+              "(long)(int32_t)r3, (long)(int32_t)LD32(sp));"),
+    0x2e9ae: ("r1 = r6;", ""),
+    0x2e9b2: ("r14 = B + 0x2e9b7u; CALL(swd_f_0002baec, B + 0x2baedu, B + 0x2e9b7u);",
+              "r14 = B + 0x2e9b7u; r0 = swd_debug_log((const char*)swd_game_pointer(m, r0), swd_file_scratch);"),
+    0x2ea3a: ("r6 = 0xb0a7eu;", ""),
+    0x2ea3e: ("r6 = r6 + (B + 0x2ea42u);", ""),
+    0x2ea40: ("r6 = (B + 0xe6798u) ;", ""),
+    0x2ea46: ("r0 = r6;", ""),
+    0x2ea48: ("r14 = B + 0x2ea4du; r0 = (uint32_t)swd_format_output((char*)swd_game_pointer(m, r0), "
+              '"MappingSize = %d", (int32_t)r2);',
+              "r14 = B + 0x2ea4du; r0 = (uint32_t)snprintf(swd_file_scratch, sizeof(swd_file_scratch), "
+              '"MappingSize = %d", (int32_t)r2);'),
+    0x2ea4e: ("r1 = r6;", ""),
+    0x2ea52: ("r14 = B + 0x2ea57u; CALL(swd_f_0002baec, B + 0x2baedu, B + 0x2ea57u);",
+              "r14 = B + 0x2ea57u; r0 = swd_debug_log((const char*)swd_game_pointer(m, r0), swd_file_scratch);"),
+}
+
+
+def port_file_scratch(lifted, module, got):
+    record = got[FILE_SCRATCH_SLOT]
+    target = record.target
+    aliases = {address for address in module.initial if read_word(module.initial, address, 4) == module.base + target}
+    if (record.symbol != "txttemp" or record.size != 1024 or aliases != {FILE_SCRATCH_SLOT}
+            or read_word(module.initial, target, record.size)):
+        raise ValueError("Unexpected cFILE scratch storage")
+    pools = {0x2e9b8: 0x2e97e, 0x2eb30: 0x2ea42}
+    for address, pc in pools.items():
+        if read_word(module.initial, address, 4) + pc != FILE_SCRATCH_SLOT:
+            raise ValueError(f"Unexpected cFILE scratch address at {address:#x}")
+    path = lifted / "swd_funcs_000.c"
+    source = path.read_text(encoding="utf-8")
+    code = COMMENT.sub("", source)
+    for pc, (expected, _) in FILE_SCRATCH_EDITS.items():
+        original = re.search(rf"^  /\*{pc:x}\*/ (.*)$", source, re.M)
+        if original is None or COMMENT.sub("", original[1]).strip() != expected:
+            raise ValueError(f"Changed cFILE scratch instruction at {pc:#x}")
+    if len(re.findall(rf"\b0x{target:x}u\b", code)) != 2:
+        raise ValueError("Unexpected cFILE scratch register aliases")
+    update = replace_instructions(source, {pc: replacement for pc, (_, replacement) in FILE_SCRATCH_EDITS.items()})
+    write_changed(path, update.encode("utf-8"))
+    return {(target, record.size), (FILE_SCRATCH_SLOT, 4), *((address, 4) for address in pools)}
 
 FILE_CHANGES = {
     0x2e754: {

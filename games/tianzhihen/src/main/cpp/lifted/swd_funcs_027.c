@@ -5455,14 +5455,12 @@ L_bed48: RC_BLOCK(0xbed48u);
   /*bed54*/ r14 = B + 0xbed59u; CALL(swd_f_0002e9c4, B + 0x2e9c5u, B + 0xbed59u);
 L_bed58: RC_BLOCK(0xbed58u);
   /*bed58*/ /* =bef20 */ r2 = 0xffffe93cu;
-  /*bed5a*/ /* =bef24 */ r0 = 0xffffead8u;
   /*bed5c*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
   /*bed5e*/ /* =bef28 */ r3 = 0xffffe98cu;
   /*bed60*/ r2 = (B + 0xe1a54u) /* SysLinePitch */;
-  /*bed64*/ r0 = (B + 0xe1a4cu) /* SysHeight */;
   /*bed68*/ r3 = (B + 0x10db90u) /* DrawingSurface */;
   /*bed6c*/ r2 = LD32((r2 + 0x0u));
-  /*bed6e*/ r5 = LD32((r0 + 0x0u));
+  /*bed6e*/ r5 = swd_system_height;
   /*bed70*/ r0 = LD32((r3 + 0x0u));
   /*bed72*/ r2 = r5 * r2;
   /*bed76*/ { r14 = B + 0xbed7bu; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
@@ -7896,13 +7894,11 @@ L_c068c: RC_BLOCK(0xc068cu);
 L_c06a2: RC_BLOCK(0xc06a2u);
   /*c06a2*/ /* =c08c4 */ r2 = 0xffffe93cu;
   /*c06a4*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
-  /*c06a6*/ /* =c08c8 */ r0 = 0xffffead8u;
   /*c06a8*/ /* =c08cc */ r3 = 0xffffe98cu;
   /*c06aa*/ r2 = (B + 0xe1a54u) /* SysLinePitch */;
-  /*c06ae*/ r0 = (B + 0xe1a4cu) /* SysHeight */;
   /*c06b2*/ r3 = (B + 0x10db90u) /* DrawingSurface */;
   /*c06b6*/ r2 = LD32((r2 + 0x0u));
-  /*c06b8*/ r5 = LD32((r0 + 0x0u));
+  /*c06b8*/ r5 = swd_system_height;
   /*c06ba*/ r0 = LD32((r3 + 0x0u));
   /*c06bc*/ r2 = r5 * r2;
   /*c06c0*/ { r14 = B + 0xc06c5u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }

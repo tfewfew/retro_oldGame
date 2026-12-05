@@ -390,18 +390,20 @@ std::string swd::SelectedObbEntry() {
     return obb_entry;
 }
 
-extern "C" void swd_copy_obb_entry(char* output, std::size_t capacity) {
-    auto* destination = reinterpret_cast<char*>(swd::MappedBuffer(output, capacity));
-    if (!destination) {
+extern "C" void swd_copy_selected_obb_entry(char* output, std::size_t capacity) {
+    if (!output || !capacity) {
         return;
     }
     const std::lock_guard held(obb_entry_mutex);
-    // Both lifted consumers pass a 1 KiB scratch buffer.
     if (obb_entry.size() >= capacity) {
-        destination[0] = '\0';
+        output[0] = '\0';
         return;
     }
-    std::memcpy(destination, obb_entry.c_str(), obb_entry.size() + 1);
+    std::memcpy(output, obb_entry.c_str(), obb_entry.size() + 1);
+}
+
+extern "C" void swd_copy_obb_entry(char* output, std::size_t capacity) {
+    swd_copy_selected_obb_entry(reinterpret_cast<char*>(swd::MappedBuffer(output, capacity)), capacity);
 }
 
 extern "C" void rc_bad_entry(rc_state* state) {

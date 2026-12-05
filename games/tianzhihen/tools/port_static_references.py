@@ -9,6 +9,7 @@ from bind_imports import STACK_GUARD_SLOT
 from layout_ir import COMMENT, OPERATION, split_arguments
 from port_exceptions import (EXCEPTION_SECTION_POOLS, EXCEPTION_SECTION_SLOTS, LEGACY_EXCEPTION_CODE,
                              LEGACY_RTTI_DATA, LEGACY_RTTI_SLOTS, NATIVE_EXCEPTIONS)
+from port_files import port_file_scratch
 from port_fx_callbacks import FX_CALLBACK_SLOTS, FX_TABLE_SLOT, port_fx_callbacks
 from port_globals import BLIT_GLOBALS, port_blit_globals
 from port_got_slots import (MOD_PATH_SLOT, port_mod_path_prefix, retired_callback_regions, retired_cursor_regions,
@@ -44,9 +45,17 @@ STACK_GOT_LOADS = {
     0x33ede: ("(r8 + r5)", 0xdf6d0),
     0x33f00: ("(r8 + r7)", 0xdf6d8),
     0x33fe2: ("(r8 + r12)", 0xdf6dc),
+    # The shadow blitters keep DT_PLTGOT in r9 across the deque constructor.
+    0x4229a: ("(r9 + r0)", 0xdf688),
+    0x422c6: ("(r9 + r3)", 0xdf684),
+    0x42a52: ("(r9 + r0)", 0xdf688),
+    0x42a7c: ("(r9 + r3)", 0xdf684),
     0x6ec02: ("(r9 + r0)", 0xdfb08),  # MagicItemName
     0x6fef0: ("(r4 + r7)", 0xdfc58),  # ActiveMan
     0xb1d5c: ("(r4 + r0)", 0xe08e0),  # TotalProp
+    # The opening script saves DT_PLTGOT at 0xc3d46 for the font setup.
+    0xc44e6: ("(r8 + r2)", 0xdf7ac),  # SysWidth
+    0xc44ea: ("(r8 + r3)", 0xdf7b0),  # SysHeight
     # The map frame saves r11 at 0xc9baa and restores it at 0xc9d9c.
     0xc9e7c: ("(r11 + r3)", 0xe0c0c),  # gMapLayCycle
     0xc9ea4: ("(r11 + r0)", 0xe0c10),  # mLayerInc
@@ -252,6 +261,7 @@ def port_static_references(lifted, image_path, got):
         if not rewritten:
             break
         folded += rewritten
+    regions.update(port_file_scratch(lifted, module, got))
     regions.update(port_scalar_globals(lifted, image_path, module, got))
     omit_converted_data(image_path, lifted, regions)
     print(f"{len(jump_tables)} jump tables lowered to native cases, {folded} read-only address loads folded")

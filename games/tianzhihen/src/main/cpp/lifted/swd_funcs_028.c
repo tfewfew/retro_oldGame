@@ -1305,31 +1305,27 @@ L_c3c40: RC_BLOCK(0xc3c40u);
   /*c3c42*/ /* =c3ca4 */ r4 = 0x1d090u;
   /*c3c44*/ r4 = r4 + (B + 0xc3c48u);
   /*c3c46*/ if (r3 == 0) goto L_c3c70;
-  /*c3c48*/ /* =c3ca8 */ r3 = 0xfffffe90u;
   /*c3c4a*/ r0 = (r0 << 4) - r0;
   /*c3c50*/ { uint32_t r_ = 0x0u; NZ(r_); r2 = r_; }
   /*c3c52*/ r1 = r1 + (r0 << 2);
   /*c3c56*/ { uint32_t r_ = 0x4au; NZ(r_); r0 = r_; }
-  /*c3c58*/ r3 = (B + 0xebaacu) /* LimitTime2 */;
   /*c3c5a*/ r1 = (r1 << 4) - r1;
-  /*c3c5e*/ ST32((r3 + 0x0u), r2);
+  /*c3c5e*/ swd_LimitTime2[0] = r2;
   /*c3c60*/ { uint32_t c_ = ((r1 >> 31) & 1); uint32_t r_ = (r1 << 1); NZ(r_); fc = c_; r1 = r_; }
-  /*c3c62*/ ST32((r3 + 0x4u), r2);
+  /*c3c62*/ swd_LimitTime2[1] = r2;
   /*c3c66*/ swd_LimitTimeLimit2 = r1;
   /*c3c68*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v6_ = LD32(a_ + 12u); uint32_t v7_ = LD32(a_ + 16u); uint32_t v14_ = LD32(a_ + 20u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r14 = v14_; }
   /*c3c6c*/ EXIT((B + 0x3109du));
 L_c3c70: RC_BLOCK(0xc3c70u);
-  /*c3c70*/ /* =c3cb0 */ r5 = 0xfffffe94u;
   /*c3c72*/ r6 = (r0 << 4) - r0;
   /*c3c76*/ /* =c3cb4 */ r7 = 0xfffff6d8u;
   /*c3c78*/ { uint32_t r_ = 0x10u; NZ(r_); r0 = r_; }
   /*c3c7a*/ r1 = r1 + (r6 << 2);
   /*c3c7e*/ /* =c3cb8 */ r6 = 0xfffff6c4u;
-  /*c3c80*/ r5 = (B + 0xebac0u) /* LimitTime */;
   /*c3c82*/ r1 = (r1 << 4) - r1;
-  /*c3c86*/ ST32((r5 + 0x0u), r3);
+  /*c3c86*/ swd_LimitTime[0] = r3;
   /*c3c88*/ { uint32_t c_ = ((r1 >> 31) & 1); uint32_t r_ = (r1 << 1); NZ(r_); fc = c_; r1 = r_; }
-  /*c3c8a*/ ST32((r5 + 0x4u), r3);
+  /*c3c8a*/ swd_LimitTime[1] = r3;
   /*c3c8c*/ r3 = (B + 0xebab8u) /* LimitTimeLimit */;
   /*c3c8e*/ ST32((r3 + 0x0u), r1);
   /*c3c90*/ r3 = (B + 0xebab4u) /* LimitTimeTalk */;
@@ -2219,13 +2215,9 @@ L_c44d2: RC_BLOCK(0xc44d2u);
   /*c44d4*/ if (fz) { goto L_c4fdc; }
 L_c44d8: RC_BLOCK(0xc44d8u);
   /*c44d8*/ r8 = LD32((sp + 0x2cu));
-  /*c44dc*/ /* =c4980 */ r2 = 0xffffead4u;
-  /*c44e0*/ /* =c4984 */ r3 = 0xffffead8u;
   /*c44e4*/ r0 = LD32((sp + 0x90u));
-  /*c44e6*/ r2 = LD32((r8 + r2));
-  /*c44ea*/ r3 = LD32((r8 + r3));
-  /*c44ee*/ r1 = LD32((r2 + 0x0u));
-  /*c44f0*/ r2 = LD32((r3 + 0x0u));
+  /*c44ee*/ r1 = swd_system_width;
+  /*c44f0*/ r2 = swd_system_height;
   /*c44f2*/ { r14 = B + 0xc44f7u; if (!swd_set_font_screen_size((SwdFont*)(m + r0), r1, r2)) r0 = 0; }
 L_c44f6: RC_BLOCK(0xc44f6u);
   /*c44f6*/ r12 = LD32((sp + 0x9cu));

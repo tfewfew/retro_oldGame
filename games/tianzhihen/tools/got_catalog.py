@@ -8,8 +8,10 @@ from pathlib import Path
 import sqlite3
 import struct
 
+from bind_imports import STACK_GUARD_SLOT
 from elf_imports import content, entries, name, sections
 from port_exceptions import EXCEPTION_SECTION_SLOTS, LEGACY_RTTI_SLOTS
+from port_files import FILE_SCRATCH_BINDING, FILE_SCRATCH_SLOT
 from port_fx_callbacks import fx_bindings
 from port_globals import BLIT_GLOBALS, GLOBALS, ROLE_BUFFERS
 from port_got_slots import CURSOR_BINDINGS, EXIT_DESTRUCTOR_POOLS, MOD_PATH_SLOT
@@ -25,6 +27,18 @@ GAME_LIBRARY = "libSWD3E.so"
 CATALOG_NAME = "swd_got_slots.def"
 RELOCATION_NAMES = {0: "NONE", 2: "ABS32", 21: "GLOB_DAT", 22: "JUMP_SLOT", 23: "RELATIVE"}
 SYMBOL_KINDS = {1: "OBJECT", 2: "FUNCTION"}
+EXISTING_NATIVE_DATA = {
+    STACK_GUARD_SLOT[1]: "swd_stack_canary",
+    0xdf4b4: "swd::random.cursor",
+    0xdf4b8: "swd::random.pool",
+    0xdf4bc: "swd::random.seed",
+    0xdf4d8: "strings",
+    0xdf8c8: "swd_tsw_streams",
+    0xdf920: "swd_act_streams",
+    0xe0240: "swd_fight_dialogue_stream",
+    0xe03bc: "slots",
+    0xe0c5c: "obb_entry",
+}
 
 
 @dataclass(frozen=True)
@@ -100,6 +114,8 @@ def read_original_got(elf):
 
 def write_got_catalog(slots, image_path, lifted):
     native_bindings = {**fx_bindings(slots), **menu_bindings(slots), **PIXEL_CALLBACK_BINDINGS, **CURSOR_BINDINGS,
+                       **EXISTING_NATIVE_DATA,
+                       FILE_SCRATCH_SLOT: FILE_SCRATCH_BINDING,
                        **{slot: fields[1] for slot, fields in BLIT_GLOBALS.items()},
                        **{slot: f"swd_game_state.{fields[0].split('.')[0]}"
                           for slot, (_, _, fields, _, _) in GLOBALS.items()},

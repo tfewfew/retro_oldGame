@@ -106,6 +106,7 @@ SDL_RWops* swd_tsw_streams[SWD_RESOURCE_STREAM_COUNT]{};
 SDL_RWops* swd_fight_dialogue_stream = nullptr;
 SDL_RWops* swd_monster_data_stream = nullptr;
 SDL_RWops* swd_level_data_stream = nullptr;
+char swd_file_scratch[SWD_OBB_ENTRY_CAPACITY]{};
 
 SDL_RWops* swd_open_file(const char* path, std::uint32_t access, std::uint32_t disposition) {
     return swd::OpenGameFile(path, access, disposition).release();

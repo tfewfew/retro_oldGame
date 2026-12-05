@@ -10,12 +10,13 @@
 extern "C" {
 #endif
 
-// The lifted callers use the txttemp and txttmp scratch buffers.
 enum { SWD_OBB_ENTRY_CAPACITY = 1024 };
+extern char swd_file_scratch[SWD_OBB_ENTRY_CAPACITY];
 
 int swd_file_exists(const char* path);
 uint64_t swd_file_last_modified(const char* path);
 int swd_select_obb_entry(const char* directory, const char* filename);
+void swd_copy_selected_obb_entry(char* output, size_t capacity);
 void swd_copy_obb_entry(char* output, size_t capacity);
 
 SDL_COMPILE_TIME_ASSERT(swd_cfile_pointer_size, sizeof(SDL_RWops*) == 8);

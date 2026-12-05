@@ -132,27 +132,21 @@ L_3adb4: RC_BLOCK(0x3adb4u);
   /*3ae10*/ { uint32_t c_ = ((r2 >> 31) & 1); uint32_t r_ = r2 & ~(uint32_t)((int32_t)r2 >> 31); NZ(r_); fc = c_; r2 = r_; }
   /*3ae14*/ ;
   /*3ae16*/ if (fc) { r2 = r0; }
-  /*3ae18*/ /* =3b36c */ r7 = 0xffffe9b0u;
   /*3ae1c*/ r0 = r12 + 0xffffffffu;
-  /*3ae20*/ /* =3b370 */ r12 = 0xffffe9acu;
   /*3ae24*/ swd_iPicTop = r1;
   /*3ae26*/ r2 = r3 + (uint32_t)((int32_t)r2 >> 10);
   /*3ae2e*/ r2 = ADDS(r2, 0xfffffffeu, 1);
   /*3ae30*/ swd_iPicRight = r2;
   /*3ae36*/ swd_iPicBottom = r0;
-  /*3ae38*/ r7 = (B + 0x10dbccu) /* ScrnLeft */;
-  /*3ae3a*/ r5 = (B + 0x10dbc4u) /* ScrnWidth */;
-  /*3ae3e*/ r12 = LD32((r7 + 0x0u));
-  /*3ae42*/ r7 = LD32((r5 + 0x0u));
+  /*3ae3e*/ r12 = swd_clip_rect.x;
+  /*3ae42*/ r7 = swd_clip_rect.width;
   /*3ae44*/ r7 = r7 + r12;
   /*3ae46*/ (void)ADDS(r3, ~r7, 1);
   /*3ae48*/ if ((fn == fv)) { goto L_3b0f2; }
   /*3ae4c*/ (void)ADDS(r2, ~r12, 1);
   /*3ae4e*/ if ((fn != fv)) { goto L_3b0f2; }
-  /*3ae52*/ /* =3b374 */ r5 = 0xffffe9b8u;
-  /*3ae5a*/ r5 = (B + 0x10dbc0u) /* ScrnHeight */;
-  /*3ae60*/ r5 = LD32((r5 + 0x0u));
-  /*3ae62*/ r11 = swd_ScrnTop;
+  /*3ae60*/ r5 = swd_clip_rect.height;
+  /*3ae62*/ r11 = swd_clip_rect.y;
   /*3ae66*/ ST32((sp + 0x18u), r5);
   /*3ae68*/ r5 = r5 + r11;
   /*3ae6a*/ (void)ADDS(r1, ~r5, 1);
@@ -755,23 +749,17 @@ L_3b4f6: RC_BLOCK(0x3b4f6u);
   /*3b560*/ r0 = r12 + 0xffffffffu;
   /*3b568*/ r2 = r3 + (uint32_t)((int32_t)r2 >> 10);
   /*3b56c*/ r2 = ADDS(r2, 0xfffffffeu, 1);
-  /*3b56e*/ /* =3bbc0 */ r5 = 0xffffe9b0u;
-  /*3b572*/ /* =3bbc4 */ r7 = 0xffffe9acu;
   /*3b576*/ swd_iPicRight = r2;
   /*3b57c*/ swd_iPicBottom = r0;
-  /*3b57e*/ r4 = (B + 0x10dbc4u) /* ScrnWidth */;
-  /*3b582*/ r5 = (B + 0x10dbccu) /* ScrnLeft */;
-  /*3b586*/ r6 = LD32((r5 + 0x0u));
-  /*3b588*/ r5 = LD32((r4 + 0x0u));
+  /*3b586*/ r6 = swd_clip_rect.x;
+  /*3b588*/ r5 = swd_clip_rect.width;
   /*3b58a*/ r5 = r5 + r6;
   /*3b58c*/ (void)ADDS(r3, ~r5, 1);
   /*3b58e*/ if ((fn == fv)) { goto L_3b852; }
   /*3b592*/ (void)ADDS(r2, ~r6, 1);
   /*3b594*/ if ((fn != fv)) { goto L_3b852; }
-  /*3b598*/ /* =3bbc8 */ r4 = 0xffffe9b8u;
-  /*3b5a0*/ r4 = (B + 0x10dbc0u) /* ScrnHeight */;
-  /*3b5a8*/ r4 = LD32((r4 + 0x0u));
-  /*3b5aa*/ r9 = swd_ScrnTop;
+  /*3b5a8*/ r4 = swd_clip_rect.height;
+  /*3b5aa*/ r9 = swd_clip_rect.y;
   /*3b5ae*/ ST32((sp + 0x14u), r4);
   /*3b5b0*/ r4 = r4 + r9;
   /*3b5b2*/ (void)ADDS(r1, ~r4, 1);

@@ -473,12 +473,17 @@ extern "C" void swd_f_0002bac4(rc_state* state) {
     Return(state, 1);
 }
 
-extern "C" void swd_f_0002baec(rc_state* state) {
-    const auto title = Text(reinterpret_cast<const char*>(swd::ToNativePointer(state->r[0]))).value_or("");
-    const auto text = Text(reinterpret_cast<const char*>(swd::ToNativePointer(state->r[1]))).value_or("");
+extern "C" std::uint32_t swd_debug_log(const char* title_address, const char* text_address) {
+    const auto title = Text(title_address).value_or("");
+    const auto text = Text(text_address).value_or("");
     __android_log_print(ANDROID_LOG_DEBUG, "SWD3E DebugLog", "%s - %s\r\n",
                         title.data(), text.data());
-    Return(state, static_cast<Address>(title.size() + text.size() + 5));
+    return static_cast<std::uint32_t>(title.size() + text.size() + 5);
+}
+
+extern "C" void swd_f_0002baec(rc_state* state) {
+    Return(state, swd_debug_log(reinterpret_cast<const char*>(swd::ToNativePointer(state->r[0])),
+                                reinterpret_cast<const char*>(swd::ToNativePointer(state->r[1]))));
 }
 
 extern "C" void swd_f_0002bb4c(rc_state* state) {
