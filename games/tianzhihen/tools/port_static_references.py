@@ -47,6 +47,9 @@ STACK_GOT_LOADS = {
     0x6ec02: ("(r9 + r0)", 0xdfb08),  # MagicItemName
     0x6fef0: ("(r4 + r7)", 0xdfc58),  # ActiveMan
     0xb1d5c: ("(r4 + r0)", 0xe08e0),  # TotalProp
+    # The map frame saves r11 at 0xc9baa and restores it at 0xc9d9c.
+    0xc9e7c: ("(r11 + r3)", 0xe0c0c),  # gMapLayCycle
+    0xc9ea4: ("(r11 + r0)", 0xe0c10),  # mLayerInc
 }
 FONT_NAME_SLOTS = (0xe1a44, 0xe1a48)
 UNUSED_CACHE_FILENAME_SLOT = 0xe6714

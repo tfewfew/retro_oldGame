@@ -3,6 +3,7 @@
 from collections import defaultdict, deque
 import re
 import sqlite3
+import struct
 
 from layout_ir import COMMENT, OPERATION, PC, split_arguments
 from port_scalar_aliases import address_aliases
@@ -29,13 +30,14 @@ INTEGERS = frozenset("""
     gSSPtr RoleAmbientBaseB gStreamFadeTemp MechuAniFrame gWordSpeed lastFrameTick
     Phase2 ShadowPal b_r_shift difSrc iYSignVal iYOrgLine iPicRight iPicBottom
     rFix gFix RUNset hFiletoMapping fPTR DeathHitMan CacheMode
-    g_NODE_POOL_num g_NODE_POOL_num_max g_NODE_POOL_num_max_count
+    g_NODE_POOL_num g_NODE_POOL_num_max g_NODE_POOL_num_max_count PrevTime mLayerInc gMapLayCycle
 """.split())
 POINTERS = frozenset("""
     SCR_start parlePhasePtr8 DrawDestBottom g_NODE_POOL hFight ltObj
     MonsterBlendTable bmpOrg gSimScreen mlst
 """.split())
-SCALAR_GLOBALS = {symbol: "swd_" + symbol.lstrip("_") for symbol in INTEGERS | POINTERS}
+FLOATS = frozenset({"CurePoint"})
+SCALAR_GLOBALS = {symbol: "swd_" + symbol.lstrip("_") for symbol in INTEGERS | POINTERS | FLOATS}
 
 REGISTERS = {f"r{i}": 1 << i for i in range(15)}
 ALL_REGISTERS = sum(REGISTERS.values())
@@ -91,6 +93,20 @@ SCALAR_ADDRESS_SETUPS = {
         0x51faa: "r3 = r3 + (B + 0x51faeu);",
         0x51fac: "r3 = (B + 0x1150ecu) ;",
     },
+    "swd_funcs_011.c": {
+        0x69a80: "r3 = 0xfffff48cu;",
+        0x69a82: "r1 = 0xfffff490u;",
+        0x69a86: "r3 = (B + 0x12cdf0u) ;",
+        0x69a8a: "r3 = (B + 0x12cdf4u) ;",
+    },
+    "swd_funcs_014.c": {
+        0x7a3fe: "r3 = 0x65e48u;",
+        0x7a404: "r3 = r3 + (B + 0x7a408u);",
+        0x7a406: "r3 = (B + 0xe6438u) ;",
+        0x7a450: "r3 = 0x65dfau;",
+        0x7a452: "r3 = r3 + (B + 0x7a456u);",
+        0x7a454: "r3 = (B + 0xe6438u) ;",
+    },
     "swd_funcs_015.c": {
         # The caller keeps the address of DeathHitMan in r6 across the random roll.
         0x7fb50: "r6 = 0x60792u;",
@@ -110,12 +126,30 @@ SCALAR_ADDRESS_SETUPS = {
         0x98eec: "r2 = r9;",
         0x98f04: "r11 = r2;",
     },
+    "swd_funcs_029.c": {
+        0xc9e78: "r3 = 0xffffff34u;",
+        0xc9e7c: "r3 = (B + 0x1945c0u) ;",
+        0xc9e9c: "r0 = 0xffffff38u;",
+        0xc9ea4: "r4 = (B + 0xe1a34u) ;",
+    },
+    "swd_funcs_030.c": {
+        0xce150: "r3 = 0xffffff38u;",
+        0xce15e: "r3 = (B + 0xe1a34u) ;",
+        0xce2ae: "r3 = 0xffffff34u;",
+        0xce2be: "r3 = (B + 0x1945c0u) ;",
+    },
 }
 SCALAR_RETIRED_POOLS = {
     0x4ec34: 0x90cc0, 0x4ec38: 0x90c90, 0x4ec3c: 0x90c8e, 0x4ec88: 0xffffebd8,
     0x4ecf8: 0xffffebd8, 0x4ecfc: 0xffffebdc, 0x4ed28: 0x90ba0,
     0x51fa4: 0x8d99a, 0x51fb4: 0x8d98a,
+    0x69d34: 0xfffff48c, 0x69d38: 0xfffff490, 0x7a448: 0x65e48, 0x7a45c: 0x65dfa,
     0x7fbcc: 0x60792, 0x98e94: 0xfffff680, 0x98fd4: 0x474a4,
+    0xca0f4: 0xffffff34, 0xca0fc: 0xffffff38, 0xcea44: 0xffffff38, 0xcea7c: 0xffffff34,
+}
+FLOAT_VALUE_EDITS = {
+    0x7a408: ("{ uint32_t a_ = (r3 + 0x0u); s->ext[15] = LD32(a_ + 0u); }", "SFS(15, swd_CurePoint);"),
+    0x7a456: ("ST32((r3 + 0x0u), r0);", "swd_CurePoint = swd_float_from_word(r0);"),
 }
 
 
@@ -226,6 +260,7 @@ def port_scalar_globals(lifted, image_path, module, got):
         db.executescript(SCHEMA)
         scan(db, image_path, lifted, trace_got_frames=True)
         accesses = defaultdict(lambda: defaultdict(list))
+        float_edits = defaultdict(dict)
         declarations = []
         definitions = []
         references = defaultdict(set)
@@ -240,8 +275,15 @@ def port_scalar_globals(lifted, image_path, module, got):
             init = read_word(module.initial, offset, width)
             if symbol in POINTERS and (init or width != 4):
                 raise ValueError(f"Unexpected pointer initializer for {symbol}")
-            c_type = "uint8_t*" if symbol in POINTERS else f"uint{width * 8}_t"
-            value = "0" if symbol in POINTERS else f"{init:#x}u"
+            if symbol in FLOATS:
+                if width != 4:
+                    raise ValueError(f"Unexpected float width for {symbol}")
+                c_type = "float"
+                value = struct.unpack("<f", init.to_bytes(4, "little"))[0].hex() + "f"
+            elif symbol in POINTERS:
+                c_type, value = "uint8_t*", "0"
+            else:
+                c_type, value = f"uint{width * 8}_t", f"{init:#x}u"
             name = SCALAR_GLOBALS[symbol]
             declarations.append(f"extern {c_type} {name};")
             definitions.append(f"{c_type} {name} = {value};")
@@ -255,6 +297,11 @@ def port_scalar_globals(lifted, image_path, module, got):
                 raise ValueError(f"Missing scalar access to {symbol}")
             for order, file, line, pc, address, size, op, raw in rows:
                 exact = address == offset and size == width
+                if symbol in FLOATS:
+                    if not exact or pc not in FLOAT_VALUE_EDITS:
+                        raise ValueError(f"Unexpected float access to {symbol} at {pc:#x}")
+                    float_edits[file][line] = (pc, *FLOAT_VALUE_EDITS[pc])
+                    continue
                 narrow_read = (symbol in INTEGERS and op.startswith("LD") and offset <= address
                                and address + size <= offset + width)
                 if (not (exact or narrow_read) or not re.fullmatch(r"(?:LDS?|ST)(?:8|16|32)", op)
@@ -271,6 +318,10 @@ def port_scalar_globals(lifted, image_path, module, got):
         replacements = accesses.get(path.name, {})
         for line, operations in replacements.items():
             lines[line - 1] = direct_access(lines[line - 1], (item[1:] for item in sorted(operations)))
+        for line, (pc, expected, replacement) in float_edits.get(path.name, {}).items():
+            if lines[line - 1] != f"  /*{pc:x}*/ {expected}\n":
+                raise ValueError(f"Changed scalar float access at {pc:#x}")
+            lines[line - 1] = f"  /*{pc:x}*/ {replacement}\n"
         if known_setups := SCALAR_ADDRESS_SETUPS.get(path.name):
             pending = known_setups.copy()
             for index, line in enumerate(lines):
@@ -314,7 +365,7 @@ def port_scalar_globals(lifted, image_path, module, got):
         code = COMPARE_IMMEDIATE.sub("", COMMENT.sub("", updated))
         if match := stale.search(code):
             raise ValueError(f"Old scalar address {match[0]} remains in {path.name}")
-        if replacements:
+        if replacements or path.name in float_edits:
             includes = '#include "swd_scalar_globals.h"\n'
             if '#include "swd_runtime.h"' not in updated:
                 includes += '#include "swd_runtime.h"\n'
@@ -330,6 +381,7 @@ def port_scalar_globals(lifted, image_path, module, got):
     source = banner + '#include "swd_scalar_globals.h"\n\n' + "\n".join(definitions) + "\n"
     write_changed(lifted / "swd_scalar_globals.h", header.encode("utf-8"))
     write_changed(lifted / "swd_scalar_globals.c", source.encode("utf-8"))
-    print(f"{len(objects)} native scalar and pointer globals, "
-          f"{sum(len(items) for file in accesses.values() for items in file.values())} direct value accesses")
+    values = sum(len(items) for file in accesses.values() for items in file.values())
+    values += sum(len(file) for file in float_edits.values())
+    print(f"{len(objects)} native scalar and pointer globals, {values} direct value accesses")
     return regions

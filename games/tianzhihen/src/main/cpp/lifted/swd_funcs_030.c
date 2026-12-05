@@ -2372,13 +2372,11 @@ L_ce140: RC_BLOCK(0xce140u);
   /*ce14a*/ { uint32_t r_ = 0x2u; NZ(r_); r0 = r_; }
   /*ce14c*/ r14 = B + 0xce151u; CALL(swd_f_000cd17c, B + 0xcd17du, B + 0xce151u);
 L_ce150: RC_BLOCK(0xce150u);
-  /*ce150*/ /* =cea44 */ r3 = 0xffffff38u;
   /*ce154*/ /* =cea48 */ r2 = 0xffffed20u;
   /*ce158*/ { uint32_t r_ = 0x1u; NZ(r_); r1 = r_; }
   /*ce15a*/ r0 = r10 + 0x1380u;
-  /*ce15e*/ r3 = (B + 0xe1a34u) /* mLayerInc */;
   /*ce160*/ r0 = ADDS(r0, 0x8u, 0);
-  /*ce162*/ ST32((r3 + 0x0u), r1);
+  /*ce162*/ swd_mLayerInc = r1;
   /*ce164*/ r3 = (B + 0xece14u) /* gMapID */;
   /*ce166*/ ST32((sp + 0x34u), r3);
   /*ce168*/ ST32((r3 + 0x0u), r10);
@@ -2517,14 +2515,12 @@ L_ce2a4: RC_BLOCK(0xce2a4u);
   /*ce2a8*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*ce2aa*/ if (fz) { goto L_ce9e8; }
 L_ce2ae: RC_BLOCK(0xce2aeu);
-  /*ce2ae*/ /* =cea7c */ r3 = 0xffffff34u;
   /*ce2b2*/ { uint32_t r_ = 0x0u; NZ(r_); r2 = r_; }
   /*ce2b4*/ /* =cea80 */ r12 = 0xfffffe9cu;
   /*ce2b8*/ { uint32_t r_ = 0x1u; NZ(r_); r1 = r_; }
   /*ce2ba*/ /* =cea84 */ r14 = 0xfffff658u;
-  /*ce2be*/ r3 = (B + 0x1945c0u) /* gMapLayCycle */;
   /*ce2c0*/ ST32((r8 + 0x14u), r2);
-  /*ce2c4*/ ST32((r3 + 0x0u), r1);
+  /*ce2c4*/ swd_gMapLayCycle = r1;
   /*ce2c6*/ r1 = r2;
   /*ce2c8*/ r3 = (B + 0x1080a4u) /* CodeOffset */;
   /*ce2cc*/ /* =cea88 */ r12 = 0xffffff3cu;

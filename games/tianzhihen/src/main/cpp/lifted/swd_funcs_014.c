@@ -5816,11 +5816,8 @@ L_7a358: RC_BLOCK(0x7a358u);
   /*7a3f6*/ { uint8_t *a_ = (sp + 0x3cu); ST32(a_ + 0u, s->ext[15]); }
   /*7a3fa*/ r14 = B + 0x7a3ffu; CALL(swd_f_0002dee4, B + 0x2dee5u, B + 0x7a3ffu);
 L_7a3fe: RC_BLOCK(0x7a3feu);
-  /*7a3fe*/ /* =7a448 */ r3 = 0x65e48u;
   /*7a400*/ r2 = r5;
-  /*7a404*/ r3 = r3 + (B + 0x7a408u);
-  /*7a406*/ r3 = (B + 0xe6438u) /* CurePoint */;
-  /*7a408*/ { uint32_t a_ = (r3 + 0x0u); s->ext[15] = LD32(a_ + 0u); }
+  /*7a408*/ SFS(15, swd_CurePoint);
   /*7a40c*/ SFS(15, rc_fmul(FS(16), FS(15)));
   /*7a418*/ swd_curve_weights(m + r2, swd_lookup_spline_basis, FS(15));
 L_7a41c: RC_BLOCK(0x7a41cu);
@@ -5849,10 +5846,7 @@ void swd_f_0007a450(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
 L_7a450: RC_BLOCK(0x7a450u);
-  /*7a450*/ /* =7a45c */ r3 = 0x65dfau;
-  /*7a452*/ r3 = r3 + (B + 0x7a456u);
-  /*7a454*/ r3 = (B + 0xe6438u) /* CurePoint */;
-  /*7a456*/ ST32((r3 + 0x0u), r0);
+  /*7a456*/ swd_CurePoint = swd_float_from_word(r0);
   /*7a458*/ EXIT(r14);
 L_exit:
   RC_SYNC_OUT();
