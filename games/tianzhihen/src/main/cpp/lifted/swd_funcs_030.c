@@ -5888,14 +5888,13 @@ L_cfd44: RC_BLOCK(0xcfd44u);
   /*cfd44*/ { uint8_t *a_ = (sp - 8u); uint8_t *w_ = (sp - 8u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r14); sp = w_; }
   /*cfd46*/ /* =cfd60 */ r4 = 0x10f04u;
   /*cfd48*/ r4 = r4 + (B + 0xcfd4cu);
-  /*cfd4a*/ r4 = (B + 0xe6710u) /* hFiletoMapping */;
-  /*cfd4c*/ r0 = LD32((r4 + 0x0u));
+  /*cfd4c*/ r0 = swd_hFiletoMapping;
   /*cfd4e*/ r3 = ADDS(r0, 0x1u, 0);
   /*cfd50*/ if (fz) { goto L_cfd5c; }
   /*cfd52*/ { r14 = B + 0xcfd57u; r0 = (uint32_t)close((int32_t)r0); }
 L_cfd56: RC_BLOCK(0xcfd56u);
   /*cfd56*/ r3 = 0xffffffffu;
-  /*cfd5a*/ ST32((r4 + 0x0u), r3);
+  /*cfd5a*/ swd_hFiletoMapping = r3;
 L_cfd5c: RC_BLOCK(0xcfd5cu);
   /*cfd5c*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 8u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); sp = w_; r4 = v4_; EXIT(v15_); }
 L_exit:

@@ -8861,7 +8861,6 @@ L_a6f1c: RC_BLOCK(0xa6f1cu);
   /*a6f1c*/ /* =a6f48 */ r6 = 0x3987cu;
   /*a6f1e*/ r1 = r7;
   /*a6f20*/ r6 = r6 + (B + 0xa6f24u);
-  /*a6f22*/ r6 = (B + 0x1934b4u) /* mlst */;
   /*a6f24*/ r4 = r0;
   /*a6f26*/ r0 = r5;
   /*a6f28*/ /* =a6f4c */ r5 = 0x38702u;
@@ -8869,7 +8868,7 @@ L_a6f1c: RC_BLOCK(0xa6f1cu);
   /*a6f2c*/ r3 = LD16((r4 + 0xeu));
   /*a6f2e*/ r5 = r5 + (B + 0xa6f32u);
   /*a6f30*/ r5 = (B + 0x10db8cu) /* PicBuffer16 */;
-  /*a6f32*/ ST32((r6 + 0x0u), r4);
+  /*a6f32*/ swd_mlst = swd_game_pointer(m, r4);
   /*a6f34*/ { uint32_t r_ = 0x0u; NZ(r_); r6 = r_; }
   /*a6f36*/ r4 = LD32((r4 + 0x0u));
   /*a6f38*/ ST32((r5 + 0x0u), r4);

@@ -8303,15 +8303,13 @@ L_5418c: RC_BLOCK(0x5418cu);
   /*5418c*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
   /*5418e*/ r14 = B + 0x54193u; CALL(swd_f_000cc554, B + 0xcc555u, B + 0x54193u);
 L_54192: RC_BLOCK(0x54192u);
-  /*54192*/ /* =54684 */ r3 = 0xffffed14u;
   /*54196*/ /* =54688 */ r1 = 0x883ceu;
   /*5419a*/ { uint32_t r_ = 0xc8u; NZ(r_); r0 = r_; }
-  /*5419c*/ r3 = (B + 0x10938cu) /* RUNset */;
   /*5419e*/ r1 = r1 + (B + 0x541a2u);
-  /*541a0*/ r2 = LD32((r3 + 0x0u));
+  /*541a0*/ r2 = swd_RUNset;
   /*541a2*/ r2 = r1 + (r2 << 2);
   /*541a6*/ r2 = LD32((r2 + 0xc0u));
-  /*541aa*/ ST32((r3 + 0x0u), r2);
+  /*541aa*/ swd_RUNset = r2;
   /*541ac*/ { r14 = B + 0x541b1u; SDL_Delay(r0); r0 = 0; }
 L_541b0: RC_BLOCK(0x541b0u);
   /*541b0*/ { RC_TICK(); goto L_53bbe; }
@@ -8652,9 +8650,7 @@ L_54484: RC_BLOCK(0x54484u);
   /*5448e*/ if (!fz) { ST32((r4 + 0x48u), r3); }
   /*54490*/ { uint32_t r_ = r6 & 0x2u; NZ(r_); r7 = r_; }
   /*54494*/ if (!fz) { goto L_5449e; }
-  /*54496*/ /* =54684 */ r2 = 0xffffed14u;
-  /*54498*/ r2 = (B + 0x10938cu) /* RUNset */;
-  /*5449a*/ r2 = LD32((r2 + 0x0u));
+  /*5449a*/ r2 = swd_RUNset;
   /*5449c*/ if (r2 == 0) goto L_544a2;
 L_5449e: RC_BLOCK(0x5449eu);
   /*5449e*/ { uint32_t r_ = 0x10u; NZ(r_); r3 = r_; }
@@ -8669,13 +8665,11 @@ L_544a2: RC_BLOCK(0x544a2u);
   /*544b0*/ r2 = LD32((r4 + 0x4cu));
   /*544b2*/ (void)ADDS(r2, ~r3, 1);
   /*544b4*/ if (fz) { goto L_544d2; }
-  /*544b6*/ /* =54684 */ r2 = 0xffffed14u;
   /*544b8*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
   /*544ba*/ /* =546a8 */ r3 = 0xffffed1cu;
   /*544bc*/ ST16((r4 + 0x84u), r1);
-  /*544c0*/ r2 = (B + 0x10938cu) /* RUNset */;
   /*544c2*/ r3 = (B + 0x109388u) /* BasicSpeed */;
-  /*544c4*/ r2 = LD32((r2 + 0x0u));
+  /*544c4*/ r2 = swd_RUNset;
   /*544c6*/ r0 = LD32((r3 + 0x0u));
   /*544c8*/ if (r2 != 0) goto L_544cc;
   /*544ca*/ if (r7 == 0) goto L_544ce;

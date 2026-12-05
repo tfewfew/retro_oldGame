@@ -5,6 +5,7 @@ import re
 import sqlite3
 
 from layout_ir import COMMENT, OPERATION, split_arguments
+from port_scalar_aliases import address_aliases
 from port_static_branches import read_word
 from scan_layouts import SCHEMA, function_bodies, scan
 from source_inputs import HERE, SWD_GOT_BASE, write_changed
@@ -26,11 +27,12 @@ INTEGERS = frozenset("""
     ghKeyreg ghlv2_show PvSort WordTypeSpeedLow HALT_INP WordsTypeSpeedLow
     SpotViewDestX GammaEffFrames PlayTerminate sDW1 performance Debugtrace
     gSSPtr RoleAmbientBaseB gStreamFadeTemp MechuAniFrame gWordSpeed lastFrameTick
-    Phase2
+    Phase2 ShadowPal b_r_shift difSrc iYSignVal iYOrgLine iPicRight iPicBottom
+    rFix gFix RUNset hFiletoMapping
 """.split())
 POINTERS = frozenset("""
     SCR_start parlePhasePtr8 DrawDestBottom g_NODE_POOL hFight ltObj
-    MonsterBlendTable bmpOrg gSimScreen
+    MonsterBlendTable bmpOrg gSimScreen mlst
 """.split())
 SCALAR_GLOBALS = {symbol: "swd_" + symbol.lstrip("_") for symbol in INTEGERS | POINTERS}
 
@@ -43,6 +45,15 @@ LABEL = re.compile(r"^\s*(L_[\da-f]+|L_exit):")
 SETUP = re.compile(r"r\d+ = (?:\(B \+ (0x[\da-f]+)u\)\s*|(0x[\da-f]+)u);")
 TRANSFER = re.compile(r"\b(?:CALLX?|EXIT|UNSUP|SVC|RC_SYNC_OUT)\(")
 CONDITIONAL = re.compile(r"\b(?:if|switch)\b")
+PREDICATED_ASSIGN = re.compile(r"if \((.*)\) \{ (r\d+) = (r\d+|0x[0-9a-f]+u); \}")
+COMPLEMENTARY_FLAGS = {
+    frozenset(("fn==fv", "fn!=fv")),
+    frozenset(("fz", "!fz")),
+    frozenset(("fc", "!fc")),
+    frozenset(("fn", "!fn")),
+    frozenset(("!fz&&fn==fv", "fz||fn!=fv")),
+    frozenset(("fc&&!fz", "!fc||fz")),
+}
 ARITHMETIC_OPERAND = re.compile(r"[rB0-9a-fx+() <>*u-]+")
 COMPARE_IMMEDIATE = re.compile(r"^\s*\(void\)ADDS\(r\d+, 0x[0-9a-f]+u, 1\);$", re.M)
 
@@ -60,11 +71,19 @@ def dead_setups(lines, setups):
     predecessors = [[] for _ in lines]
     live_in = [0] * len(lines)
     steps = []
-    for i, line in enumerate(lines):
-        statement = COMMENT.sub("", line).strip()
+    statements = [COMMENT.sub("", line).strip() for line in lines]
+    for i, statement in enumerate(statements):
         uses = register_bits(REGISTER.findall(DEFINITION.sub("", statement)))
         conditional = CONDITIONAL.search(statement)
         defines = 0 if conditional else register_bits(DEFINITION.findall(statement))
+        if i + 1 < len(statements) and (first := PREDICATED_ASSIGN.fullmatch(statement)):
+            second = PREDICATED_ASSIGN.fullmatch(statements[i + 1])
+            if second and first[2] == second[2] and first[2] not in (first[3], second[3]):
+                conditions = frozenset(re.sub(r"[()\s]", "", match[1]) for match in (first, second))
+                if conditions in COMPLEMENTARY_FLAGS:
+                    # The same flags govern both assignments, so every path
+                    # through the pair overwrites the old register value.
+                    defines |= REGISTERS[first[2]]
         if TRANSFER.search(statement):
             uses |= ALL_REGISTERS & ~defines
         edges = {labels[label] for label in JUMP.findall(statement) if label in labels}
@@ -94,7 +113,7 @@ def direct_access(line, accesses):
     masked = COMMENT.sub(lambda comment: " " * len(comment[0]), line)
     changes = []
     after = 0
-    for op, raw, symbol, width in accesses:
+    for op, raw, symbol, width, shift, object_width in accesses:
         match = next((match for match in OPERATION.finditer(masked, after)
                       if match[1] == op and split_arguments(masked, match.end())[0] == raw), None)
         if match is None:
@@ -113,12 +132,13 @@ def direct_access(line, accesses):
             text = f"{name} = {value}"
         elif symbol in POINTERS:
             text = f"({name} ? rc_memory_offset(s, {name}) : 0u)"
-        elif op.startswith("LDS"):
-            text = f"(uint32_t)(int32_t)(int{width * 8}_t){name}"
-        elif width < 4:
-            text = f"(uint32_t){name}"
         else:
-            text = name
+            text = f"({name} >> {shift}u)" if shift else name
+            if op.startswith("LDS"):
+                text = f"(uint32_t)(int32_t)(int{width * 8}_t){text}"
+            elif width < 4:
+                narrowed = f"(uint{width * 8}_t){text}" if width != object_width else text
+                text = f"(uint32_t){narrowed}"
         changes.append((match.start(), after, text))
     for start, end, text in reversed(changes):
         line = line[:start] + text + line[end:]
@@ -129,10 +149,11 @@ def port_scalar_globals(lifted, image_path, module, got):
     objects = {record.symbol: (slot, record) for slot, record in got.items() if record.symbol in SCALAR_GLOBALS}
     if objects.keys() != SCALAR_GLOBALS.keys():
         raise ValueError(f"Missing scalar definitions: {sorted(SCALAR_GLOBALS.keys() - objects.keys())}")
-    targets = {record.target: name for name, (_, record) in objects.items()}
+    targets = {offset: name for name, (_, record) in objects.items()
+               for offset in range(record.target, record.target + record.size)}
     literals = {(slot - SWD_GOT_BASE) & 0xffffffff: name for name, (slot, _) in objects.items()}
     regions = {(slot, 4) for slot, _ in objects.values()} | {(r.target, r.size) for _, r in objects.values()}
-    old_addresses = literals.keys() | {address for address, _ in regions}
+    old_addresses = targets.keys() | literals.keys() | {slot for slot, _ in objects.values()}
     address_literals = "|".join(f"{address:x}" for address in sorted(old_addresses))
     stale = re.compile(rf"\b0x0*(?:{address_literals})[uUlL]*\b", re.I)
 
@@ -145,11 +166,11 @@ def port_scalar_globals(lifted, image_path, module, got):
         references = defaultdict(set)
         for address in module.initial:
             value = read_word(module.initial, address, 4) - module.base
-            if value in targets:
-                references[value].add(address)
+            if symbol := targets.get(value):
+                references[symbol].add(address)
         for symbol, (slot, record) in sorted(objects.items(), key=lambda item: item[1][0]):
             offset, width = record.target, record.size
-            if record.kind != "OBJECT" or width not in (1, 2, 4) or references[offset] != {slot}:
+            if record.kind != "OBJECT" or width not in (1, 2, 4) or references[symbol] != {slot}:
                 raise ValueError(f"Unexpected storage or alias of {symbol}")
             init = read_word(module.initial, offset, width)
             if symbol in POINTERS and (init or width != 4):
@@ -168,11 +189,17 @@ def port_scalar_globals(lifted, image_path, module, got):
             if not rows:
                 raise ValueError(f"Missing scalar access to {symbol}")
             for order, file, line, pc, address, size, op, raw in rows:
-                if (address != offset or size != width or not re.fullmatch(r"(?:LDS?|ST)(?:8|16|32)", op)
+                exact = address == offset and size == width
+                narrow_read = (symbol in INTEGERS and op.startswith("LD") and offset <= address
+                               and address + size <= offset + width)
+                if (not (exact or narrow_read) or not re.fullmatch(r"(?:LDS?|ST)(?:8|16|32)", op)
                         or not ARITHMETIC_OPERAND.fullmatch(raw)):
                     raise ValueError(f"Unexpected {symbol} access at {pc:#x}")
-                accesses[file][line].append((order, op, raw, symbol, width))
+                accesses[file][line].append((order, op, raw, symbol, size, (address - offset) * 8, width))
 
+    entries_by_function = defaultdict(set)
+    for address, (name, _) in module.entries.items():
+        entries_by_function[name].add(address & ~1)
     for path in sorted(lifted.glob("swd_funcs_*.c")):
         source = path.read_text(encoding="utf-8")
         lines = source.splitlines(keepends=True)
@@ -180,7 +207,8 @@ def port_scalar_globals(lifted, image_path, module, got):
         for line, operations in replacements.items():
             lines[line - 1] = direct_access(lines[line - 1], (item[1:] for item in sorted(operations)))
         numbered = ((i, line.rstrip("\n")) for i, line in enumerate(lines, 1))
-        for function, _, _, body in function_bodies(numbered):
+        original = source.splitlines()
+        for function, entry, _, body in function_bodies(numbered):
             setups = {}
             for i, (_, line) in enumerate(body):
                 if match := SETUP.fullmatch(COMMENT.sub("", line).strip()):
@@ -188,7 +216,19 @@ def port_scalar_globals(lifted, image_path, module, got):
                     if symbol:
                         setups[i] = symbol
             if setups:
-                unused = dead_setups([line for _, line in body], setups)
+                text = [line for _, line in body]
+                unused = dead_setups(text, setups)
+                if setups.keys() != unused:
+                    old_body = [(number, original[number - 1]) for number, _ in body]
+                    copies, stores = address_aliases(module, entry, entries_by_function[function],
+                                                    old_body, targets, literals)
+                    for i, (number, _) in enumerate(body):
+                        if number in copies:
+                            setups[i] = copies[number]
+                        if number in stores:
+                            text[i] = ""
+                            lines[number - 1] = ""
+                    unused = dead_setups(text, setups)
                 if setups.keys() != unused:
                     live = sorted({setups[i] for i in setups.keys() - unused})
                     raise ValueError(f"Remaining scalar addresses in {function}: {live}")
