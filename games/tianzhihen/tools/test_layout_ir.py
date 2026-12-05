@@ -53,6 +53,14 @@ L_10: RC_BLOCK(0x10u);
 """), [(0x10, "ST32", "sp + -0x4"), (0x12, "LD32", "sp + -0x4"),
         (0x14, "LD32", "arg0 + 0x10"), (0x16, "LD16", "load[arg0 + 0x10] + 0x2")])
 
+    def test_native_load_and_store_address_operand(self):
+        self.assertEqual(accesses("""
+L_10: RC_BLOCK(0x10u);
+  /*10*/ r1 = rc_ld32(r0 + 4u);
+  /*14*/ rc_st32(r0 + 8u, r1);
+  /*18*/ EXIT(r14);
+"""), [(0x10, "rc_ld32", "arg0 + 0x4"), (0x14, "rc_st32", "arg0 + 0x8")])
+
     def test_branch_join_drops_conflicting_base(self):
         self.assertEqual(accesses("""
 L_10: RC_BLOCK(0x10u);

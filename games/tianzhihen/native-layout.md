@@ -47,6 +47,7 @@ ORDER BY offset;
 | `Role[300]` | SWD `+0xf7748`，步长 `0xd8`。`+0x04/+0x08` 为 32 位坐标，`+0x10` 有一个 32 位状态字 | `PlayConsole` 在 `0x53c4a–0x53ca6` 计算索引并读取坐标，在 `0x53fec–0x53ff6` 修改状态位。下一命名对象 `sLayerHead` 位于 `+0x107468`，间距正好容纳 300 项。 |
 | `MainActor`、`gView` | 原玩家索引在 SWD `+0x1093ac`。原视口边界在 `+0xece28`，依次是左、上、右、下四个 32 位值 | `PlayConsole` 直接读取 `SwdGameState` 的索引与视口原点。地图渲染和场景脚本读写同一份原生边界。 |
 | `ROLE` 坐标前缀 | `+0xeea/+0xeec` 和 `+0xf06/+0xf08` 各有一对 16 位坐标，`+0x29d6` 是 16 位选择字段 | `ROLE::GetAbsXy` (`0x89808`) 选择坐标组。`AddPos`、`SetPos` 写入第一组，`SetPos` 还从 `+0xed4` 复制 28 字节到 `+0xef0`。类总大小待确认。 |
+| `ROLE` 战斗数据引用 | `_TAG_MAN2*` 和 `cGHOST*` 分别由 `+0x08`、`+0x10` 迁移到对象内的 `+0x2880`、`+0x2888`。怪物和队员数组的步长分别为 `0x2dfc`、`0x3218`。 | 角色初始化直接设置原生指针。战斗指令菜单、`SetLimit`、`IsMaxLimit`、护驾属性和招式选择直接使用这些指针。`ClearData` 从 `+0x292c` 清空 16 字节战斗状态。 [结构定义](src/main/cpp/swd_game_objects.h) · [访问点](tools/port_battle_roles.py) |
 | `SDL_Rect` | `x/y/w/h` 在 `+0x00/+0x04/+0x08/+0x0c`，各 32 位 | 两种 ABI 的布局一致，直接交给 ARM64 SDL2。 |
 | `SDL_Surface` | 原分配大小 `0x3c`。`+0x04` 是格式指针，`+0x08/+0x0c/+0x10` 是宽、高和行跨度，`+0x14` 是像素指针 | 宽、高、行跨度、像素指针和字形 `userdata` 直接取自 ARM64 SDL2 的表面。按钮、字体及主表面初始化均已切到原生字段。尚在迁移的游戏对象用旧槽位保存不透明的表面引用。 [表面实现](src/main/cpp/swd_sdl_surface.cpp) · [字段调用点](tools/port_surfaces.py) |
 | `SDL_PixelFormat`、`SDL_Palette` | 原格式对象的 `+0x09` 是每像素字节数，`+0x0c/+0x10/+0x14` 是 RGB 掩码 | 游戏直接读取原生格式的字节数和掩码，颜色映射及图片、字形解码使用 SDL 管理的原生调色板。已移除格式、调色板和颜色数组的旧副本和同步。[表面访问点](tools/port_surfaces.py) |
@@ -61,7 +62,7 @@ ORDER BY offset;
 
 玩家索引、视口边界、界面模式、输入锁、字体选项、前后台、暂停及存读档相关状态共 11 个全局对象，已移到原生 `SwdGameState`。转译代码与原生运行器通过同一份字段读写这些值。生成脚本清除原静态指针槽和数据导出。角色数组、其他对象及转译栈和堆仍由游戏地址空间持有。 [原生状态](src/main/cpp/swd_game_state.h) · [生成规则](tools/port_globals.py)
 
-`StringDBmap` 和 `sFSlot_idx` 使用原生 C++ 映射，分别存储字符串指针和存档槽对象指针。字符串解析、存档预览、存读档选择和退出清理查询同一份原生索引。保存文件的字段宽度继续沿用原格式。战斗角色对象开头的队员、怪物和其他关联数据引用仍使用四字节偏移，与现有角色和怪物数组步长共同使用。 [字符串索引](src/main/cpp/swd_string_db.cpp) · [存档索引](src/main/cpp/swd_save_slots.cpp) · [战斗对象](src/main/cpp/swd_initialization.cpp)
+`StringDBmap` 和 `sFSlot_idx` 使用原生 C++ 映射，分别存储字符串指针和存档槽对象指针。字符串解析、存档预览、存读档选择和退出清理查询同一份原生索引。保存文件的字段宽度继续沿用原格式。`ROLE` 中的队员数据副本、当前队员数据和怪物数据三个引用仍为四字节偏移。 [字符串索引](src/main/cpp/swd_string_db.cpp) · [存档索引](src/main/cpp/swd_save_slots.cpp) · [战斗对象](src/main/cpp/swd_initialization.cpp)
 
 ## JNI 和系统 API
 

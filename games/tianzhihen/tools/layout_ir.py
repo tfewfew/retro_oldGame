@@ -203,7 +203,7 @@ def memory_operation(operation, args):
         return None
     width = int(re.search(r"\d+", operation)[0]) // 8
     write = operation.startswith(("ST", "rc_st"))
-    return "write" if write else "read", width, operation.startswith("LDS"), args[operation.startswith("rc_")]
+    return "write" if write else "read", width, operation.startswith("LDS"), args[0]
 
 
 @dataclass(slots=True)

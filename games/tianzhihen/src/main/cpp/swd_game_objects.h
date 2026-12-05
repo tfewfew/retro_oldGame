@@ -11,6 +11,42 @@ typedef struct SwdFile SwdFile;
 typedef struct SwdButton SwdButton;
 typedef struct SwdSaveSlot SwdSaveSlot;
 typedef struct SwdFontFaces SwdFontFaces;
+typedef struct SwdGhost SwdGhost;
+typedef struct SwdManData2 {
+    uint32_t limit;
+} SwdManData2;
+
+// Both battle arrays place ROLE records on four-byte boundaries.
+typedef struct __attribute__((packed, aligned(4))) SwdBattleRole {
+    uint32_t party_data_offset, active_party_data_offset;
+    uint8_t reserved_08[4];
+    uint32_t monster_data_offset;
+    uint8_t reserved_10[4], base_stats[0xa8], reserved_bc[0x27c0];
+    uint32_t field_287c;
+    // Borrowed references loaded by LoadManData and LoadGhostData.
+    SwdManData2* man_data2;
+    SwdGhost* ghost;
+    uint8_t reserved_2890[0x9c], status[0x10], reserved_293c[0x28];
+    uint32_t field_2964, field_2968;
+    uint8_t reserved_296c[0x4c];
+    uint16_t field_29b8[2];
+    uint8_t reserved_29bc[0x298];
+    uint16_t field_2c54[3];
+    uint8_t reserved_2c5a[0x48];
+    uint16_t field_2ca2;
+    uint8_t reserved_2ca4[0x76];
+    uint16_t field_2d1a;
+    uint8_t reserved_2d1c[2];
+    uint16_t field_2d1e;
+    uint8_t reserved_2d20[0x46], field_2d66[0x10];
+    uint16_t field_2d76[4];
+    uint8_t reserved_2d7e[0x32];
+    uint16_t field_2db0;
+    uint8_t reserved_2db2[8];
+    uint8_t field_2dba;
+    uint8_t reserved_2dbb[0x41];
+} SwdBattleRole;
+
 typedef struct SwdWater {
     uint32_t width, height, x, y, map_width, map_height, scale, phase;
     int32_t* depths;

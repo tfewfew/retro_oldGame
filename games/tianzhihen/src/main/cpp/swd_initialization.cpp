@@ -276,38 +276,14 @@ void InitializeFont(Address address) {
     swd_set_font_screen_size(&font, 640, 480);
 }
 
-struct BattleRole {
-    Address party_data;
-    std::byte reserved_04[8];
-    Address monster_data;
-    std::byte reserved_10[4], base_stats[0xa8], reserved_bc[0x27c0];
-    std::uint32_t field_287c;
-    std::byte reserved_2880[0xac], status[0x10], reserved_293c[0x28];
-    std::uint32_t field_2964, field_2968;
-    std::byte reserved_296c[0x4c];
-    std::uint16_t field_29b8[2];
-    std::byte reserved_29bc[0x298];
-    std::uint16_t field_2c54[3];
-    std::byte reserved_2c5a[0x48];
-    std::uint16_t field_2ca2;
-    std::byte reserved_2ca4[0x76];
-    std::uint16_t field_2d1a;
-    std::byte reserved_2d1c[2];
-    std::uint16_t field_2d1e;
-    std::byte reserved_2d20[0x46], field_2d66[0x10];
-    std::uint16_t field_2d76[4];
-    std::byte reserved_2d7e[0x32];
-    std::uint16_t field_2db0;
-    std::byte reserved_2db2[8];
-    std::uint8_t field_2dba;
-    std::byte reserved_2dbb[0x41];
-};
-static_assert(sizeof(BattleRole) == 0x2dfc && offsetof(BattleRole, field_2d66) == 0x2d66 &&
-              offsetof(BattleRole, field_29b8) == 0x29b8 &&
-              offsetof(BattleRole, field_2dba) == 0x2dba);
+static_assert(sizeof(SwdBattleRole) == 0x2dfc && alignof(SwdBattleRole) == 4 &&
+              offsetof(SwdBattleRole, base_stats) == 0x14 &&
+              offsetof(SwdBattleRole, man_data2) == 0x2880 && offsetof(SwdBattleRole, ghost) == 0x2888 &&
+              offsetof(SwdBattleRole, status) == 0x292c && offsetof(SwdBattleRole, field_29b8) == 0x29b8 &&
+              offsetof(SwdBattleRole, field_2d66) == 0x2d66 && offsetof(SwdBattleRole, field_2dba) == 0x2dba);
 
 struct BattlePartyMember {
-    BattleRole role;
+    SwdBattleRole role;
     std::byte reserved_2dfc[0x3f4];
     std::uint16_t field_31f0;
     std::byte reserved_31f2[0x14];
@@ -316,9 +292,11 @@ struct BattlePartyMember {
 };
 static_assert(sizeof(BattlePartyMember) == 0x3218 && offsetof(BattlePartyMember, field_3206) == 0x3206);
 
-void InitializeBattleRole(BattleRole& role) {
-    std::ranges::fill(role.base_stats, std::byte{0});
-    std::ranges::fill(role.status, std::byte{0});
+void InitializeBattleRole(SwdBattleRole& role) {
+    role.man_data2 = nullptr;
+    role.ghost = nullptr;
+    std::ranges::fill(role.base_stats, 0);
+    std::ranges::fill(role.status, 0);
     role.field_287c = 0;
     role.field_2964 = 15;
     role.field_2968 = 1;
@@ -327,7 +305,7 @@ void InitializeBattleRole(BattleRole& role) {
     role.field_2ca2 = 0xffff;
     role.field_2d1a = 4;
     role.field_2d1e = 0;
-    std::ranges::fill(role.field_2d66, std::byte{0xff});
+    std::ranges::fill(role.field_2d66, 0xff);
     role.field_2d76[0] = 0;
     role.field_2d76[1] = 2;
     role.field_2d76[2] = 24;
@@ -342,12 +320,12 @@ void InitializeBattleParticipants() {
         auto& member = *StaticObject<BattlePartyMember>(kParty + index * sizeof(BattlePartyMember));
         InitializeBattleRole(member.role);
         member.field_31f0 = member.field_3206 = 0;
-        member.role.party_data = swd::ToGameOffset(swd_allocate_zeroed_buffer(60));
+        member.role.party_data_offset = swd::ToGameOffset(swd_allocate_zeroed_buffer(60));
     }
     for (std::size_t index = 0; index < 20; ++index) {
-        auto& monster = *StaticObject<BattleRole>(kMonsters + index * sizeof(BattleRole));
+        auto& monster = *StaticObject<SwdBattleRole>(kMonsters + index * sizeof(SwdBattleRole));
         InitializeBattleRole(monster);
-        monster.monster_data = swd::ToGameOffset(swd_allocate_zeroed_buffer(168));
+        monster.monster_data_offset = swd::ToGameOffset(swd_allocate_zeroed_buffer(168));
     }
 }
 

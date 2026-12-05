@@ -2137,19 +2137,19 @@ L_8df58: RC_BLOCK(0x8df58u);
   /*8df68*/ if (r2 != 0) goto L_8df80;
   /*8df6a*/ r3 = LD8((r3 + 0x2du));
   /*8df6e*/ if (r3 != 0) goto L_8df80;
-  /*8df70*/ r3 = LD32((r0 + 0x8u));
+  /*8df70*/ SwdManData2* man_data2 = ((const SwdBattleRole*)(m + r0))->man_data2;
   /*8df72*/ r2 = ADDS(r1, 0x1u, 0);
   /*8df74*/ ;
   /*8df76*/ if (fz) { r2 = 0x30u; }
-  /*8df78*/ if (fz) { ST32((r3 + 0x0u), r2); }
+  /*8df78*/ if (fz) { man_data2->limit = r2; }
   /*8df7a*/ if (fz) { goto L_8df80; }
   /*8df7c*/ if (r1 != 0) goto L_8df84;
-  /*8df7e*/ ST32((r3 + 0x0u), r1);
+  /*8df7e*/ man_data2->limit = r1;
 L_8df80: RC_BLOCK(0x8df80u);
   /*8df80*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 12u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; }
   /*8df82*/ EXIT(r14);
 L_8df84: RC_BLOCK(0x8df84u);
-  /*8df84*/ r2 = LD32((r3 + 0x0u));
+  /*8df84*/ r2 = man_data2->limit;
   /*8df86*/ (void)ADDS(r2, 0xffffffd0u, 1);
   /*8df88*/ if ((!fz && fn == fv)) { { RC_TICK(); goto L_8df80; } }
   /*8df8a*/ (void)ADDS(r1, 0xffffffffu, 1);
@@ -2159,7 +2159,7 @@ L_8df84: RC_BLOCK(0x8df84u);
   /*8df94*/ (void)ADDS(r1, ~r4, 1);
   /*8df96*/ ;
   /*8df98*/ if ((fn == fv)) { r2 = 0x30u; }
-  /*8df9a*/ if ((fn == fv)) { ST32((r3 + 0x0u), r2); }
+  /*8df9a*/ if ((fn == fv)) { man_data2->limit = r2; }
   /*8df9c*/ if ((fn == fv)) { goto L_8dfe4; }
   /*8df9e*/ r5 = r0 + 0x2980u;
   /*8dfa2*/ s->ext[12] = r4;
@@ -2178,21 +2178,21 @@ L_8df84: RC_BLOCK(0x8df84u);
   /*8dfce*/ FCMP(FS(15), 0.0);
   /*8dfd2*/ fn = s->fpscr >> 31; fz = (s->fpscr >> 30) & 1; fc = (s->fpscr >> 29) & 1; fv = (s->fpscr >> 28) & 1;
   /*8dfd6*/ r2 = r2 + r4;
-  /*8dfd8*/ ST32((r3 + 0x0u), r2);
+  /*8dfd8*/ man_data2->limit = r2;
   /*8dfda*/ ;
   /*8dfdc*/ if (fz) { r3 = LD32((r5 + 0x2cu)); }
   /*8dfde*/ if (!fz) { r3 = 0x0u; }
   /*8dfe0*/ if (fz) { r3 = r3 + r1; }
   /*8dfe2*/ ST32((r5 + 0x2cu), r3);
 L_8dfe4: RC_BLOCK(0x8dfe4u);
-  /*8dfe4*/ r3 = LD32((r0 + 0x8u));
-  /*8dfe6*/ r2 = LD32((r3 + 0x0u));
+  /*8dfe4*/ man_data2 = ((const SwdBattleRole*)(m + r0))->man_data2;
+  /*8dfe6*/ r2 = man_data2->limit;
   /*8dfe8*/ (void)ADDS(r2, 0xffffffd0u, 1);
   /*8dfea*/ if ((fz || fn != fv)) { { RC_TICK(); goto L_8df80; } }
   /*8dfec*/ /* =8e008 */ r2 = 0x51486u;
   /*8dfee*/ { uint32_t r_ = 0x30u; NZ(r_); r1 = r_; }
   /*8dff0*/ r0 = 0x2fdu;
-  /*8dff4*/ ST32((r3 + 0x0u), r1);
+  /*8dff4*/ man_data2->limit = r1;
   /*8dff6*/ r2 = r2 + (B + 0x8dffau);
   /*8dff8*/ r2 = LD32((r2 + 0x0u));
   /*8dffa*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 12u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; }
@@ -2209,8 +2209,7 @@ void swd_f_0008e00c(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
 L_8e00c: RC_BLOCK(0x8e00cu);
-  /*8e00c*/ r3 = LD32((r0 + 0x8u));
-  /*8e00e*/ r0 = LD32((r3 + 0x0u));
+  /*8e00e*/ r0 = ((const SwdBattleRole*)(m + r0))->man_data2->limit;
   /*8e010*/ r3 = ADDS(r0, 0xffffffcfu, 1);
   /*8e014*/ r0 = ADDS(~r3, 0x0u, 1);
   /*8e016*/ r0 = ADDS(r0, r3, fc);

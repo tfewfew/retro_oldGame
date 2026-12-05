@@ -4,6 +4,7 @@ from collections import defaultdict
 
 from bind_imports import clear_image_slots
 from extract_static import BASES
+from port_battle_roles import port_battle_role_source
 from port_display import (DISPLAY_IMPORTS, DISPLAY_RESUME_POINTS, NATIVE_DISPLAY_ENTRIES,
                           REMOVED_DISPLAY_ENTRIES, port_display_source)
 from port_events import EVENT_RESUME_POINTS, port_event_source, replace_instructions
@@ -186,6 +187,7 @@ def prune_body(source, module, address, audio_resumes, stream_resumes, native_re
         source = port_standalone_streams(source, address, stream_resumes)
         source = port_font_source(source, address)
         source = port_game_object_source(source, address)
+        source = port_battle_role_source(source)
         source = port_media_source(source, address, audio_resumes)
     return port_stdio_source(source, module)
 
@@ -216,7 +218,7 @@ def port_android(lifted, image_path):
             if re.search(r"\bswd_font_\w+\(", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_font.h"\n', 1)
-            if re.search(r"\b(?:SwdWater|SwdEffect|SwdFont|SwdBattleField|SwdSaveSlot|swd_(?:insert|set)_string|"
+            if re.search(r"\b(?:SwdWater|SwdEffect|SwdFont|SwdBattleField|SwdBattleRole|SwdSaveSlot|swd_(?:insert|set)_string|"
                          r"swd_(?:set_|discard_)?save_slot|"
                          r"swd_initialize_(?:file|button)|swd_head_water|swd_main_effect)\b", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
