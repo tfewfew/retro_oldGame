@@ -1202,7 +1202,6 @@ void swd_f_00098d4c(rc_state *s);
 void swd_f_00098e9c(rc_state *s);
 void swd_f_00098ff0(rc_state *s);
 void swd_f_0009904c(rc_state *s);
-void swd_f_000994fc(rc_state *s);
 void swd_f_00099544(rc_state *s);
 void swd_f_000995fc(rc_state *s);
 void swd_f_00099680(rc_state *s);

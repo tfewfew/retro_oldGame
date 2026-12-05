@@ -9,7 +9,6 @@ extern "C" {
 
 typedef struct SwdFile SwdFile;
 typedef struct SwdButton SwdButton;
-typedef struct SwdSaveSlot SwdSaveSlot;
 typedef struct SwdFontFaces SwdFontFaces;
 typedef struct SwdAnimationFrame SwdAnimationFrame;
 typedef struct SwdItemProperty SwdItemProperty;
@@ -44,6 +43,19 @@ typedef struct SwdBattleItemData {
 } SwdBattleItemData;
 
 typedef SwdBattleItemData SwdOpponentData;
+
+typedef struct SwdSaveSlot {
+    int32_t index;
+    int16_t party_preview[4][4];
+    uint32_t field_24, field_28, field_2c, field_30;
+    uint16_t status;
+    uint8_t reserved_36[0x298 - 0x36];
+    uint16_t* thumbnail_pixels;
+    char* timestamp_text;
+    char* location_text;
+    uint8_t* progress_data;
+    char* play_time_text;
+} SwdSaveSlot;
 
 struct rc_state;
 void swd_read_battle_item_data(struct rc_state* state);
@@ -253,7 +265,7 @@ void swd_effect_view(SwdEffect* effect, int32_t left, int32_t top, int32_t width
 int swd_insert_string(int32_t index, char* text);
 void swd_set_string(int32_t index, char* text);
 SwdSaveSlot* swd_save_slot(int32_t index);
-void swd_set_save_slot(int32_t index, SwdSaveSlot* slot);
+SwdSaveSlot* swd_prepare_save_slot(int32_t index);
 void swd_discard_save_slot(int32_t index);
 
 #ifdef __cplusplus

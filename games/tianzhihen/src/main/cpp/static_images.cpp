@@ -12409,7 +12409,6 @@ constexpr StaticExport swd_exports[] = {
     {"_Z8DrawSlotbii", 0x659a9e5, true},
     {"_Z8DrawTObjv", 0x65c6ee1, true},
     {"_Z8FlyMagicPiS_iiiiiii", 0x655d285, true},
-    {"_Z8FreeSlotP9_FileSlot", 0x65994fd, true},
     {"_Z8GetAngleiiiiPi", 0x65cf1bd, true},
     {"_Z8GotoPropiP6_prop_PS0_", 0x65a03d9, true},
     {"_Z8Init_SeeP8_TAG_FAM", 0x6588c41, true},

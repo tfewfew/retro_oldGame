@@ -25,7 +25,7 @@ from port_role_data import FIELDS as ROLE_DATA_FIELDS, NATIVE_PATHS as NATIVE_RO
 from port_role_members import (FIELDS as ROLE_MEMBER_FIELDS, ROLE_MEMBER_RESUMES, port_role_instructions,
                                port_role_members)
 from port_role_particles import port_role_particles
-from port_save_slots import REMOVED_SAVE_SLOT_ENTRIES, port_save_slot_source
+from port_save_slots import REMOVED_SAVE_SLOT_ENTRIES, port_save_slot_fields, port_save_slot_source
 from port_runtime import (NATIVE_RUNTIME, REMOVED_RUNTIME, RUNTIME_IMPORTS, port_runtime_source,
                           replace_direct_calls)
 from port_stdio import REMOVED_STDIO, STDIO_IMPORTS, port_stdio_source
@@ -226,6 +226,7 @@ def port_android(lifted, image_path):
 
             updated = port_native_calls(FUNCTION.sub(port, source))
             if module == "swd":
+                updated = FUNCTION.sub(lambda match: port_save_slot_fields(match[0], int(match[2], 16)), updated)
                 updated = FUNCTION.sub(lambda match: port_role_data_source(match[0], role_data_sites), updated)
                 updated = FUNCTION.sub(lambda match: port_role_instructions(match[0], int(match[2], 16)), updated)
                 updated = FUNCTION.sub(lambda match: port_role_particles(match[0], int(match[2], 16)), updated)
@@ -243,7 +244,7 @@ def port_android(lifted, image_path):
                                           '#include "swd_decls.h"\n#include "swd_animation_cache.h"\n', 1)
             if re.search(r"\b(?:SwdWater|SwdEffect|SwdFont|SwdBattleField|SwdBattleRole|SwdBattlePartyMember|SwdRoleZoom|"
                          r"SwdParticle(?:Effect)?|SwdBattleItemData|SwdSaveSlot|swd_(?:insert|set)_string|swd_read_battle_item_data|"
-                         r"swd_(?:set_|discard_)?save_slot|"
+                         r"swd_(?:prepare_|discard_)?save_slot|"
                          r"swd_initialize_(?:file|button)|swd_head_water|swd_main_effect)\b", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_game_objects.h"\n', 1)
