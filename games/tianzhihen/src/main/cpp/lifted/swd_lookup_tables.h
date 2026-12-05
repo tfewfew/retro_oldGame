@@ -14,3 +14,5 @@ extern const float swd_lookup_bezier_basis[16];
 extern const float swd_lookup_bezier_derivative[16];
 extern const uint32_t swd_lookup_equipment_types[11];
 extern const uint32_t swd_lookup_glass_colors[18];
+extern const int16_t swd_lookup_flight_y_offsets[8];
+extern const int16_t swd_lookup_flight_x_offsets[8];

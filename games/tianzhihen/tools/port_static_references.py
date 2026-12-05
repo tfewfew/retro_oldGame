@@ -13,7 +13,7 @@ from port_fx_callbacks import FX_CALLBACK_SLOTS, FX_TABLE_SLOT, port_fx_callback
 from port_globals import BLIT_GLOBALS, port_blit_globals
 from port_got_slots import (MOD_PATH_SLOT, port_mod_path_prefix, retired_callback_regions, retired_cursor_regions,
                             unused_got_regions)
-from port_lookup_tables import TABLES
+from port_lookup_tables import LOOKUP_RETIRED_POOLS, TABLES
 from port_menu_callbacks import port_menu_callbacks
 from port_pixel_callbacks import CALLBACK_SLOTS, port_pixel_callbacks
 from port_save_slots import TIMESTAMP_TEMPLATE, TIMESTAMP_TEMPLATE_ADDRESS
@@ -219,6 +219,10 @@ def port_static_references(lifted, image_path, got):
                                          *EXCEPTION_SECTION_SLOTS, *EXCEPTION_SECTION_POOLS))
     for _, address, slot, _, _, data_format in TABLES:
         regions.update(((address, struct.calcsize("<" + data_format)), (slot, 4)))
+    for pool, value in LOOKUP_RETIRED_POOLS.items():
+        if read_word(module.initial, pool, 4) != value:
+            raise ValueError(f"Changed lookup table displacement at {pool:#x}")
+        regions.add((pool, 4))
     timestamp = (TIMESTAMP_TEMPLATE_ADDRESS, len(TIMESTAMP_TEMPLATE))
     if read_word(module.initial, *timestamp) != int.from_bytes(TIMESTAMP_TEMPLATE, "little"):
         raise ValueError("Unexpected save timestamp template")

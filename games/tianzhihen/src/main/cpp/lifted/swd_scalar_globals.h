@@ -86,6 +86,7 @@ extern uint32_t swd_sy;
 extern uint32_t swd_tx;
 extern uint32_t swd_ty;
 extern uint8_t* swd_ltObj;
+extern uint32_t swd_DeathHitMan;
 extern uint32_t swd_fPTR;
 extern uint32_t swd_gig_random_pos_reg;
 extern uint32_t swd_mousexz;

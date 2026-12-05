@@ -84,6 +84,7 @@ uint32_t swd_sy = 0x0u;
 uint32_t swd_tx = 0x0u;
 uint32_t swd_ty = 0x0u;
 uint8_t* swd_ltObj = 0;
+uint32_t swd_DeathHitMan = 0x0u;
 uint32_t swd_fPTR = 0x0u;
 uint32_t swd_gig_random_pos_reg = 0x0u;
 uint32_t swd_mousexz = 0x0u;

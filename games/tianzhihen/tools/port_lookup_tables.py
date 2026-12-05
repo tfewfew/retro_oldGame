@@ -18,8 +18,11 @@ TABLES = (
     ("benzierdrvt", 0xe1088, 0xdf4b0, "bezier_derivative", "float", "16f"),
     ("equipType", 0xe1804, 0xe0778, "equipment_types", "uint32_t", "11I"),
     ("GlassColor", 0xe63ec, 0xe0204, "glass_colors", "uint32_t", "18I"),
+    ("FlyPosY1", 0xe6448, 0xe02f0, "flight_y_offsets", "int16_t", "8h"),
+    ("FlyPosX1", 0xe6458, 0xe02f4, "flight_x_offsets", "int16_t", "8h"),
     ("_lzo_crc32_table", 0xdc114, 0xdf490, None, None, "256I"),
 )
+LOOKUP_RETIRED_POOLS = {0x83a50: 0x5c944, 0x83a54: 0x5c93e}
 
 
 def crc_table_word(value):
@@ -142,6 +145,11 @@ LOOKUP_CHANGES = {
     0x7a358: {
         **dict.fromkeys((0x7a402, 0x7a410, 0x7a412, 0x7a414), ""),
         0x7a418: "swd_curve_weights(m + r2, swd_lookup_spline_basis, FS(15));",
+    },
+    0x837e4: {
+        **dict.fromkeys((0x8399e, 0x839a6, 0x839a8, 0x839aa, 0x839b2, 0x839b4), ""),
+        0x839ba: "r10 = (uint32_t)(int32_t)swd_lookup_flight_y_offsets[r14];",
+        0x839be: "r3 = (uint32_t)(int32_t)swd_lookup_flight_x_offsets[r14];",
     },
     0xa67c0: {
         **dict.fromkeys((0xa67d6, 0xa67dc, 0xa67de), ""),

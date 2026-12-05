@@ -3,6 +3,7 @@
 #include "swd_decls.h"
 #include "swd_runtime.h"
 #include "swd_game_objects.h"
+#include "swd_lookup_tables.h"
 
 /* _ZN8MAN_ROLE10Attack_AllER4ROLEi */
 void swd_f_00082120(rc_state *s) {
@@ -2497,17 +2498,11 @@ L_83970: RC_BLOCK(0x83970u);
 L_83996: RC_BLOCK(0x83996u);
   /*83996*/ r14 = LD16((r10 + 0x10u));
   /*8399a*/ r12 = 0x1u;
-  /*8399e*/ /* =83a50 */ r10 = 0x5c944u;
   /*839a2*/ r14 = r14 & 0x7u;
-  /*839a6*/ /* =83a54 */ r3 = 0x5c93eu;
-  /*839a8*/ r10 = r10 + (B + 0x839acu);
-  /*839aa*/ r10 = (B + 0xe6448u) /* FlyPosY1 */;
   /*839ae*/ r11 = LDS16((r4 + 0xeecu));
-  /*839b2*/ r3 = r3 + (B + 0x839b6u);
-  /*839b4*/ r3 = (B + 0xe6458u) /* FlyPosX1 */;
   /*839b6*/ r0 = LDS16((sp + 0x28u));
-  /*839ba*/ r10 = LDS16((r10 + (r14 << 1)));
-  /*839be*/ r3 = LDS16((r3 + (r14 << 1)));
+  /*839ba*/ r10 = (uint32_t)(int32_t)swd_lookup_flight_y_offsets[r14];
+  /*839be*/ r3 = (uint32_t)(int32_t)swd_lookup_flight_x_offsets[r14];
   /*839c2*/ r14 = 0x34u;
   /*839c6*/ r10 = r10 + r11;
   /*839c8*/ r11 = LDS16((r4 + 0xeeau));

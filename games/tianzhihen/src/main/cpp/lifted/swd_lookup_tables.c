@@ -419,3 +419,11 @@ const uint32_t swd_lookup_glass_colors[18] = {
     4294967288, 4294967288, 1, 31, 31, 1, 14, 18, 7, 2, 24, 31,
     31, 13, 9, 21, 14, 8,
 };
+
+const int16_t swd_lookup_flight_y_offsets[8] = {
+    -100, 100, 0, 0, -50, -50, 50, 50,
+};
+
+const int16_t swd_lookup_flight_x_offsets[8] = {
+    0, 0, -120, 120, -70, 70, -70, 70,
+};
