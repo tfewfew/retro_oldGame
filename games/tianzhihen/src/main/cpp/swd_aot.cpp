@@ -7,6 +7,7 @@
 #include <iterator>
 #include <mutex>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -32,7 +33,7 @@ using swd::Address;
 
 constexpr Address kStackBase = 0x00800000;
 constexpr Address kStackSize = 1u << 20;
-constexpr Address kStackTop = kStackBase + kStackSize - 64;
+constexpr std::size_t kStackEndPadding = 64;
 constexpr Address kReturnAddress = 0x00f00000;
 constexpr Address kStackGuard = 0xdf494;
 constexpr Address kHeapBase = 0x02000000;
@@ -42,6 +43,7 @@ constexpr std::size_t kPixelsSize = 128u << 20;
 
 struct GameStorage {
     armbat::GuestArena arena;
+    std::span<std::uint8_t> stack;
     swd::GameAllocator heap;
     swd::GameAllocator pixels;
     armbat::GuestMemory mappings{arena, 0x20000000, 0xc0000000, 0xc0000000, 0xc0000000};
@@ -76,11 +78,11 @@ std::string_view TrimArchiveFilename(std::string_view filename) {
 constexpr std::uint32_t kRoles = 0xf7748;
 constexpr std::uint32_t kRoleCount = 300;
 
-rc_fn FindGameFunction(Address pc) {
-    const auto offset = pc - swd_base;
+rc_fn FindGameFunction(std::uintptr_t pc, std::uintptr_t module) {
+    const auto offset = pc - module;
     const auto* first = swd_module.funcs;
     const auto* end = first + swd_module.count;
-    const auto* found = std::lower_bound(first, end, offset, [](const rc_func& fn, Address addr) {
+    const auto* found = std::lower_bound(first, end, offset, [](const rc_func& fn, std::uintptr_t addr) {
         return fn.addr < addr;
     });
     return found != end && found->addr == offset ? found->fn : nullptr;
@@ -103,6 +105,7 @@ void InitializeGameStorage() {
     if (!arena.Map(kHeapBase, kHeapSize) || !arena.Map(kPixelsBase, kPixelsSize)) {
         throw std::runtime_error("Unable to map Tianzhihen game heaps");
     }
+    storage.stack = {reinterpret_cast<std::uint8_t*>(arena.Ptr(kStackBase)), kStackSize - kStackEndPadding};
     storage.heap.Initialize(arena.Ptr(kHeapBase), kHeapSize);
     storage.pixels.Initialize(arena.Ptr(kPixelsBase), kPixelsSize);
     for (const auto& content : image.contents) {
@@ -184,35 +187,56 @@ std::optional<std::string_view> ReadGameString(const char* pointer) {
     return length < PATH_MAX ? std::optional(std::string_view(pointer, length)) : std::nullopt;
 }
 
-Address GameCode::Call(Address offset, std::initializer_list<Address> arguments) {
-    std::fill(std::begin(registers_.r), std::end(registers_.r), 0);
-    const auto register_count = std::min<std::size_t>(arguments.size(), 4);
-    std::copy_n(arguments.begin(), register_count, registers_.r);
+GameCode::Argument GameCode::Argument::Pointer(const void* address) {
+    return Argument(reinterpret_cast<std::uintptr_t>(address), true);
+}
 
-    const auto bytes = (arguments.size() - register_count) * sizeof(Address);
-    if (bytes > kStackTop - kStackBase) {
+std::uint32_t GameCode::Argument::Word() const {
+    if (pointer_ && value_) {
+        const auto offset = ToGameOffset(reinterpret_cast<const void*>(value_));
+        if (!offset) {
+            throw std::invalid_argument("Tianzhihen pointer is outside the game memory");
+        }
+        return offset;
+    }
+    return static_cast<std::uint32_t>(value_);
+}
+
+std::uint32_t GameCode::Call(Address entry, std::initializer_list<Argument> arguments) {
+    const auto stack = Storage().stack;
+    const auto register_count = std::min<std::size_t>(arguments.size(), 4);
+    const auto stack_words = arguments.size() - register_count;
+    if (stack_words > stack.size() / sizeof(std::uint32_t)) {
         throw std::runtime_error("Tianzhihen entry arguments exceed the game stack");
     }
-    registers_.r[13] = (kStackTop - bytes) & ~Address{7};
-    if (bytes) {
-        std::memcpy(GameArena().Ptr(registers_.r[13]), arguments.begin() + register_count, bytes);
+    const auto stack_bytes = stack_words * sizeof(std::uint32_t);
+
+    registers_.memory = g_mem;
+    registers_.stack = stack.data() + ((stack.size() - stack_bytes) & ~std::size_t{7});
+    std::fill(std::begin(registers_.r), std::end(registers_.r), 0);
+    for (std::size_t index = 0; index < register_count; ++index) {
+        registers_.r[index] = arguments.begin()[index].Word();
     }
-    registers_.r[14] = kReturnAddress;
+    for (std::size_t index = 0; index < stack_words; ++index) {
+        rc_st32(registers_.stack + index * sizeof(std::uint32_t), arguments.begin()[register_count + index].Word());
+    }
+    registers_.link = kReturnAddress;
     registers_.cpsr = 0x10;
-    Address pc = swd_base + offset;
-    rc_set_pc(&registers_, pc);
-    while (pc != kReturnAddress) {
-        const auto function = FindGameFunction(pc);
+    const auto module = rc_instruction_address(&registers_, swd_base);
+    const auto stop = rc_instruction_address(&registers_, kReturnAddress);
+    rc_set_pc(&registers_, module + entry);
+    while (registers_.pc != stop) {
+        const auto pc = registers_.pc;
+        const auto* frame = registers_.stack;
+        const auto function = FindGameFunction(pc, module);
         if (function) {
             function(&registers_);
-            const auto next = rc_get_pc(&registers_);
-            if (next != pc) {
-                pc = next;
+            if (registers_.pc != pc || registers_.stack != frame) {
                 continue;
             }
         }
-        ARMBAT_LOG_ERROR("SwdAot", "Call %08x stopped at %08x (lr=%08x)",
-                        offset, pc, registers_.r[14]);
+        ARMBAT_LOG_ERROR("SwdAot", "Call %08x stopped at %p (link=%08x)",
+                        entry, reinterpret_cast<void*>(pc), registers_.link);
         throw std::runtime_error("Tianzhihen game call failed");
     }
     return registers_.r[0];
@@ -297,13 +321,7 @@ extern "C" void swd_copy_obb_entry(char* output, std::size_t capacity) {
     std::memcpy(destination, obb_entry.c_str(), obb_entry.size() + 1);
 }
 
-extern "C" int rc_call(rc_state* state, std::uint32_t ret, std::uint32_t sp) {
-    // Propagate the saved guest state to the CPU dispatcher. The generated
-    // entry table also contains the return addresses used to resume callers.
-    return rc_get_pc(state) != ret || state->r[13] != sp;
-}
-
 extern "C" void rc_bad_entry(rc_state* state) {
-    ARMBAT_LOG_ERROR("SwdAot", "invalid entry at %08x", rc_get_pc(state));
+    ARMBAT_LOG_ERROR("SwdAot", "invalid entry at %p", reinterpret_cast<void*>(state->pc));
     std::abort();
 }

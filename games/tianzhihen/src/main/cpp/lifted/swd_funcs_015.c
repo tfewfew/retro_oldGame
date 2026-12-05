@@ -8,13 +8,13 @@ void swd_f_0007e688(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7e688u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7e688u) switch (rc_entry_offset(s, B)) {
     case 0x7e6c8u: goto L_7e6c8;
     case 0x7e6d6u: goto L_7e6d6;
     default: rc_bad_entry(s); return;
   }
 L_7e688: RC_BLOCK(0x7e688u);
-  /*7e688*/ { uint32_t a_ = (r13 - 24u); uint32_t w_ = (r13 - 24u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r6); ST32(a_ + 16u, r7); ST32(a_ + 20u, r14); r13 = w_; }
+  /*7e688*/ { uint8_t *a_ = (sp - 24u); uint8_t *w_ = (sp - 24u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r6); ST32(a_ + 16u, r7); ST32(a_ + 20u, r14); sp = w_; }
   /*7e68a*/ r3 = r0 + 0x31c0u;
   /*7e68e*/ r6 = r0 + 0x2dc0u;
   /*7e692*/ r7 = r0 + 0x2c80u;
@@ -48,7 +48,7 @@ L_7e6d6: RC_BLOCK(0x7e6d6u);
   /*7e6d6*/ r0 = r6 + 0x38u;
   /*7e6da*/ r1 = r4;
   /*7e6dc*/ { uint32_t r_ = 0xa8u; NZ(r_); r2 = r_; }
-  /*7e6de*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 24u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v6_ = LD32(a_ + 12u); uint32_t v7_ = LD32(a_ + 16u); uint32_t v14_ = LD32(a_ + 20u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r14 = v14_; }
+  /*7e6de*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v6_ = LD32(a_ + 12u); uint32_t v7_ = LD32(a_ + 16u); uint32_t v14_ = LD32(a_ + 20u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r14 = v14_; }
   /*7e6e2*/ { r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
@@ -60,19 +60,19 @@ void swd_f_0007e6e8(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7e6e8u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7e6e8u) switch (rc_entry_offset(s, B)) {
     case 0x7e6feu: goto L_7e6fe;
     case 0x7e7e6u: goto L_7e7e6;
     default: rc_bad_entry(s); return;
   }
 L_7e6e8: RC_BLOCK(0x7e6e8u);
-  /*7e6e8*/ { uint32_t a_ = (r13 - 36u); uint32_t w_ = (r13 - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); r13 = w_; }
+  /*7e6e8*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
   /*7e6ec*/ r6 = r0 + 0x2dc0u;
-  /*7e6f0*/ r13 = r13 - 0xcu;
+  /*7e6f0*/ sp = sp - 0xcu;
   /*7e6f2*/ r5 = r3;
   /*7e6f4*/ r4 = r0;
   /*7e6f6*/ r10 = r1;
-  /*7e6f8*/ ST32((r13 + 0x4u), r2);
+  /*7e6f8*/ ST32((sp + 0x4u), r2);
   /*7e6fa*/ r14 = B + 0x7e6ffu; CALL(swd_f_0007e688, B + 0x7e689u, B + 0x7e6ffu);
 L_7e6fe: RC_BLOCK(0x7e6feu);
   /*7e6fe*/ { uint32_t r_ = 0x1u; NZ(r_); r3 = r_; }
@@ -107,7 +107,7 @@ L_7e6fe: RC_BLOCK(0x7e6feu);
   /*7e76a*/ ST32((r4 + 0xf04u), r12);
   /*7e76e*/ ST32((r4 + 0xf08u), r7);
   /*7e772*/ r2 = LD8((r5 + 0x1au));
-  /*7e774*/ ST32((r13 + 0x0u), r3);
+  /*7e774*/ ST32((sp + 0x0u), r3);
   /*7e776*/ r3 = r10;
   /*7e778*/ ST8((r6 + 0x12u), r2);
   /*7e77a*/ r2 = LD32((r4 + 0x0u));
@@ -122,7 +122,7 @@ L_7e77c: RC_BLOCK(0x7e77cu);
   /*7e792*/ ST32((r2 - 0xcu), r7);
   /*7e796*/ ST32((r2 - 0x8u), r0);
   /*7e79a*/ ST32((r2 - 0x4u), r1);
-  /*7e79e*/ r1 = LD32((r13 + 0x0u));
+  /*7e79e*/ r1 = LD32((sp + 0x0u));
   /*7e7a0*/ (void)ADDS(r3, ~r1, 1);
   /*7e7a2*/ if (!fz) { { RC_TICK(); goto L_7e77c; } }
   /*7e7a4*/ r0 = LD32((r3 + 0x4u));
@@ -133,7 +133,7 @@ L_7e77c: RC_BLOCK(0x7e77cu);
   /*7e7b4*/ ST32((r2 + 0x4u), r0);
   /*7e7b6*/ ST32((r2 + 0x0u), r12);
   /*7e7ba*/ ST32((r2 + 0x8u), r3);
-  /*7e7bc*/ r2 = LD32((r13 + 0x4u));
+  /*7e7bc*/ r2 = LD32((sp + 0x4u));
   /*7e7be*/ r3 = LD32((r4 + 0x0u));
   /*7e7c0*/ ST32((r4 + 0x4u), r10);
   /*7e7c4*/ ST32((r4 + 0x8u), r2);
@@ -212,8 +212,8 @@ L_7e872: RC_BLOCK(0x7e872u);
   /*7e872*/ { uint32_t r_ = 0x1u; NZ(r_); r3 = r_; }
   /*7e874*/ ST8((r6 + 0x18u), r3);
 L_7e876: RC_BLOCK(0x7e876u);
-  /*7e876*/ r13 = r13 + 0xcu;
-  /*7e878*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*7e876*/ sp = sp + 0xcu;
+  /*7e878*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -254,7 +254,7 @@ void swd_f_0007e8a0(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7e8a0u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7e8a0u) switch (rc_entry_offset(s, B)) {
     case 0x7e8c6u: goto L_7e8c6;
     case 0x7e8ceu: goto L_7e8ce;
     case 0x7e8d4u: goto L_7e8d4;
@@ -263,7 +263,7 @@ void swd_f_0007e8a0(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_7e8a0: RC_BLOCK(0x7e8a0u);
-  /*7e8a0*/ { uint32_t a_ = (r13 - 24u); uint32_t w_ = (r13 - 24u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r14); r13 = w_; }
+  /*7e8a0*/ { uint8_t *a_ = (sp - 24u); uint8_t *w_ = (sp - 24u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r14); sp = w_; }
   /*7e8a4*/ r5 = r0 + 0x2dc0u;
   /*7e8a8*/ r4 = r0;
   /*7e8aa*/ { uint32_t r_ = 0x0u; NZ(r_); r6 = r_; }
@@ -373,7 +373,7 @@ L_7e9c2: RC_BLOCK(0x7e9c2u);
   /*7e9c2*/ r0 = r7;
   /*7e9c4*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
   /*7e9c6*/ { uint32_t r_ = 0x98u; NZ(r_); r2 = r_; }
-  /*7e9c8*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v14_ = LD32(a_ + 20u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r14 = v14_; }
+  /*7e9c8*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v14_ = LD32(a_ + 20u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r14 = v14_; }
   /*7e9cc*/ { r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); EXIT(r14); }
 L_7e9d0: RC_BLOCK(0x7e9d0u);
   /*7e9d0*/ /* =7e9e8 */ r0 = 0x60e42u;
@@ -396,13 +396,13 @@ void swd_f_0007e9f4(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7e9f4u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7e9f4u) switch (rc_entry_offset(s, B)) {
     case 0x7ea04u: goto L_7ea04;
     case 0x7ea0au: goto L_7ea0a;
     default: rc_bad_entry(s); return;
   }
 L_7e9f4: RC_BLOCK(0x7e9f4u);
-  /*7e9f4*/ { uint32_t a_ = (r13 - 24u); uint32_t w_ = (r13 - 24u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r6); ST32(a_ + 16u, r7); ST32(a_ + 20u, r14); r13 = w_; }
+  /*7e9f4*/ { uint8_t *a_ = (sp - 24u); uint8_t *w_ = (sp - 24u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r6); ST32(a_ + 16u, r7); ST32(a_ + 20u, r14); sp = w_; }
   /*7e9f6*/ r5 = r0 + 0x2dc0u;
   /*7e9fa*/ r5 = ADDS(r5, 0x38u, 0);
   /*7e9fc*/ r4 = r0;
@@ -455,7 +455,7 @@ L_7ea0a: RC_BLOCK(0x7ea0au);
   /*7ea6a*/ r2 = LD16((r3 + 0x1eu));
   /*7ea6c*/ ST8((r5 + 0x39u), r2);
   /*7ea70*/ ST32((r4 + 0x4u), r3);
-  /*7ea72*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 24u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v6_ = LD32(a_ + 12u); uint32_t v7_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; EXIT(v15_); }
+  /*7ea72*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v6_ = LD32(a_ + 12u); uint32_t v7_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -466,7 +466,7 @@ void swd_f_0007ea74(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7ea74u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7ea74u) switch (rc_entry_offset(s, B)) {
     case 0x7ea9cu: goto L_7ea9c;
     case 0x7eaa4u: goto L_7eaa4;
     case 0x7eaaau: goto L_7eaaa;
@@ -475,7 +475,7 @@ void swd_f_0007ea74(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_7ea74: RC_BLOCK(0x7ea74u);
-  /*7ea74*/ { uint32_t a_ = (r13 - 32u); uint32_t w_ = (r13 - 32u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r14); r13 = w_; }
+  /*7ea74*/ { uint8_t *a_ = (sp - 32u); uint8_t *w_ = (sp - 32u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r14); sp = w_; }
   /*7ea78*/ r9 = r0 + 0x2dc0u;
   /*7ea7c*/ r4 = r0;
   /*7ea7e*/ { uint32_t r_ = 0x0u; NZ(r_); r6 = r_; }
@@ -612,7 +612,7 @@ L_7eb16: RC_BLOCK(0x7eb16u);
   /*7ebec*/ r2 = LD16((r2 + 0x64u));
   /*7ebf0*/ ST32((r4 + 0x4u), r3);
   /*7ebf2*/ ST16((r4 + 0xfau), r2);
-  /*7ebf6*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
+  /*7ebf6*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -623,14 +623,14 @@ void swd_f_0007ec04(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7ec04u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7ec04u) switch (rc_entry_offset(s, B)) {
     case 0x7ec80u: goto L_7ec80;
     case 0x7edb6u: goto L_7edb6;
     case 0x7edcau: goto L_7edca;
     default: rc_bad_entry(s); return;
   }
 L_7ec04: RC_BLOCK(0x7ec04u);
-  /*7ec04*/ { uint32_t a_ = (r13 - 32u); uint32_t w_ = (r13 - 32u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r14); r13 = w_; }
+  /*7ec04*/ { uint8_t *a_ = (sp - 32u); uint8_t *w_ = (sp - 32u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r14); sp = w_; }
   /*7ec08*/ r7 = r0 + 0x2dc0u;
   /*7ec0c*/ r4 = r0;
   /*7ec0e*/ r14 = r2;
@@ -789,7 +789,7 @@ L_7eda2: RC_BLOCK(0x7eda2u);
 L_7eda6: RC_BLOCK(0x7eda6u);
   /*7eda6*/ r3 = LD32((r4 + 0x0u));
   /*7eda8*/ ST32((r4 + 0x4u), r3);
-  /*7edaa*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
+  /*7edaa*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
 L_7edae: RC_BLOCK(0x7edaeu);
   /*7edae*/ r0 = 0x477u;
   /*7edb2*/ r14 = B + 0x7edb7u; CALL(swd_f_00030488, B + 0x30489u, B + 0x7edb7u);
@@ -811,7 +811,7 @@ L_7edcc: RC_BLOCK(0x7edccu);
   /*7edd6*/ ST16((r3 + 0xeu), r2);
   /*7edd8*/ r3 = LD32((r4 + 0x0u));
   /*7edda*/ ST32((r4 + 0x4u), r3);
-  /*7eddc*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
+  /*7eddc*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -822,7 +822,7 @@ void swd_f_0007ede8(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7ede8u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7ede8u) switch (rc_entry_offset(s, B)) {
     case 0x7ee44u: goto L_7ee44;
     case 0x7ee50u: goto L_7ee50;
     case 0x7ee5au: goto L_7ee5a;
@@ -841,7 +841,7 @@ void swd_f_0007ede8(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_7ede8: RC_BLOCK(0x7ede8u);
-  /*7ede8*/ { uint32_t a_ = (r13 - 24u); uint32_t w_ = (r13 - 24u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r14); r13 = w_; }
+  /*7ede8*/ { uint8_t *a_ = (sp - 24u); uint8_t *w_ = (sp - 24u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r14); sp = w_; }
   /*7edec*/ r4 = r0;
   /*7edee*/ r3 = LD32((r0 + 0x4u));
   /*7edf0*/ r2 = LDS16((r3 + 0x24u));
@@ -976,7 +976,7 @@ L_7ef2a: RC_BLOCK(0x7ef2au);
   /*7ef2a*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
   /*7ef2c*/ ST16((r5 + 0x2eu), r3);
 L_7ef2e: RC_BLOCK(0x7ef2eu);
-  /*7ef2e*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
+  /*7ef2e*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
 L_7ef32: RC_BLOCK(0x7ef32u);
   /*7ef32*/ { uint32_t r_ = 0x1u; NZ(r_); r2 = r_; }
   /*7ef34*/ ST16((r5 + 0x2eu), r2);
@@ -1001,13 +1001,13 @@ void swd_f_0007ef4c(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7ef4cu) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7ef4cu) switch (rc_entry_offset(s, B)) {
     case 0x7ef92u: goto L_7ef92;
     case 0x7f006u: goto L_7f006;
     default: rc_bad_entry(s); return;
   }
 L_7ef4c: RC_BLOCK(0x7ef4cu);
-  /*7ef4c*/ { uint32_t a_ = (r13 - 16u); uint32_t w_ = (r13 - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); r13 = w_; }
+  /*7ef4c*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); sp = w_; }
   /*7ef4e*/ r4 = r1;
   /*7ef50*/ r3 = LDS16((r1 + 0x48u));
   /*7ef54*/ r5 = r0;
@@ -1020,13 +1020,13 @@ L_7ef6a: RC_BLOCK(0x7ef6au);
   /*7ef6e*/ { uint32_t r_ = 0x1u; NZ(r_); r3 = r_; }
   /*7ef70*/ ST8((r5 + 0x32u), r3);
 L_7ef74: RC_BLOCK(0x7ef74u);
-  /*7ef74*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
+  /*7ef74*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
 L_7ef76: RC_BLOCK(0x7ef76u);
   /*7ef76*/ r5 = r5 + 0x29c0u;
   /*7ef7a*/ r3 = LD32((r5 + 0x4u));
   /*7ef7c*/ r3 = r3 | 0x1u;
   /*7ef80*/ ST32((r5 + 0x4u), r3);
-  /*7ef82*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
+  /*7ef82*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
 L_7ef84: RC_BLOCK(0x7ef84u);
   /*7ef84*/ /* =7f0b0 */ r0 = 0x60baau;
   /*7ef86*/ r1 = LD16((r4 + 0x54u));
@@ -1070,7 +1070,7 @@ L_7efbe: RC_BLOCK(0x7efbeu);
   /*7efee*/ if ((fz || fn != fv)) { { RC_TICK(); goto L_7ef74; } }
   /*7eff0*/ { uint32_t r_ = 0x64u; NZ(r_); r2 = r_; }
   /*7eff2*/ ST8((r3 + 0x2du), r2);
-  /*7eff6*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
+  /*7eff6*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
 L_7eff8: RC_BLOCK(0x7eff8u);
   /*7eff8*/ /* =7f0b4 */ r0 = 0x60b36u;
   /*7effa*/ r1 = LD16((r4 + 0x54u));
@@ -1099,43 +1099,43 @@ L_7f02c: RC_BLOCK(0x7f02cu);
   /*7f036*/ { uint64_t p_ = (uint64_t)((int64_t)(int32_t)r1 * (int32_t)r3); r0 = (uint32_t)p_; r3 = (uint32_t)(p_ >> 32); }
   /*7f03a*/ r4 = r4 + (r3 >> 2);
   /*7f03e*/ ST16((r2 + 0x26u), r4);
-  /*7f040*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
+  /*7f040*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
 L_7f042: RC_BLOCK(0x7f042u);
   /*7f042*/ r5 = r5 + 0x29c0u;
   /*7f046*/ r3 = LD32((r5 + 0x4u));
   /*7f048*/ r3 = r3 | 0x4u;
   /*7f04c*/ ST32((r5 + 0x4u), r3);
-  /*7f04e*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
+  /*7f04e*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
 L_7f050: RC_BLOCK(0x7f050u);
   /*7f050*/ r5 = r5 + 0x29c0u;
   /*7f054*/ r3 = LD32((r5 + 0x4u));
   /*7f056*/ r3 = r3 | 0x8u;
   /*7f05a*/ ST32((r5 + 0x4u), r3);
-  /*7f05c*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
+  /*7f05c*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
 L_7f05e: RC_BLOCK(0x7f05eu);
   /*7f05e*/ r5 = r5 + 0x29c0u;
   /*7f062*/ r3 = LD32((r5 + 0x4u));
   /*7f064*/ r3 = r3 | 0x10u;
   /*7f068*/ ST32((r5 + 0x4u), r3);
-  /*7f06a*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
+  /*7f06a*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
 L_7f06c: RC_BLOCK(0x7f06cu);
   /*7f06c*/ r5 = r5 + 0x29c0u;
   /*7f070*/ r3 = LD32((r5 + 0x4u));
   /*7f072*/ r3 = r3 | 0x20u;
   /*7f076*/ ST32((r5 + 0x4u), r3);
-  /*7f078*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
+  /*7f078*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
 L_7f07a: RC_BLOCK(0x7f07au);
   /*7f07a*/ r5 = r5 + 0x29c0u;
   /*7f07e*/ r3 = LD32((r5 + 0x4u));
   /*7f080*/ r3 = r3 | 0x40u;
   /*7f084*/ ST32((r5 + 0x4u), r3);
-  /*7f086*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
+  /*7f086*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
 L_7f088: RC_BLOCK(0x7f088u);
   /*7f088*/ r5 = r5 + 0x29c0u;
   /*7f08c*/ r3 = LD32((r5 + 0x4u));
   /*7f08e*/ r3 = r3 | 0x80u;
   /*7f092*/ ST32((r5 + 0x4u), r3);
-  /*7f094*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
+  /*7f094*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
 L_7f096: RC_BLOCK(0x7f096u);
   /*7f096*/ r0 = r4;
   /*7f098*/ r4 = LD16((r2 + 0x26u));
@@ -1163,7 +1163,7 @@ void swd_f_0007f0b8(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7f0b8u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7f0b8u) switch (rc_entry_offset(s, B)) {
     case 0x7f0e0u: goto L_7f0e0;
     case 0x7f244u: goto L_7f244;
     case 0x7f264u: goto L_7f264;
@@ -1173,12 +1173,12 @@ void swd_f_0007f0b8(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_7f0b8: RC_BLOCK(0x7f0b8u);
-  /*7f0b8*/ { uint32_t a_ = (r13 - 36u); uint32_t w_ = (r13 - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); r13 = w_; }
+  /*7f0b8*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
   /*7f0bc*/ r2 = 0x150u;
   /*7f0c0*/ /* =7f2b4 */ r11 = 0x5b6deu;
   /*7f0c4*/ r6 = r0;
   /*7f0c6*/ { uint32_t r_ = 0x0u; NZ(r_); r4 = r_; }
-  /*7f0c8*/ r13 = r13 - 0xcu;
+  /*7f0c8*/ sp = sp - 0xcu;
   /*7f0ca*/ r5 = r1;
   /*7f0cc*/ r0 = r0 + 0x164u;
   /*7f0d0*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
@@ -1306,8 +1306,8 @@ L_7f1da: RC_BLOCK(0x7f1dau);
   /*7f1e0*/ (void)ADDS(r7, 0xffffffefu, 1);
   /*7f1e2*/ r4 = r4 + 0x4u;
   /*7f1e6*/ if (!fz) { { RC_TICK(); goto L_7f0e8; } }
-  /*7f1ea*/ r13 = r13 + 0xcu;
-  /*7f1ec*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*7f1ea*/ sp = sp + 0xcu;
+  /*7f1ec*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_7f1f0: RC_BLOCK(0x7f1f0u);
   /*7f1f0*/ r3 = LD32((r5 + r4));
   /*7f1f2*/ r2 = LD16((r3 + 0x48u));
@@ -1338,7 +1338,7 @@ L_7f232: RC_BLOCK(0x7f232u);
   /*7f232*/ r1 = LD32((r5 + 0x0u));
   /*7f234*/ { uint32_t r_ = 0xa8u; NZ(r_); r2 = r_; }
   /*7f236*/ r0 = r6 + 0xbcu;
-  /*7f23a*/ ST32((r13 + 0x0u), r12);
+  /*7f23a*/ ST32((sp + 0x0u), r12);
   /*7f23e*/ r1 = ADDS(r1, 0xcu, 0);
   /*7f240*/ { r14 = B + 0x7f245u; r0 = swd_game_offset(swd_memory_move(swd_game_pointer(m, r0), swd_game_pointer(m, r1), r2)); }
 L_7f244: RC_BLOCK(0x7f244u);
@@ -1346,14 +1346,14 @@ L_7f244: RC_BLOCK(0x7f244u);
   /*7f246*/ r2 = LD16((r3 + 0x4u));
   /*7f248*/ ST16((r9 + 0x32u), r2);
   /*7f24c*/ r3 = LDS16((r6 + 0x104u));
-  /*7f250*/ r12 = LD32((r13 + 0x0u));
+  /*7f250*/ r12 = LD32((sp + 0x0u));
   /*7f254*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*7f256*/ if (!fz) { { RC_TICK(); goto L_7f0f2; } }
   /*7f25a*/ r0 = 0x478u;
-  /*7f25e*/ ST32((r13 + 0x4u), r2);
+  /*7f25e*/ ST32((sp + 0x4u), r2);
   /*7f260*/ r14 = B + 0x7f265u; CALL(swd_f_00030488, B + 0x30489u, B + 0x7f265u);
 L_7f264: RC_BLOCK(0x7f264u);
-  /*7f264*/ r2 = LD32((r13 + 0x4u));
+  /*7f264*/ r2 = LD32((sp + 0x4u));
   /*7f266*/ r1 = r11;
   /*7f268*/ r3 = r0;
   /*7f26a*/ /* =7f2b8 */ r0 = 0x605acu;
@@ -1361,18 +1361,18 @@ L_7f264: RC_BLOCK(0x7f264u);
   /*7f270*/ r0 = ADDS(r0, 0xa8u, 0);
   /*7f272*/ r14 = B + 0x7f277u; r0 = (uint32_t)dprintf(2, "AssertMsg:id:%d - %s\r\n", (int32_t)r2, swd_format_string((const char*)swd_game_pointer(m, r3)));
 L_7f276: RC_BLOCK(0x7f276u);
-  /*7f276*/ r12 = LD32((r13 + 0x0u));
+  /*7f276*/ r12 = LD32((sp + 0x0u));
   /*7f27a*/ { RC_TICK(); goto L_7f0f2; }
 L_7f27c: RC_BLOCK(0x7f27cu);
   /*7f27c*/ r1 = LD32((r5 + r4));
   /*7f27e*/ { uint32_t r_ = 0xa8u; NZ(r_); r2 = r_; }
   /*7f280*/ r0 = r8;
-  /*7f282*/ ST32((r13 + 0x0u), r12);
+  /*7f282*/ ST32((sp + 0x0u), r12);
   /*7f286*/ r1 = ADDS(r1, 0xcu, 0);
   /*7f288*/ { r14 = B + 0x7f28du; r0 = swd_game_offset(swd_memory_move(swd_game_pointer(m, r0), swd_game_pointer(m, r1), r2)); }
 L_7f28c: RC_BLOCK(0x7f28cu);
   /*7f28c*/ r3 = LD32((r5 + r4));
-  /*7f28e*/ r12 = LD32((r13 + 0x0u));
+  /*7f28e*/ r12 = LD32((sp + 0x0u));
   /*7f292*/ r2 = 0xffdcu;
   /*7f296*/ r0 = r6;
   /*7f298*/ r1 = r8;
@@ -1380,10 +1380,10 @@ L_7f28c: RC_BLOCK(0x7f28cu);
   /*7f29c*/ (void)ADDS(r3, ~r2, 1);
   /*7f29e*/ ;
   /*7f2a0*/ if (!fz) { ST16((r8 + 0x54u), r3); }
-  /*7f2a4*/ ST32((r13 + 0x0u), r12);
+  /*7f2a4*/ ST32((sp + 0x0u), r12);
   /*7f2a8*/ r14 = B + 0x7f2adu; CALL(swd_f_0007ef4c, B + 0x7ef4du, B + 0x7f2adu);
 L_7f2ac: RC_BLOCK(0x7f2acu);
-  /*7f2ac*/ r12 = LD32((r13 + 0x0u));
+  /*7f2ac*/ r12 = LD32((sp + 0x0u));
   /*7f2b0*/ { RC_TICK(); goto L_7f1da; }
 L_exit:
   RC_SYNC_OUT();
@@ -1395,7 +1395,7 @@ void swd_f_0007f2bc(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7f2bcu) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7f2bcu) switch (rc_entry_offset(s, B)) {
     case 0x7f30cu: goto L_7f30c;
     case 0x7f32au: goto L_7f32a;
     case 0x7f33cu: goto L_7f33c;
@@ -1409,10 +1409,10 @@ void swd_f_0007f2bc(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_7f2bc: RC_BLOCK(0x7f2bcu);
-  /*7f2bc*/ { uint32_t a_ = (r13 - 36u); uint32_t w_ = (r13 - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); r13 = w_; }
+  /*7f2bc*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
   /*7f2c0*/ r6 = r0 + 0x31c0u;
   /*7f2c4*/ /* =7f6a4 */ r5 = 0x61a08u;
-  /*7f2c6*/ r13 = r13 - 0x4u;
+  /*7f2c6*/ sp = sp - 0x4u;
   /*7f2c8*/ r3 = LD16((r6 + 0x2au));
   /*7f2ca*/ r4 = r0;
   /*7f2cc*/ r5 = r5 + (B + 0x7f2d0u);
@@ -1450,8 +1450,8 @@ L_7f32a: RC_BLOCK(0x7f32au);
 L_7f33c: RC_BLOCK(0x7f33cu);
   /*7f33c*/ ST8((r4 + 0x1u), r6);
 L_7f33e: RC_BLOCK(0x7f33eu);
-  /*7f33e*/ r13 = r13 + 0x4u;
-  /*7f340*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*7f33e*/ sp = sp + 0x4u;
+  /*7f340*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_7f344: RC_BLOCK(0x7f344u);
   /*7f344*/ /* =7f6a8 */ r1 = 0xffffee60u;
   /*7f346*/ r0 = r4;
@@ -1461,8 +1461,8 @@ L_7f34a: RC_BLOCK(0x7f34au);
 L_7f34c: RC_BLOCK(0x7f34cu);
   /*7f34c*/ r1 = LD32((r5 + r1));
 L_7f34e: RC_BLOCK(0x7f34eu);
-  /*7f34e*/ r13 = r13 + 0x4u;
-  /*7f350*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v14_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; r14 = v14_; }
+  /*7f34e*/ sp = sp + 0x4u;
+  /*7f350*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v14_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; r14 = v14_; }
   /*7f354*/ EXIT((B + 0x8e185u));
 L_7f358: RC_BLOCK(0x7f358u);
   /*7f358*/ r6 = r4 + 0x29c0u;
@@ -1808,17 +1808,17 @@ void swd_f_0007f6c0(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7f6c0u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7f6c0u) switch (rc_entry_offset(s, B)) {
     case 0x7f784u: goto L_7f784;
     default: rc_bad_entry(s); return;
   }
 L_7f6c0: RC_BLOCK(0x7f6c0u);
-  /*7f6c0*/ { uint32_t a_ = (r13 - 36u); uint32_t w_ = (r13 - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); r13 = w_; }
-  /*7f6c4*/ { uint32_t a_ = (r13 - 8u); ST32(a_ + 0u, s->ext[16]); ST32(a_ + 4u, s->ext[17]); r13 = r13 - 8u; }
+  /*7f6c0*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
+  /*7f6c4*/ { uint8_t *a_ = (sp - 8u); ST32(a_ + 0u, s->ext[16]); ST32(a_ + 4u, s->ext[17]); sp = sp - 8u; }
   /*7f6c8*/ s->ext[17] = 0x41400000u;
   /*7f6cc*/ /* =7f7cc */ s->ext[16] = 0x42c80000u;
   /*7f6d0*/ { uint32_t r_ = 0x0u; NZ(r_); r4 = r_; }
-  /*7f6d2*/ r13 = r13 - 0xcu;
+  /*7f6d2*/ sp = sp - 0xcu;
   /*7f6d4*/ r7 = r0;
   /*7f6d6*/ r5 = r0;
   /*7f6d8*/ r10 = r1;
@@ -1837,9 +1837,9 @@ L_7f6f4: RC_BLOCK(0x7f6f4u);
   /*7f6f6*/ r5 = ADDS(r5, 0xa8u, 0);
   /*7f6f8*/ (void)ADDS(r4, 0xfffffffdu, 1);
   /*7f6fa*/ if (!fz) { { RC_TICK(); goto L_7f6e6; } }
-  /*7f6fc*/ r13 = r13 + 0xcu;
-  /*7f6fe*/ { uint32_t a_ = r13; s->ext[16] = LD32(a_ + 0u); s->ext[17] = LD32(a_ + 4u); r13 = r13 + 8u; }
-  /*7f702*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*7f6fc*/ sp = sp + 0xcu;
+  /*7f6fe*/ { uint8_t *a_ = sp; s->ext[16] = LD32(a_ + 0u); s->ext[17] = LD32(a_ + 4u); sp = sp + 8u; }
+  /*7f702*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_7f706: RC_BLOCK(0x7f706u);
   /*7f706*/ r2 = LD16((r8 + 0x10u));
   /*7f70a*/ r1 = ADDS(r2, 0xfffffffeu, 1);
@@ -1886,10 +1886,10 @@ L_7f76e: RC_BLOCK(0x7f76eu);
   /*7f770*/ { RC_TICK(); goto L_7f6f4; }
 L_7f772: RC_BLOCK(0x7f772u);
   /*7f772*/ { uint32_t r_ = 0x14u; NZ(r_); r0 = r_; }
-  /*7f774*/ ST32((r13 + 0x4u), r1);
+  /*7f774*/ ST32((sp + 0x4u), r1);
   /*7f776*/ { r14 = B + 0x7f77bu; r0 = swd_game_offset(swd_allocate_zeroed_buffer((int32_t)r0)); }
 L_7f77a: RC_BLOCK(0x7f77au);
-  /*7f77a*/ r1 = LD32((r13 + 0x4u));
+  /*7f77a*/ r1 = LD32((sp + 0x4u));
   /*7f77c*/ { uint32_t r_ = 0x14u; NZ(r_); r2 = r_; }
   /*7f77e*/ ST32((r6 + 0x0u), r0);
   /*7f780*/ { r14 = B + 0x7f785u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
@@ -1929,16 +1929,16 @@ void swd_f_0007f7d0(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7f7d0u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7f7d0u) switch (rc_entry_offset(s, B)) {
     case 0x7f8aau: goto L_7f8aa;
     default: rc_bad_entry(s); return;
   }
 L_7f7d0: RC_BLOCK(0x7f7d0u);
-  /*7f7d0*/ { uint32_t a_ = (r13 - 36u); uint32_t w_ = (r13 - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); r13 = w_; }
-  /*7f7d4*/ { uint32_t a_ = (r13 - 8u); ST32(a_ + 0u, s->ext[16]); ST32(a_ + 4u, s->ext[17]); r13 = r13 - 8u; }
+  /*7f7d0*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
+  /*7f7d4*/ { uint8_t *a_ = (sp - 8u); ST32(a_ + 0u, s->ext[16]); ST32(a_ + 4u, s->ext[17]); sp = sp - 8u; }
   /*7f7d8*/ r8 = r1;
   /*7f7da*/ r1 = LD16((r1 + 0x4u));
-  /*7f7dc*/ r13 = r13 - 0xcu;
+  /*7f7dc*/ sp = sp - 0xcu;
   /*7f7de*/ r9 = r2;
   /*7f7e0*/ r4 = r8;
   /*7f7e2*/ if (r1 == 0) goto L_7f7e8;
@@ -1962,9 +1962,9 @@ L_7f808: RC_BLOCK(0x7f808u);
   /*7f80a*/ r7 = ADDS(r7, 0xa8u, 0);
   /*7f80c*/ (void)ADDS(r5, 0xfffffffdu, 1);
   /*7f80e*/ if (!fz) { { RC_TICK(); goto L_7f7fa; } }
-  /*7f810*/ r13 = r13 + 0xcu;
-  /*7f812*/ { uint32_t a_ = r13; s->ext[16] = LD32(a_ + 0u); s->ext[17] = LD32(a_ + 4u); r13 = r13 + 8u; }
-  /*7f816*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*7f810*/ sp = sp + 0xcu;
+  /*7f812*/ { uint8_t *a_ = sp; s->ext[16] = LD32(a_ + 0u); s->ext[17] = LD32(a_ + 4u); sp = sp + 8u; }
+  /*7f816*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_7f81a: RC_BLOCK(0x7f81au);
   /*7f81a*/ r6 = LD32((r4 + 0x0u));
   /*7f81c*/ (void)ADDS(r6, 0xffffffffu, 1);
@@ -2018,8 +2018,8 @@ L_7f88c: RC_BLOCK(0x7f88cu);
   /*7f88e*/ (void)ADDS(r10, 0xffffffffu, 1);
   /*7f892*/ if (!fz) { { RC_TICK(); goto L_7f808; } }
   /*7f894*/ { uint32_t r_ = 0x14u; NZ(r_); r0 = r_; }
-  /*7f896*/ ST32((r13 + 0x4u), r3);
-  /*7f898*/ ST32((r13 + 0x0u), r12);
+  /*7f896*/ ST32((sp + 0x4u), r3);
+  /*7f898*/ ST32((sp + 0x0u), r12);
   /*7f89c*/ { r14 = B + 0x7f8a1u; r0 = swd_game_offset(swd_allocate_zeroed_buffer((int32_t)r0)); }
 L_7f8a0: RC_BLOCK(0x7f8a0u);
   /*7f8a0*/ { uint32_t r_ = 0x14u; NZ(r_); r2 = r_; }
@@ -2027,14 +2027,14 @@ L_7f8a0: RC_BLOCK(0x7f8a0u);
   /*7f8a4*/ ST32((r4 + 0x0u), r0);
   /*7f8a6*/ { r14 = B + 0x7f8abu; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_7f8aa: RC_BLOCK(0x7f8aau);
-  /*7f8aa*/ r3 = LD32((r13 + 0x4u));
+  /*7f8aa*/ r3 = LD32((sp + 0x4u));
   /*7f8ac*/ r2 = LD16((r7 + 0x1b8u));
   /*7f8b0*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
   /*7f8b2*/ r4 = LD32((r4 + 0x0u));
   /*7f8b4*/ ST16((r4 + 0x6u), r3);
   /*7f8b6*/ ST16((r4 + 0x4u), r2);
   /*7f8b8*/ r2 = LD16((r7 + 0x1a8u));
-  /*7f8bc*/ r12 = LD32((r13 + 0x0u));
+  /*7f8bc*/ r12 = LD32((sp + 0x0u));
   /*7f8c0*/ (void)ADDS(r2, ~r3, 1);
   /*7f8c2*/ ;
   /*7f8c4*/ if ((!fc || fz)) { ST16((r4 + 0x6u), r2); }
@@ -2094,7 +2094,7 @@ void swd_f_0007f948(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7f948u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7f948u) switch (rc_entry_offset(s, B)) {
     case 0x7f9feu: goto L_7f9fe;
     case 0x7fa60u: goto L_7fa60;
     case 0x7fa70u: goto L_7fa70;
@@ -2102,11 +2102,11 @@ void swd_f_0007f948(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_7f948: RC_BLOCK(0x7f948u);
-  /*7f948*/ { uint32_t a_ = (r13 - 36u); uint32_t w_ = (r13 - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); r13 = w_; }
-  /*7f94c*/ { uint32_t a_ = (r13 - 8u); ST32(a_ + 0u, s->ext[16]); ST32(a_ + 4u, s->ext[17]); r13 = r13 - 8u; }
+  /*7f948*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
+  /*7f94c*/ { uint8_t *a_ = (sp - 8u); ST32(a_ + 0u, s->ext[16]); ST32(a_ + 4u, s->ext[17]); sp = sp - 8u; }
   /*7f950*/ r10 = 0x2u;
   /*7f954*/ /* =7fa88 */ s->ext[16] = 0x42c80000u;
-  /*7f958*/ r13 = r13 - 0x14u;
+  /*7f958*/ sp = sp - 0x14u;
   /*7f95a*/ r7 = r0 + 0x150u;
   /*7f95e*/ r10 = (r10 & 0xffffu) | 0x40000000u;
   /*7f962*/ r6 = r0;
@@ -2161,16 +2161,16 @@ L_7f9d6: RC_BLOCK(0x7f9d6u);
   /*7f9d8*/ (void)ADDS(r5, ~r7, 1);
   /*7f9da*/ if (!fz) { { RC_TICK(); goto L_7f974; } }
   /*7f9dc*/ r0 = r4;
-  /*7f9de*/ r13 = r13 + 0x14u;
-  /*7f9e0*/ { uint32_t a_ = r13; s->ext[16] = LD32(a_ + 0u); s->ext[17] = LD32(a_ + 4u); r13 = r13 + 8u; }
-  /*7f9e4*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*7f9de*/ sp = sp + 0x14u;
+  /*7f9e0*/ { uint8_t *a_ = sp; s->ext[16] = LD32(a_ + 0u); s->ext[17] = LD32(a_ + 4u); sp = sp + 8u; }
+  /*7f9e4*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_7f9e8: RC_BLOCK(0x7f9e8u);
   /*7f9e8*/ { uint32_t r_ = 0x14u; NZ(r_); r0 = r_; }
-  /*7f9ea*/ ST32((r13 + 0x8u), r12);
-  /*7f9ee*/ ST32((r13 + 0xcu), r1);
+  /*7f9ea*/ ST32((sp + 0x8u), r12);
+  /*7f9ee*/ ST32((sp + 0xcu), r1);
   /*7f9f0*/ { r14 = B + 0x7f9f5u; r0 = swd_game_offset(swd_allocate_zeroed_buffer((int32_t)r0)); }
 L_7f9f4: RC_BLOCK(0x7f9f4u);
-  /*7f9f4*/ r1 = LD32((r13 + 0xcu));
+  /*7f9f4*/ r1 = LD32((sp + 0xcu));
   /*7f9f6*/ { uint32_t r_ = 0x14u; NZ(r_); r2 = r_; }
   /*7f9f8*/ ST32((r4 + 0x0u), r0);
   /*7f9fa*/ { r14 = B + 0x7f9ffu; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
@@ -2190,7 +2190,7 @@ L_7f9fe: RC_BLOCK(0x7f9feu);
   /*7fa2a*/ r2 = s->ext[15];
   /*7fa2e*/ ST16((r3 + 0x8u), r2);
   /*7fa30*/ r2 = LD16((r5 + 0x1a8u));
-  /*7fa34*/ r12 = LD32((r13 + 0x8u));
+  /*7fa34*/ r12 = LD32((sp + 0x8u));
   /*7fa38*/ if (r2 != 0) goto L_7fa44;
   /*7fa3a*/ ST16((r3 + 0x6u), r2);
   /*7fa3c*/ ST16((r3 + 0x8u), r11);
@@ -2205,23 +2205,23 @@ L_7fa52: RC_BLOCK(0x7fa52u);
   /*7fa52*/ r0 = r6;
   /*7fa54*/ r1 = r8;
   /*7fa56*/ r3 = r9;
-  /*7fa58*/ ST32((r13 + 0x8u), r12);
+  /*7fa58*/ ST32((sp + 0x8u), r12);
   /*7fa5c*/ r14 = B + 0x7fa61u; CALL(swd_f_0007f7d0, B + 0x7f7d1u, B + 0x7fa61u);
 L_7fa60: RC_BLOCK(0x7fa60u);
-  /*7fa60*/ r12 = LD32((r13 + 0x8u));
+  /*7fa60*/ r12 = LD32((sp + 0x8u));
   /*7fa64*/ (void)ADDS(r0, 0xffffffffu, 1);
   /*7fa66*/ if (fz) { { RC_TICK(); goto L_7f9d6; } }
   /*7fa68*/ r0 = 0x40eu;
   /*7fa6c*/ r14 = B + 0x7fa71u; CALL(swd_f_00030488, B + 0x30489u, B + 0x7fa71u);
 L_7fa70: RC_BLOCK(0x7fa70u);
-  /*7fa70*/ ST32((r13 + 0x0u), r10);
+  /*7fa70*/ ST32((sp + 0x0u), r10);
   /*7fa74*/ { uint32_t r_ = 0xau; NZ(r_); r1 = r_; }
   /*7fa76*/ { uint32_t r_ = 0x28u; NZ(r_); r2 = r_; }
   /*7fa78*/ r3 = r0;
   /*7fa7a*/ r0 = 0x118u;
   /*7fa7e*/ r14 = B + 0x7fa83u; CALL(swd_f_00079c04, B + 0x79c05u, B + 0x7fa83u);
 L_7fa82: RC_BLOCK(0x7fa82u);
-  /*7fa82*/ r12 = LD32((r13 + 0x8u));
+  /*7fa82*/ r12 = LD32((sp + 0x8u));
   /*7fa86*/ { RC_TICK(); goto L_7f9d6; }
 L_exit:
   RC_SYNC_OUT();
@@ -2275,7 +2275,7 @@ void swd_f_0007fac8(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
 L_7fac8: RC_BLOCK(0x7fac8u);
-  /*7fac8*/ { uint32_t a_ = (r13 - 20u); uint32_t w_ = (r13 - 20u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); r13 = w_; }
+  /*7fac8*/ { uint8_t *a_ = (sp - 20u); uint8_t *w_ = (sp - 20u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); sp = w_; }
   /*7facc*/ { uint32_t r_ = 0x0u; NZ(r_); r7 = r_; }
   /*7face*/ r12 = r7;
   /*7fad0*/ { uint32_t r_ = 0x2u; NZ(r_); r5 = r_; }
@@ -2310,7 +2310,7 @@ L_7fb0a: RC_BLOCK(0x7fb0au);
   /*7fb10*/ if (!fz) { { RC_TICK(); goto L_7fad6; } }
 L_7fb12: RC_BLOCK(0x7fb12u);
   /*7fb12*/ r0 = r12;
-  /*7fb14*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 20u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; }
+  /*7fb14*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 20u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; }
   /*7fb18*/ EXIT(r14);
 L_exit:
   RC_SYNC_OUT();
@@ -2322,14 +2322,14 @@ void swd_f_0007fb1c(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7fb1cu) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7fb1cu) switch (rc_entry_offset(s, B)) {
     case 0x7fb4cu: goto L_7fb4c;
     case 0x7fb90u: goto L_7fb90;
     default: rc_bad_entry(s); return;
   }
 L_7fb1c: RC_BLOCK(0x7fb1cu);
   /*7fb1c*/ r3 = r0 + 0x2dc0u;
-  /*7fb20*/ { uint32_t a_ = (r13 - 16u); uint32_t w_ = (r13 - 16u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r14); r13 = w_; }
+  /*7fb20*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r14); sp = w_; }
   /*7fb22*/ r4 = r0;
   /*7fb24*/ r2 = LD8((r3 + 0x2bu));
   /*7fb28*/ if (r2 != 0) goto L_7fb44;
@@ -2344,7 +2344,7 @@ L_7fb1c: RC_BLOCK(0x7fb1cu);
   /*7fb42*/ if ((fz || fn != fv)) { goto L_7fb48; }
 L_7fb44: RC_BLOCK(0x7fb44u);
   /*7fb44*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
-  /*7fb46*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
+  /*7fb46*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
 L_7fb48: RC_BLOCK(0x7fb48u);
   /*7fb48*/ r14 = B + 0x7fb4du; CALL(swd_f_0008cbd8, B + 0x8cbd9u, B + 0x7fb4du);
 L_7fb4c: RC_BLOCK(0x7fb4cu);
@@ -2392,13 +2392,13 @@ L_7fb90: RC_BLOCK(0x7fb90u);
   /*7fba8*/ r2 = r2 + (B + 0x7fbacu);
   /*7fbaa*/ ST8((r2 + 0x0u), r1);
   /*7fbac*/ ST32((r6 + 0x0u), r3);
-  /*7fbae*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
+  /*7fbae*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
 L_7fbb0: RC_BLOCK(0x7fbb0u);
   /*7fbb0*/ r4 = r4 + 0x3200u;
   /*7fbb4*/ { uint32_t r_ = 0x1u; NZ(r_); r3 = r_; }
   /*7fbb6*/ r0 = r3;
   /*7fbb8*/ ST8((r4 + 0x12u), r3);
-  /*7fbba*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
+  /*7fbba*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
 L_7fbbc: RC_BLOCK(0x7fbbcu);
   /*7fbbc*/ r4 = r4 + 0x3200u;
   /*7fbc0*/ { uint32_t r_ = 0x1u; NZ(r_); r1 = r_; }
@@ -2406,7 +2406,7 @@ L_7fbbc: RC_BLOCK(0x7fbbcu);
   /*7fbc4*/ r0 = r1;
   /*7fbc6*/ ST32((r6 + 0x0u), r3);
   /*7fbc8*/ ST8((r4 + 0x12u), r1);
-  /*7fbca*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
+  /*7fbca*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2432,7 +2432,7 @@ void swd_f_0007fbe8(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7fbe8u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7fbe8u) switch (rc_entry_offset(s, B)) {
     case 0x7fc06u: goto L_7fc06;
     case 0x7fc36u: goto L_7fc36;
     case 0x7fc3cu: goto L_7fc3c;
@@ -2447,7 +2447,7 @@ void swd_f_0007fbe8(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_7fbe8: RC_BLOCK(0x7fbe8u);
-  /*7fbe8*/ { uint32_t a_ = (r13 - 24u); uint32_t w_ = (r13 - 24u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r14); r13 = w_; }
+  /*7fbe8*/ { uint8_t *a_ = (sp - 24u); uint8_t *w_ = (sp - 24u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r14); sp = w_; }
   /*7fbec*/ r5 = r0 + 0x2d80u;
   /*7fbf0*/ r4 = r0;
   /*7fbf2*/ r3 = LD16((r5 + 0x0u));
@@ -2512,7 +2512,7 @@ L_7fc4e: RC_BLOCK(0x7fc4eu);
   /*7fc80*/ if (fz) { goto L_7fcca; }
 L_7fc82: RC_BLOCK(0x7fc82u);
   /*7fc82*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
-  /*7fc84*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
+  /*7fc84*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
 L_7fc88: RC_BLOCK(0x7fc88u);
   /*7fc88*/ r2 = r4 + 0x2dc0u;
   /*7fc8c*/ r3 = r4 + 0x31c0u;
@@ -2531,7 +2531,7 @@ L_7fc9e: RC_BLOCK(0x7fc9eu);
   /*7fcac*/ { uint32_t r_ = 0xc8u; NZ(r_); r3 = r_; }
   /*7fcae*/ { uint32_t r_ = 0x1u; NZ(r_); r0 = r_; }
   /*7fcb0*/ ST16((r6 + 0x3cu), r3);
-  /*7fcb2*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
+  /*7fcb2*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
 L_7fcb6: RC_BLOCK(0x7fcb6u);
   /*7fcb6*/ r3 = LD16((r6 + 0x3cu));
   /*7fcb8*/ (void)ADDS(r3, 0xffffffe8u, 1);
@@ -2542,7 +2542,7 @@ L_7fcb6: RC_BLOCK(0x7fcb6u);
   /*7fcc2*/ if (fz) { goto L_7fd6e; }
 L_7fcc4: RC_BLOCK(0x7fcc4u);
   /*7fcc4*/ { uint32_t r_ = 0x1u; NZ(r_); r0 = r_; }
-  /*7fcc6*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
+  /*7fcc6*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
 L_7fcca: RC_BLOCK(0x7fccau);
   /*7fcca*/ r4 = r4 + 0x2dc0u;
   /*7fcce*/ r2 = LD8((r4 + 0x2au));
@@ -2552,7 +2552,7 @@ L_7fcca: RC_BLOCK(0x7fccau);
   /*7fcd8*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
   /*7fcda*/ { uint32_t r_ = 0xc8u; NZ(r_); r3 = r_; }
   /*7fcdc*/ ST16((r6 + 0x3cu), r3);
-  /*7fcde*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
+  /*7fcde*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
 L_7fce2: RC_BLOCK(0x7fce2u);
   /*7fce2*/ r0 = r7;
   /*7fce4*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
@@ -2596,7 +2596,7 @@ L_7fd3c: RC_BLOCK(0x7fd3cu);
   /*7fd44*/ r0 = r7;
   /*7fd46*/ ST16((r4 + 0xeeau), r2);
   /*7fd4a*/ ST16((r4 + 0xeecu), r3);
-  /*7fd4e*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
+  /*7fd4e*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
 L_7fd52: RC_BLOCK(0x7fd52u);
   /*7fd52*/ r0 = r7;
   /*7fd54*/ { uint32_t r_ = 0xa6u; NZ(r_); r1 = r_; }
@@ -2619,7 +2619,7 @@ L_7fd6e: RC_BLOCK(0x7fd6eu);
   /*7fd7a*/ ST16((r5 + 0x0u), r3);
   /*7fd7c*/ { uint32_t r_ = 0xc8u; NZ(r_); r3 = r_; }
   /*7fd7e*/ ST16((r6 + 0x3cu), r3);
-  /*7fd80*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
+  /*7fd80*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
 L_7fd84: RC_BLOCK(0x7fd84u);
   /*7fd84*/ r3 = r3 & 0x28u;
   /*7fd88*/ (void)ADDS(r3, 0xffffffffu, 1);
@@ -2628,7 +2628,7 @@ L_7fd84: RC_BLOCK(0x7fd84u);
   /*7fd8e*/ { uint32_t r_ = 0xc8u; NZ(r_); r3 = r_; }
   /*7fd90*/ r0 = r7;
   /*7fd92*/ ST16((r6 + 0x3cu), r3);
-  /*7fd94*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
+  /*7fd94*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2651,7 +2651,7 @@ void swd_f_0007fd9c(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7fd9cu) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7fd9cu) switch (rc_entry_offset(s, B)) {
     case 0x7fdc6u: goto L_7fdc6;
     case 0x7fe1au: goto L_7fe1a;
     case 0x7fe9cu: goto L_7fe9c;
@@ -2659,9 +2659,9 @@ void swd_f_0007fd9c(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_7fd9c: RC_BLOCK(0x7fd9cu);
-  /*7fd9c*/ { uint32_t a_ = (r13 - 28u); uint32_t w_ = (r13 - 28u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r9); ST32(a_ + 20u, r11); ST32(a_ + 24u, r14); r13 = w_; }
+  /*7fd9c*/ { uint8_t *a_ = (sp - 28u); uint8_t *w_ = (sp - 28u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r9); ST32(a_ + 20u, r11); ST32(a_ + 24u, r14); sp = w_; }
   /*7fda0*/ r4 = r0;
-  /*7fda2*/ r13 = r13 - 0x34u;
+  /*7fda2*/ sp = sp - 0x34u;
   /*7fda4*/ r6 = r2;
   /*7fda6*/ r9 = r3;
   /*7fda8*/ r7 = r1;
@@ -2707,12 +2707,12 @@ L_7fdf6: RC_BLOCK(0x7fdf6u);
   /*7fdfa*/ (void)ADDS(r4, 0xffffffffu, 1);
   /*7fdfc*/ if (!fz) { { RC_TICK(); goto L_7fdd6; } }
 L_7fdfe: RC_BLOCK(0x7fdfeu);
-  /*7fdfe*/ r2 = LD32((r13 + 0x54u));
+  /*7fdfe*/ r2 = LD32((sp + 0x54u));
   /*7fe00*/ r0 = 0xffffu;
   /*7fe04*/ ST16((r2 + 0x0u), r0);
   /*7fe06*/ r0 = (uint32_t)(int32_t)(int16_t)r0;
-  /*7fe08*/ r13 = r13 + 0x34u;
-  /*7fe0a*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 28u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v9_ = LD32(a_ + 16u); uint32_t v11_ = LD32(a_ + 20u); uint32_t v15_ = LD32(a_ + 24u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r9 = v9_; r11 = v11_; EXIT(v15_); }
+  /*7fe08*/ sp = sp + 0x34u;
+  /*7fe0a*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 28u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v9_ = LD32(a_ + 16u); uint32_t v11_ = LD32(a_ + 20u); uint32_t v15_ = LD32(a_ + 24u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r9 = v9_; r11 = v11_; EXIT(v15_); }
 L_7fe0e: RC_BLOCK(0x7fe0eu);
   /*7fe0e*/ { uint32_t r_ = 0x11u; NZ(r_); r6 = r_; }
 L_7fe10: RC_BLOCK(0x7fe10u);
@@ -2766,24 +2766,24 @@ L_7fe66: RC_BLOCK(0x7fe66u);
   /*7fe72*/ if (!fz) { r3 = r5; }
   /*7fe74*/ if (fz) { r3 = r5 | 0x1u; }
   /*7fe78*/ if (r3 != 0) goto L_7fe92;
-  /*7fe7a*/ r2 = LD32((r13 + 0x54u));
+  /*7fe7a*/ r2 = LD32((sp + 0x54u));
   /*7fe7c*/ ST16((r2 + 0x0u), r3);
 L_7fe7e: RC_BLOCK(0x7fe7eu);
-  /*7fe7e*/ r0 = LD16((r13 + 0x10u));
+  /*7fe7e*/ r0 = LD16((sp + 0x10u));
   /*7fe82*/ r0 = (uint32_t)(int32_t)(int16_t)r0;
-  /*7fe84*/ r13 = r13 + 0x34u;
-  /*7fe86*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 28u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v9_ = LD32(a_ + 16u); uint32_t v11_ = LD32(a_ + 20u); uint32_t v15_ = LD32(a_ + 24u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r9 = v9_; r11 = v11_; EXIT(v15_); }
+  /*7fe84*/ sp = sp + 0x34u;
+  /*7fe86*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 28u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v9_ = LD32(a_ + 16u); uint32_t v11_ = LD32(a_ + 20u); uint32_t v15_ = LD32(a_ + 24u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r9 = v9_; r11 = v11_; EXIT(v15_); }
 L_7fe8a: RC_BLOCK(0x7fe8au);
   /*7fe8a*/ r3 = ADDS(r6, 0xffffffebu, 1);
   /*7fe8e*/ r5 = ADDS(~r3, 0x0u, 1);
   /*7fe90*/ r5 = ADDS(r5, r3, fc);
 L_7fe92: RC_BLOCK(0x7fe92u);
   /*7fe92*/ r1 = LD16((r4 + 0x4au));
-  /*7fe96*/ r0 = r13;
+  /*7fe96*/ r0 = rc_memory_offset(s, sp);
   /*7fe98*/ r14 = B + 0x7fe9du; CALL(swd_f_000880f4, B + 0x880f5u, B + 0x7fe9du);
 L_7fe9c: RC_BLOCK(0x7fe9cu);
   /*7fe9c*/ r1 = LD32((r11 + 0x18u));
-  /*7fea0*/ r0 = LD32((r13 + 0x50u));
+  /*7fea0*/ r0 = LD32((sp + 0x50u));
   /*7fea2*/ r1 = ADDS(r1, 0xcu, 0);
   /*7fea4*/ { r14 = B + 0x7fea9u; r0 = swd_game_offset(swd_text_copy((char*)swd_game_pointer(m, r0), (const char*)swd_game_pointer(m, r1))); }
 L_7fea8: RC_BLOCK(0x7fea8u);
@@ -2793,7 +2793,7 @@ L_7fea8: RC_BLOCK(0x7fea8u);
   /*7feb2*/ { uint32_t c_ = ((r2 >> 16) & 1); uint32_t r_ = (r2 << 16); NZ(r_); fc = c_; r0 = r_; }
   /*7feb4*/ ;
   /*7feb6*/ if (fn) { r2 = (r2 >> 0) & 0x7fffu; }
-  /*7feba*/ if (fn) { r3 = LD32((r13 + 0x54u)); }
+  /*7feba*/ if (fn) { r3 = LD32((sp + 0x54u)); }
   /*7febc*/ if (fn) { ST16((r3 + 0x0u), r2); }
   /*7febe*/ if (fn) { r3 = LD32((r11 + 0x18u)); }
   /*7fec2*/ ;
@@ -2801,7 +2801,7 @@ L_7fea8: RC_BLOCK(0x7fea8u);
   /*7fec8*/ { uint32_t c_ = ((r3 >> 15) & 1); uint32_t r_ = (r3 << 17); NZ(r_); fc = c_; r1 = r_; }
   /*7feca*/ if (!fn) { goto L_7fee4; }
   /*7fecc*/ r3 = (r3 >> 0) & 0x3fffu;
-  /*7fed0*/ r2 = LD32((r13 + 0x54u));
+  /*7fed0*/ r2 = LD32((sp + 0x54u));
   /*7fed2*/ r3 = ~(r3 << 17);
   /*7fed6*/ r3 = ~(r3 >> 17);
   /*7feda*/ ST16((r2 + 0x0u), r3);
@@ -2810,12 +2810,12 @@ L_7fea8: RC_BLOCK(0x7fea8u);
 L_7fee4: RC_BLOCK(0x7fee4u);
   /*7fee4*/ { uint32_t c_ = ((r3 >> 12) & 1); uint32_t r_ = (r3 << 20); NZ(r_); fc = c_; r2 = r_; }
   /*7fee6*/ ;
-  /*7fee8*/ if (fn) { r2 = LD32((r13 + 0x54u)); }
+  /*7fee8*/ if (fn) { r2 = LD32((sp + 0x54u)); }
   /*7feea*/ if (fn) { r3 = 0x3e8u; }
   /*7feee*/ if (fn) { ST16((r2 + 0x0u), r3); }
   /*7fef0*/ (void)ADDS(r5, 0xffffffffu, 1);
   /*7fef2*/ if (fz) { { RC_TICK(); goto L_7fe7e; } }
-  /*7fef4*/ r2 = LD32((r13 + 0x54u));
+  /*7fef4*/ r2 = LD32((sp + 0x54u));
   /*7fef6*/ { uint32_t r_ = 0x1u; NZ(r_); r3 = r_; }
   /*7fef8*/ ST16((r2 + 0x0u), r3);
   /*7fefa*/ { RC_TICK(); goto L_7fe7e; }
@@ -2829,13 +2829,13 @@ void swd_f_0007fefc(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7fefcu) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7fefcu) switch (rc_entry_offset(s, B)) {
     case 0x7ff26u: goto L_7ff26;
     case 0x7ff72u: goto L_7ff72;
     default: rc_bad_entry(s); return;
   }
 L_7fefc: RC_BLOCK(0x7fefcu);
-  /*7fefc*/ { uint32_t a_ = (r13 - 24u); uint32_t w_ = (r13 - 24u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r14); r13 = w_; }
+  /*7fefc*/ { uint8_t *a_ = (sp - 24u); uint8_t *w_ = (sp - 24u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r14); sp = w_; }
   /*7ff00*/ r5 = r0;
   /*7ff02*/ r8 = r2;
   /*7ff04*/ r7 = r3;
@@ -2884,7 +2884,7 @@ L_7ff38: RC_BLOCK(0x7ff38u);
   /*7ff60*/ (void)ADDS(r2, 0xffffffffu, 1);
   /*7ff62*/ if (!fz) { { RC_TICK(); goto L_7ff38; } }
 L_7ff64: RC_BLOCK(0x7ff64u);
-  /*7ff64*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
+  /*7ff64*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
 L_7ff68: RC_BLOCK(0x7ff68u);
   /*7ff68*/ r8 = 0x11u;
 L_7ff6c: RC_BLOCK(0x7ff6cu);
@@ -2938,7 +2938,7 @@ void swd_f_0007ffc4(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x7ffc4u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x7ffc4u) switch (rc_entry_offset(s, B)) {
     case 0x80006u: goto L_80006;
     case 0x8000cu: goto L_8000c;
     case 0x80072u: goto L_80072;
@@ -2951,7 +2951,7 @@ void swd_f_0007ffc4(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_7ffc4: RC_BLOCK(0x7ffc4u);
-  /*7ffc4*/ { uint32_t a_ = (r13 - 32u); uint32_t w_ = (r13 - 32u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r14); r13 = w_; }
+  /*7ffc4*/ { uint8_t *a_ = (sp - 32u); uint8_t *w_ = (sp - 32u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r14); sp = w_; }
   /*7ffc8*/ r8 = r0;
   /*7ffca*/ r5 = r2;
   /*7ffcc*/ r6 = r3;
@@ -3012,7 +3012,7 @@ L_80042: RC_BLOCK(0x80042u);
   /*80042*/ r0 = 0xffffu;
 L_80046: RC_BLOCK(0x80046u);
   /*80046*/ r0 = (uint32_t)(int32_t)(int16_t)r0;
-  /*80048*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
+  /*80048*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
 L_8004c: RC_BLOCK(0x8004cu);
   /*8004c*/ { uint32_t r_ = 0x10u; NZ(r_); r7 = r_; }
   /*8004e*/ { RC_TICK(); goto L_7ffdc; }
@@ -3068,7 +3068,7 @@ L_800b0: RC_BLOCK(0x800b0u);
 L_800bc: RC_BLOCK(0x800bcu);
   /*800bc*/ r3 = LD16((r2 + 0x60u));
   /*800c0*/ r0 = r10;
-  /*800c2*/ r2 = LD32((r13 + 0x20u));
+  /*800c2*/ r2 = LD32((sp + 0x20u));
   /*800c4*/ ST32((r2 + 0x0u), r3);
   /*800c6*/ r3 = LD32((r9 + 0x18u));
   /*800ca*/ r1 = LD16((r3 + 0x4au));
@@ -3151,7 +3151,7 @@ L_80190: RC_BLOCK(0x80190u);
 L_801a0: RC_BLOCK(0x801a0u);
   /*801a0*/ r0 = (r7 >> 4) & 0x1u;
   /*801a4*/ r0 = (uint32_t)(int32_t)(int16_t)r0;
-  /*801a6*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
+  /*801a6*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
 L_801aa: RC_BLOCK(0x801aau);
   /*801aa*/ r10 = r8 + 0xf0cu;
   /*801ae*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
@@ -3177,7 +3177,7 @@ void swd_f_000801d0(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x801d0u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x801d0u) switch (rc_entry_offset(s, B)) {
     case 0x801f0u: goto L_801f0;
     case 0x801fau: goto L_801fa;
     case 0x80200u: goto L_80200;
@@ -3185,8 +3185,8 @@ void swd_f_000801d0(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_801d0: RC_BLOCK(0x801d0u);
-  /*801d0*/ { uint32_t a_ = (r13 - 24u); uint32_t w_ = (r13 - 24u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r14); r13 = w_; }
-  /*801d4*/ r13 = r13 - 0xb0u;
+  /*801d0*/ { uint8_t *a_ = (sp - 24u); uint8_t *w_ = (sp - 24u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r14); sp = w_; }
+  /*801d4*/ sp = sp - 0xb0u;
   /*801d6*/ /* =80244 */ r4 = 0x5f2b2u;
   /*801d8*/ r5 = r0;
   /*801da*/ r8 = r1;
@@ -3195,31 +3195,31 @@ L_801d0: RC_BLOCK(0x801d0u);
   /*801e0*/ r4 = (B + 0xdf494u) /* game stack canary */;
   /*801e2*/ { uint32_t r_ = 0xa8u; NZ(r_); r2 = r_; }
   /*801e4*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
-  /*801e6*/ r0 = r13;
+  /*801e6*/ r0 = rc_memory_offset(s, sp);
   /*801e8*/ r3 = LD32((r4 + 0x0u));
-  /*801ea*/ ST32((r13 + 0xacu), r3);
+  /*801ea*/ ST32((sp + 0xacu), r3);
   /*801ec*/ { r14 = B + 0x801f1u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_801f0: RC_BLOCK(0x801f0u);
   /*801f0*/ r1 = (uint32_t)(uint16_t)r8;
-  /*801f4*/ r0 = r13;
+  /*801f4*/ r0 = rc_memory_offset(s, sp);
   /*801f6*/ r14 = B + 0x801fbu; CALL(swd_f_000883c8, B + 0x883c9u, B + 0x801fbu);
 L_801fa: RC_BLOCK(0x801fau);
-  /*801fa*/ r0 = r13;
+  /*801fa*/ r0 = rc_memory_offset(s, sp);
   /*801fc*/ r14 = B + 0x80201u; CALL(swd_f_00089490, B + 0x89491u, B + 0x80201u);
 L_80200: RC_BLOCK(0x80200u);
-  /*80200*/ r3 = LD16((r13 + 0x54u));
+  /*80200*/ r3 = LD16((sp + 0x54u));
   /*80204*/ r0 = r5 + 0xf0cu;
-  /*80208*/ r1 = LD16((r13 + 0x3eu));
+  /*80208*/ r1 = LD16((sp + 0x3eu));
   /*8020c*/ ST32((r7 + 0x0u), r3);
   /*8020e*/ r14 = B + 0x80213u; CALL(swd_f_000880f4, B + 0x880f5u, B + 0x80213u);
 L_80212: RC_BLOCK(0x80212u);
   /*80212*/ r3 = LD16((r5 + 0xf1cu));
   /*80216*/ if (r3 != 0) goto L_80220;
-  /*80218*/ r3 = LD16((r13 + 0x34u));
+  /*80218*/ r3 = LD16((sp + 0x34u));
   /*8021c*/ ST16((r5 + 0xf1au), r3);
 L_80220: RC_BLOCK(0x80220u);
   /*80220*/ r5 = r5 + 0x2d80u;
-  /*80224*/ r2 = LD32((r13 + 0xacu));
+  /*80224*/ r2 = LD32((sp + 0xacu));
   /*80226*/ r3 = LD32((r4 + 0x0u));
   /*80228*/ r1 = LD16((r5 + 0x24u));
   /*8022a*/ (void)ADDS(r2, ~r3, 1);
@@ -3227,8 +3227,8 @@ L_80220: RC_BLOCK(0x80220u);
   /*80230*/ r1 = ~(r1 >> 17);
   /*80234*/ ST16((r5 + 0x24u), r1);
   /*80236*/ if (!fz) { goto L_8023e; }
-  /*80238*/ r13 = r13 + 0xb0u;
-  /*8023a*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
+  /*80238*/ sp = sp + 0xb0u;
+  /*8023a*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
 L_8023e: RC_BLOCK(0x8023eu);
   /*8023e*/ { r14 = B + 0x80243u; __stack_chk_fail(); } EXIT(B + 0x80243u);
   EXIT(B + 0x80243u);
@@ -3244,7 +3244,7 @@ void swd_f_00080248(rc_state *s) {
   RC_TICK();
 L_80248: RC_BLOCK(0x80248u);
   /*80248*/ r3 = r0 + 0x31c0u;
-  /*8024c*/ { uint32_t a_ = (r13 - 4u); uint32_t w_ = (r13 - 4u); ST32(a_ + 0u, r4); r13 = w_; }
+  /*8024c*/ { uint8_t *a_ = (sp - 4u); uint8_t *w_ = (sp - 4u); ST32(a_ + 0u, r4); sp = w_; }
   /*8024e*/ r2 = LD16((r3 + 0x2au));
   /*80250*/ if (r2 == 0) goto L_8026c;
   /*80252*/ r1 = LD32((r0 + 0x4u));
@@ -3260,7 +3260,7 @@ L_80248: RC_BLOCK(0x80248u);
   /*80268*/ { uint32_t r_ = 0x0u; NZ(r_); r2 = r_; }
   /*8026a*/ ST16((r3 + 0x2au), r2);
 L_8026c: RC_BLOCK(0x8026cu);
-  /*8026c*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 0x4u); uint32_t v_ = LD32(a_); r13 = w_; r4 = v_; }
+  /*8026c*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
   /*80270*/ EXIT(r14);
 L_exit:
   RC_SYNC_OUT();
@@ -3275,7 +3275,7 @@ void swd_f_00080274(rc_state *s) {
 L_80274: RC_BLOCK(0x80274u);
   /*80274*/ r3 = r0 + 0x2d80u;
   /*80278*/ r1 = r0 + 0x2dc0u;
-  /*8027c*/ { uint32_t a_ = (r13 - 8u); uint32_t w_ = (r13 - 8u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); r13 = w_; }
+  /*8027c*/ { uint8_t *a_ = (sp - 8u); uint8_t *w_ = (sp - 8u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); sp = w_; }
   /*8027e*/ r2 = r0 + 0x31c0u;
   /*80282*/ r5 = LD16((r3 + 0x24u));
   /*80284*/ { uint32_t r_ = 0x1u; NZ(r_); r4 = r_; }
@@ -3290,7 +3290,7 @@ L_8029a: RC_BLOCK(0x8029au);
   /*8029a*/ r0 = r0 + 0xb04u;
   /*8029e*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
   /*802a0*/ r2 = 0x130u;
-  /*802a4*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 8u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); r13 = w_; r4 = v4_; r5 = v5_; }
+  /*802a4*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 8u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); sp = w_; r4 = v4_; r5 = v5_; }
   /*802a6*/ { r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
@@ -3317,7 +3317,7 @@ void swd_f_000802b8(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x802b8u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x802b8u) switch (rc_entry_offset(s, B)) {
     case 0x802f2u: goto L_802f2;
     case 0x8036eu: goto L_8036e;
     case 0x803a4u: goto L_803a4;
@@ -3330,10 +3330,10 @@ void swd_f_000802b8(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_802b8: RC_BLOCK(0x802b8u);
-  /*802b8*/ { uint32_t a_ = (r13 - 36u); uint32_t w_ = (r13 - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); r13 = w_; }
+  /*802b8*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
   /*802bc*/ (void)ADDS(r1, 0xfffffffeu, 1);
   /*802be*/ /* =8045c */ r8 = 0x60a0cu;
-  /*802c2*/ r13 = r13 - 0xcu;
+  /*802c2*/ sp = sp - 0xcu;
   /*802c4*/ r9 = r0;
   /*802c6*/ r6 = r2;
   /*802c8*/ r8 = r8 + (B + 0x802ccu);
@@ -3349,8 +3349,8 @@ L_802de: RC_BLOCK(0x802deu);
 L_802e0: RC_BLOCK(0x802e0u);
   /*802e0*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
 L_802e2: RC_BLOCK(0x802e2u);
-  /*802e2*/ r13 = r13 + 0xcu;
-  /*802e4*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*802e2*/ sp = sp + 0xcu;
+  /*802e4*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_802e8: RC_BLOCK(0x802e8u);
   /*802e8*/ r10 = r9 + 0x3180u;
   /*802ec*/ r0 = r9;
@@ -3446,7 +3446,7 @@ L_803c6: RC_BLOCK(0x803c6u);
   /*803c6*/ { uint32_t r_ = 0xau; NZ(r_); r1 = r_; }
   /*803c8*/ { uint32_t r_ = 0x2u; NZ(r_); r2 = r_; }
   /*803ca*/ r2 = (r2 & 0xffffu) | 0x40000000u;
-  /*803ce*/ ST32((r13 + 0x0u), r2);
+  /*803ce*/ ST32((sp + 0x0u), r2);
   /*803d0*/ { uint32_t r_ = 0x14u; NZ(r_); r2 = r_; }
   /*803d2*/ r3 = r0;
   /*803d4*/ r0 = 0x118u;
@@ -3477,7 +3477,7 @@ L_80414: RC_BLOCK(0x80414u);
   /*80414*/ { uint32_t r_ = 0xau; NZ(r_); r1 = r_; }
   /*80416*/ { uint32_t r_ = 0x2u; NZ(r_); r2 = r_; }
   /*80418*/ r2 = (r2 & 0xffffu) | 0x40000000u;
-  /*8041c*/ ST32((r13 + 0x0u), r2);
+  /*8041c*/ ST32((sp + 0x0u), r2);
   /*8041e*/ { uint32_t r_ = 0x14u; NZ(r_); r2 = r_; }
   /*80420*/ r3 = r0;
   /*80422*/ r0 = 0x118u;
@@ -3517,21 +3517,21 @@ void swd_f_00080468(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x80468u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x80468u) switch (rc_entry_offset(s, B)) {
     case 0x8047au: goto L_8047a;
     case 0x80564u: goto L_80564;
     default: rc_bad_entry(s); return;
   }
 L_80468: RC_BLOCK(0x80468u);
-  /*80468*/ { uint32_t a_ = (r13 - 36u); uint32_t w_ = (r13 - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); r13 = w_; }
-  /*8046c*/ r13 = r13 - 0xcu;
+  /*80468*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
+  /*8046c*/ sp = sp - 0xcu;
   /*8046e*/ r10 = r0;
   /*80470*/ r8 = r1;
   /*80472*/ r9 = r2;
   /*80474*/ r11 = r3;
   /*80476*/ r14 = B + 0x8047bu; CALL(swd_f_000802ac, B + 0x802adu, B + 0x8047bu);
 L_8047a: RC_BLOCK(0x8047au);
-  /*8047a*/ r4 = LD32((r13 + 0x30u));
+  /*8047a*/ r4 = LD32((sp + 0x30u));
   /*8047c*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
   /*8047e*/ ST16((r4 + 0x0u), r0);
   /*80480*/ (void)ADDS(r8, 0xffffffffu, 1);
@@ -3571,12 +3571,12 @@ L_804ce: RC_BLOCK(0x804ceu);
   /*804d2*/ (void)ADDS(r4, 0xffffffffu, 1);
   /*804d4*/ if (!fz) { { RC_TICK(); goto L_804a2; } }
 L_804d6: RC_BLOCK(0x804d6u);
-  /*804d6*/ r4 = LD32((r13 + 0x30u));
+  /*804d6*/ r4 = LD32((sp + 0x30u));
   /*804d8*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
   /*804da*/ ST16((r4 + 0x0u), r0);
 L_804dc: RC_BLOCK(0x804dcu);
-  /*804dc*/ r13 = r13 + 0xcu;
-  /*804de*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*804dc*/ sp = sp + 0xcu;
+  /*804de*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_804e2: RC_BLOCK(0x804e2u);
   /*804e2*/ r8 = 0x10u;
   /*804e6*/ { RC_TICK(); goto L_80492; }
@@ -3626,16 +3626,16 @@ L_80542: RC_BLOCK(0x80542u);
   /*8054c*/ if (!fz) { goto L_80556; }
 L_8054e: RC_BLOCK(0x8054eu);
   /*8054e*/ { uint32_t r_ = 0x1u; NZ(r_); r0 = r_; }
-  /*80550*/ r13 = r13 + 0xcu;
-  /*80552*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*80550*/ sp = sp + 0xcu;
+  /*80552*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_80556: RC_BLOCK(0x80556u);
   /*80556*/ r1 = r4 + 0xcu;
   /*8055a*/ r0 = r11;
-  /*8055c*/ ST32((r13 + 0x4u), r12);
+  /*8055c*/ ST32((sp + 0x4u), r12);
   /*80560*/ { r14 = B + 0x80565u; r0 = swd_game_offset(swd_text_copy((char*)swd_game_pointer(m, r0), (const char*)swd_game_pointer(m, r1))); }
 L_80564: RC_BLOCK(0x80564u);
-  /*80564*/ r12 = LD32((r13 + 0x4u));
-  /*80568*/ r2 = LD32((r13 + 0x34u));
+  /*80564*/ r12 = LD32((sp + 0x4u));
+  /*80568*/ r2 = LD32((sp + 0x34u));
   /*8056a*/ r3 = LD32((r12 + 0x20u));
   /*8056e*/ r4 = LD16((r3 + 0xau));
   /*80570*/ r0 = LD16((r3 + 0x8u));
@@ -3643,7 +3643,7 @@ L_80564: RC_BLOCK(0x80564u);
   /*80574*/ r3 = ADDS(r4, r0, 0);
   /*80576*/ r3 = ADDS(r3, ~r1, 1);
   /*80578*/ ST16((r2 + 0x0u), r3);
-  /*8057a*/ r3 = LD32((r13 + 0x30u));
+  /*8057a*/ r3 = LD32((sp + 0x30u));
   /*8057c*/ r4 = LD16((r3 + 0x0u));
   /*8057e*/ r5 = r4 | 0x8000u;
   /*80582*/ ST16((r3 + 0x0u), r5);
@@ -3662,7 +3662,7 @@ L_80564: RC_BLOCK(0x80564u);
   /*805a2*/ r3 = 0xaaabu;
   /*805a6*/ r3 = (r3 & 0xffffu) | 0xaaaa0000u;
   /*805aa*/ r5 = r4 | 0xa000u;
-  /*805ae*/ r4 = LD32((r13 + 0x30u));
+  /*805ae*/ r4 = LD32((sp + 0x30u));
   /*805b0*/ { uint64_t p_ = (uint64_t)r3 * r1; r2 = (uint32_t)p_; r3 = (uint32_t)(p_ >> 32); }
   /*805b4*/ ST16((r4 + 0x0u), r5);
   /*805b6*/ r1 = r1 + (r3 >> 1);
@@ -3671,7 +3671,7 @@ L_805ba: RC_BLOCK(0x805bau);
   /*805be*/ r3 = LDS16((r3 + 0x8u));
   /*805c2*/ (void)ADDS(r1, ~r3, 1);
   /*805c4*/ if ((fz || fn != fv)) { { RC_TICK(); goto L_8054e; } }
-  /*805c6*/ r4 = LD32((r13 + 0x30u));
+  /*805c6*/ r4 = LD32((sp + 0x30u));
   /*805c8*/ r5 = r5 | 0x4000u;
   /*805cc*/ { uint32_t r_ = 0x1u; NZ(r_); r0 = r_; }
   /*805ce*/ ST16((r4 + 0x0u), r5);
@@ -3686,13 +3686,13 @@ void swd_f_000805d8(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x805d8u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x805d8u) switch (rc_entry_offset(s, B)) {
     case 0x805f2u: goto L_805f2;
     case 0x806d6u: goto L_806d6;
     default: rc_bad_entry(s); return;
   }
 L_805d8: RC_BLOCK(0x805d8u);
-  /*805d8*/ { uint32_t a_ = (r13 - 24u); uint32_t w_ = (r13 - 24u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r6); ST32(a_ + 16u, r7); ST32(a_ + 20u, r14); r13 = w_; }
+  /*805d8*/ { uint8_t *a_ = (sp - 24u); uint8_t *w_ = (sp - 24u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r6); ST32(a_ + 16u, r7); ST32(a_ + 20u, r14); sp = w_; }
   /*805da*/ r6 = r2;
   /*805dc*/ r5 = r1;
   /*805de*/ r7 = r0;
@@ -3745,7 +3745,7 @@ L_8060e: RC_BLOCK(0x8060eu);
   /*80644*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*80646*/ if (!fz) { { RC_TICK(); goto L_8060e; } }
 L_80648: RC_BLOCK(0x80648u);
-  /*80648*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 24u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v6_ = LD32(a_ + 12u); uint32_t v7_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; EXIT(v15_); }
+  /*80648*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v6_ = LD32(a_ + 12u); uint32_t v7_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; EXIT(v15_); }
 L_8064a: RC_BLOCK(0x8064au);
   /*8064a*/ { uint32_t r_ = 0x10u; NZ(r_); r5 = r_; }
   /*8064c*/ { RC_TICK(); goto L_805ec; }
@@ -3855,7 +3855,7 @@ void swd_f_0008071c(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x8071cu) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x8071cu) switch (rc_entry_offset(s, B)) {
     case 0x8073cu: goto L_8073c;
     case 0x8074au: goto L_8074a;
     case 0x80776u: goto L_80776;
@@ -3865,16 +3865,16 @@ void swd_f_0008071c(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_8071c: RC_BLOCK(0x8071cu);
-  /*8071c*/ { uint32_t a_ = (r13 - 36u); uint32_t w_ = (r13 - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); r13 = w_; }
+  /*8071c*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
   /*80720*/ r9 = r0 + 0xf0cu;
-  /*80724*/ r13 = r13 - 0xcu;
+  /*80724*/ sp = sp - 0xcu;
   /*80726*/ r6 = r0;
   /*80728*/ r5 = r1;
   /*8072a*/ r7 = r2;
   /*8072c*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
   /*8072e*/ { uint32_t r_ = 0x2cu; NZ(r_); r2 = r_; }
   /*80730*/ r0 = r9;
-  /*80732*/ ST32((r13 + 0x4u), r3);
+  /*80732*/ ST32((sp + 0x4u), r3);
   /*80734*/ r8 = r6 + 0x31c0u;
   /*80738*/ { r14 = B + 0x8073du; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_8073c: RC_BLOCK(0x8073cu);
@@ -3896,8 +3896,8 @@ L_8075c: RC_BLOCK(0x8075cu);
 L_8075e: RC_BLOCK(0x8075eu);
   /*8075e*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
 L_80760: RC_BLOCK(0x80760u);
-  /*80760*/ r13 = r13 + 0xcu;
-  /*80762*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*80760*/ sp = sp + 0xcu;
+  /*80762*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_80766: RC_BLOCK(0x80766u);
   /*80766*/ { uint32_t r_ = 0x10u; NZ(r_); r5 = r_; }
   /*80768*/ (void)ADDS(r7, 0xffffffffu, 1);
@@ -3944,7 +3944,7 @@ L_807c4: RC_BLOCK(0x807c4u);
   /*807ce*/ r2 = LD16((r4 + 0x24u));
   /*807d0*/ r2 = r2 | 0x4000u;
   /*807d4*/ ST16((r4 + 0x24u), r2);
-  /*807d6*/ r2 = LD32((r13 + 0x30u));
+  /*807d6*/ r2 = LD32((sp + 0x30u));
   /*807d8*/ ST16((r2 + 0x0u), r3);
   /*807da*/ r3 = LD32((r10 + 0x20u));
   /*807de*/ r1 = LD16((r3 + 0x54u));
@@ -3993,7 +3993,7 @@ L_80828: RC_BLOCK(0x80828u);
   /*80850*/ ST16((r2 + 0x2eu), r3);
 L_80852: RC_BLOCK(0x80852u);
   /*80852*/ r3 = LD16((r6 + 0xf20u));
-  /*80856*/ r2 = LD32((r13 + 0x4u));
+  /*80856*/ r2 = LD32((sp + 0x4u));
   /*80858*/ ST32((r2 + 0x0u), r3);
   /*8085a*/ r3 = LD32((r10 + 0x20u));
   /*8085e*/ r2 = LD32((r3 + 0x2cu));
@@ -4010,13 +4010,13 @@ L_80852: RC_BLOCK(0x80852u);
   /*8087a*/ r3 = LD32((r3 + 0x2cu));
   /*8087c*/ { uint32_t c_ = ((r3 >> 4) & 1); uint32_t r_ = (r3 << 28); NZ(r_); fc = c_; r0 = r_; }
   /*8087e*/ ;
-  /*80880*/ if (fn) { r2 = LD32((r13 + 0x30u)); }
+  /*80880*/ if (fn) { r2 = LD32((sp + 0x30u)); }
   /*80882*/ if (fn) { r3 = 0x1u; }
   /*80884*/ if (fn) { ST16((r2 + 0x0u), r3); }
 L_80886: RC_BLOCK(0x80886u);
   /*80886*/ { uint32_t c_ = ((r5 >> 5) & 1); uint32_t r_ = (r5 << 27); NZ(r_); fc = c_; r1 = r_; }
   /*80888*/ ;
-  /*8088a*/ if (fn) { r2 = LD32((r13 + 0x30u)); }
+  /*8088a*/ if (fn) { r2 = LD32((sp + 0x30u)); }
   /*8088c*/ if (fn) { r3 = 0x1u; }
   /*8088e*/ if (fn) { ST16((r2 + 0x0u), r3); }
   /*80890*/ { uint32_t r_ = 0x80u; NZ(r_); r3 = r_; }
@@ -4116,7 +4116,7 @@ L_8095c: RC_BLOCK(0x8095cu);
   /*80976*/ r2 = LD16((r4 + 0x24u));
   /*80978*/ r2 = r2 | 0x4000u;
   /*8097c*/ ST16((r4 + 0x24u), r2);
-  /*8097e*/ r2 = LD32((r13 + 0x30u));
+  /*8097e*/ r2 = LD32((sp + 0x30u));
   /*80980*/ ST16((r2 + 0x0u), r3);
   /*80982*/ r3 = LD32((r10 + 0x20u));
   /*80986*/ r2 = LD16((r3 + 0x4cu));
@@ -4197,13 +4197,13 @@ void swd_f_00080a34(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x80a34u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x80a34u) switch (rc_entry_offset(s, B)) {
     case 0x80a40u: goto L_80a40;
     case 0x80b38u: goto L_80b38;
     default: rc_bad_entry(s); return;
   }
 L_80a34: RC_BLOCK(0x80a34u);
-  /*80a34*/ { uint32_t a_ = (r13 - 32u); uint32_t w_ = (r13 - 32u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r14); r13 = w_; }
+  /*80a34*/ { uint8_t *a_ = (sp - 32u); uint8_t *w_ = (sp - 32u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r14); sp = w_; }
   /*80a38*/ r8 = r1;
   /*80a3a*/ r10 = r0;
   /*80a3c*/ r14 = B + 0x80a41u; CALL(swd_f_000802ac, B + 0x802adu, B + 0x80a41u);
@@ -4237,7 +4237,7 @@ L_80a74: RC_BLOCK(0x80a74u);
   /*80a7c*/ if (!fz) { { RC_TICK(); goto L_80a6a; } }
 L_80a7e: RC_BLOCK(0x80a7eu);
   /*80a7e*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
-  /*80a80*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
+  /*80a80*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
 L_80a84: RC_BLOCK(0x80a84u);
   /*80a84*/ r8 = 0x10u;
   /*80a88*/ { RC_TICK(); goto L_80a52; }
@@ -4331,7 +4331,7 @@ L_80b54: RC_BLOCK(0x80b54u);
   /*80b58*/ { uint32_t c_ = ((r3 >> 14) & 1); uint32_t r_ = (r3 << 18); NZ(r_); fc = c_; r3 = r_; }
   /*80b5a*/ if (fn) { { RC_TICK(); goto L_80a7e; } }
   /*80b5c*/ r0 = LD16((r6 + 0x2cu));
-  /*80b5e*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
+  /*80b5e*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
 L_80b62: RC_BLOCK(0x80b62u);
   /*80b62*/ r0 = r10 + 0x2d80u;
   /*80b66*/ r3 = r10 + 0x3200u;
@@ -4366,19 +4366,19 @@ void swd_f_00080b9c(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x80b9cu) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x80b9cu) switch (rc_entry_offset(s, B)) {
     case 0x80bc6u: goto L_80bc6;
     default: rc_bad_entry(s); return;
   }
 L_80b9c: RC_BLOCK(0x80b9cu);
-  /*80b9c*/ { uint32_t a_ = (r13 - 16u); uint32_t w_ = (r13 - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); r13 = w_; }
+  /*80b9c*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); sp = w_; }
   /*80b9e*/ r3 = r0 + 0x2d80u;
   /*80ba2*/ r4 = r0;
   /*80ba4*/ r3 = LDS16((r3 + 0x24u));
   /*80ba8*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*80baa*/ if ((fn != fv)) { goto L_80bb6; }
   /*80bac*/ r0 = r4;
-  /*80bae*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v14_ = LD32(a_ + 12u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; r14 = v14_; }
+  /*80bae*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v14_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; r14 = v14_; }
   /*80bb2*/ EXIT((B + 0x80249u));
 L_80bb6: RC_BLOCK(0x80bb6u);
   /*80bb6*/ r5 = r0 + 0x3180u;
@@ -4395,7 +4395,7 @@ L_80bce: RC_BLOCK(0x80bceu);
   /*80bce*/ { uint32_t r_ = 0x0u; NZ(r_); r2 = r_; }
   /*80bd0*/ r0 = r4;
   /*80bd2*/ ST16((r3 + 0x28u), r2);
-  /*80bd4*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v14_ = LD32(a_ + 12u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; r14 = v14_; }
+  /*80bd4*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v14_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; r14 = v14_; }
   /*80bd8*/ EXIT((B + 0x80249u));
 L_80bdc: RC_BLOCK(0x80bdcu);
   /*80bdc*/ r1 = LD32((r0 + 0x4u));
@@ -4420,13 +4420,13 @@ void swd_f_00080bf8(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x80bf8u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x80bf8u) switch (rc_entry_offset(s, B)) {
     case 0x80c0cu: goto L_80c0c;
     case 0x80c3au: goto L_80c3a;
     default: rc_bad_entry(s); return;
   }
 L_80bf8: RC_BLOCK(0x80bf8u);
-  /*80bf8*/ { uint32_t a_ = (r13 - 32u); uint32_t w_ = (r13 - 32u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r14); r13 = w_; }
+  /*80bf8*/ { uint8_t *a_ = (sp - 32u); uint8_t *w_ = (sp - 32u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r14); sp = w_; }
   /*80bfc*/ r9 = r0 + 0x3180u;
   /*80c00*/ r8 = r2;
   /*80c02*/ r10 = r3;
@@ -4450,7 +4450,7 @@ L_80c24: RC_BLOCK(0x80c24u);
   /*80c28*/ (void)ADDS(r1, 0xffffffffu, 1);
   /*80c2a*/ if (!fz) { { RC_TICK(); goto L_80c14; } }
   /*80c2c*/ r0 = r1;
-  /*80c2e*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
+  /*80c2e*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
 L_80c32: RC_BLOCK(0x80c32u);
   /*80c32*/ r0 = r10;
   /*80c34*/ r1 = ADDS(r1, 0xcu, 0);
@@ -4461,9 +4461,9 @@ L_80c3a: RC_BLOCK(0x80c3au);
   /*80c40*/ r2 = LD16((r3 + 0xau));
   /*80c42*/ r3 = LD16((r3 + 0x8u));
   /*80c44*/ r3 = r3 + r2;
-  /*80c46*/ r2 = LD32((r13 + 0x20u));
+  /*80c46*/ r2 = LD32((sp + 0x20u));
   /*80c48*/ ST16((r2 + 0x0u), r3);
-  /*80c4a*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
+  /*80c4a*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -4474,13 +4474,13 @@ void swd_f_00080c50(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x80c50u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x80c50u) switch (rc_entry_offset(s, B)) {
     case 0x80c64u: goto L_80c64;
     case 0x80cd0u: goto L_80cd0;
     default: rc_bad_entry(s); return;
   }
 L_80c50: RC_BLOCK(0x80c50u);
-  /*80c50*/ { uint32_t a_ = (r13 - 32u); uint32_t w_ = (r13 - 32u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r6); ST32(a_ + 16u, r7); ST32(a_ + 20u, r8); ST32(a_ + 24u, r9); ST32(a_ + 28u, r14); r13 = w_; }
+  /*80c50*/ { uint8_t *a_ = (sp - 32u); uint8_t *w_ = (sp - 32u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r6); ST32(a_ + 16u, r7); ST32(a_ + 20u, r8); ST32(a_ + 24u, r9); ST32(a_ + 28u, r14); sp = w_; }
   /*80c54*/ r9 = r0 + 0x3180u;
   /*80c58*/ r5 = r0;
   /*80c5a*/ r7 = r1;
@@ -4512,7 +4512,7 @@ L_80c88: RC_BLOCK(0x80c88u);
   /*80c8e*/ if (!fz) { { RC_TICK(); goto L_80c72; } }
 L_80c90: RC_BLOCK(0x80c90u);
   /*80c90*/ r0 = r1;
-  /*80c92*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 32u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v6_ = LD32(a_ + 12u); uint32_t v7_ = LD32(a_ + 16u); uint32_t v8_ = LD32(a_ + 20u); uint32_t v9_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; EXIT(v15_); }
+  /*80c92*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 32u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v6_ = LD32(a_ + 12u); uint32_t v7_ = LD32(a_ + 16u); uint32_t v8_ = LD32(a_ + 20u); uint32_t v9_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; EXIT(v15_); }
 L_80c96: RC_BLOCK(0x80c96u);
   /*80c96*/ r5 = r5 + 0x3180u;
   /*80c9a*/ r5 = ADDS(r5, 0x20u, 0);
@@ -4536,7 +4536,7 @@ L_80cb8: RC_BLOCK(0x80cb8u);
   /*80cbc*/ r3 = r3 & 0x5u;
   /*80cc0*/ if (r3 != 0) goto L_80cc8;
   /*80cc2*/ { uint32_t r_ = 0x1u; NZ(r_); r0 = r_; }
-  /*80cc4*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 32u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v6_ = LD32(a_ + 12u); uint32_t v7_ = LD32(a_ + 16u); uint32_t v8_ = LD32(a_ + 20u); uint32_t v9_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; EXIT(v15_); }
+  /*80cc4*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 32u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v6_ = LD32(a_ + 12u); uint32_t v7_ = LD32(a_ + 16u); uint32_t v8_ = LD32(a_ + 20u); uint32_t v9_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; EXIT(v15_); }
 L_80cc8: RC_BLOCK(0x80cc8u);
   /*80cc8*/ r0 = r8;
   /*80cca*/ r1 = ADDS(r1, 0xcu, 0);
@@ -4547,9 +4547,9 @@ L_80cd0: RC_BLOCK(0x80cd0u);
   /*80cd6*/ r2 = LD16((r3 + 0xau));
   /*80cd8*/ r3 = LD16((r3 + 0x8u));
   /*80cda*/ r3 = r3 + r2;
-  /*80cdc*/ r2 = LD32((r13 + 0x20u));
+  /*80cdc*/ r2 = LD32((sp + 0x20u));
   /*80cde*/ ST16((r2 + 0x0u), r3);
-  /*80ce0*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 32u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v6_ = LD32(a_ + 12u); uint32_t v7_ = LD32(a_ + 16u); uint32_t v8_ = LD32(a_ + 20u); uint32_t v9_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; EXIT(v15_); }
+  /*80ce0*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 32u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v6_ = LD32(a_ + 12u); uint32_t v7_ = LD32(a_ + 16u); uint32_t v8_ = LD32(a_ + 20u); uint32_t v9_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -4560,12 +4560,12 @@ void swd_f_00080ce4(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x80ce4u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x80ce4u) switch (rc_entry_offset(s, B)) {
     case 0x80ceeu: goto L_80cee;
     default: rc_bad_entry(s); return;
   }
 L_80ce4: RC_BLOCK(0x80ce4u);
-  /*80ce4*/ { uint32_t a_ = (r13 - 16u); uint32_t w_ = (r13 - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); r13 = w_; }
+  /*80ce4*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); sp = w_; }
   /*80ce6*/ r5 = r2;
   /*80ce8*/ r4 = r0;
   /*80cea*/ r14 = B + 0x80cefu; CALL(swd_f_000802ac, B + 0x802adu, B + 0x80cefu);
@@ -4606,7 +4606,7 @@ L_80d02: RC_BLOCK(0x80d02u);
   /*80d36*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*80d38*/ if (!fz) { { RC_TICK(); goto L_80d02; } }
 L_80d3a: RC_BLOCK(0x80d3au);
-  /*80d3a*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
+  /*80d3a*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -4617,7 +4617,7 @@ void swd_f_00080d3c(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x80d3cu) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x80d3cu) switch (rc_entry_offset(s, B)) {
     case 0x80d4cu: goto L_80d4c;
     case 0x80d60u: goto L_80d60;
     case 0x80d6cu: goto L_80d6c;
@@ -4629,16 +4629,16 @@ void swd_f_00080d3c(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_80d3c: RC_BLOCK(0x80d3cu);
-  /*80d3c*/ { uint32_t a_ = (r13 - 32u); uint32_t w_ = (r13 - 32u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r14); r13 = w_; }
+  /*80d3c*/ { uint8_t *a_ = (sp - 32u); uint8_t *w_ = (sp - 32u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r14); sp = w_; }
   /*80d40*/ r4 = r0;
-  /*80d42*/ r13 = r13 - 0x10u;
+  /*80d42*/ sp = sp - 0x10u;
   /*80d44*/ r0 = r1;
   /*80d46*/ r6 = r1;
   /*80d48*/ r14 = B + 0x80d4du; CALL(swd_f_00089978, B + 0x89979u, B + 0x80d4du);
 L_80d4c: RC_BLOCK(0x80d4cu);
   /*80d4c*/ r5 = r4 + 0x2840u;
-  /*80d50*/ r1 = r13;
-  /*80d52*/ r2 = r13 + 0x2u;
+  /*80d50*/ r1 = rc_memory_offset(s, sp);
+  /*80d52*/ r2 = rc_memory_offset(s, sp) + 0x2u;
   /*80d56*/ { uint32_t r_ = 0x14u; NZ(r_); r7 = r_; }
   /*80d58*/ ST32((r5 + 0x2cu), r0);
   /*80d5a*/ r0 = r6;
@@ -4650,19 +4650,19 @@ L_80d60: RC_BLOCK(0x80d60u);
   /*80d68*/ { r14 = B + 0x80d6du; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_80d6c: RC_BLOCK(0x80d6cu);
   /*80d6c*/ r0 = LD32((r5 + 0x2cu));
-  /*80d6e*/ r1 = r13 + 0x4u;
-  /*80d70*/ r2 = r13 + 0x8u;
-  /*80d72*/ r3 = r13 + 0xcu;
+  /*80d6e*/ r1 = rc_memory_offset(s, sp) + 0x4u;
+  /*80d70*/ r2 = rc_memory_offset(s, sp) + 0x8u;
+  /*80d72*/ r3 = rc_memory_offset(s, sp) + 0xcu;
   /*80d74*/ r0 = LD32((r0 + 0x0u));
   /*80d76*/ r14 = B + 0x80d7bu; CALL(swd_f_00031630, B + 0x31631u, B + 0x80d7bu);
 L_80d7a: RC_BLOCK(0x80d7au);
   /*80d7a*/ r12 = LDS16((r4 + 0xeecu));
   /*80d7e*/ r3 = LD32((r4 + 0x2c8u));
   /*80d82*/ r1 = r4 + 0x2c80u;
-  /*80d86*/ r9 = LDS16((r13 + 0x2u));
+  /*80d86*/ r9 = LDS16((sp + 0x2u));
   /*80d8a*/ { uint32_t r_ = 0x1u; NZ(r_); r2 = r_; }
   /*80d8c*/ r3 = r12 - r3;
-  /*80d90*/ r10 = LDS16((r13 + 0x0u));
+  /*80d90*/ r10 = LDS16((sp + 0x0u));
   /*80d94*/ r12 = r3 + 0x28u;
   /*80d98*/ r8 = LDS16((r4 + 0xeeau));
   /*80d9c*/ r10 = r10 + 0xffffffffu;
@@ -4737,8 +4737,8 @@ L_80e62: RC_BLOCK(0x80e62u);
   /*80e66*/ r1 = r5;
   /*80e68*/ r0 = ADDS(r0, 0x20u, 0);
   /*80e6a*/ r2 = 0x2f8u;
-  /*80e6e*/ r13 = r13 + 0x10u;
-  /*80e70*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v14_ = LD32(a_ + 28u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r14 = v14_; }
+  /*80e6e*/ sp = sp + 0x10u;
+  /*80e70*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v14_ = LD32(a_ + 28u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r14 = v14_; }
   /*80e74*/ { r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
@@ -4750,14 +4750,14 @@ void swd_f_00080e7c(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x80e7cu) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x80e7cu) switch (rc_entry_offset(s, B)) {
     case 0x80eacu: goto L_80eac;
     case 0x80ebcu: goto L_80ebc;
     case 0x80eccu: goto L_80ecc;
     default: rc_bad_entry(s); return;
   }
 L_80e7c: RC_BLOCK(0x80e7cu);
-  /*80e7c*/ { uint32_t a_ = (r13 - 8u); uint32_t w_ = (r13 - 8u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r14); r13 = w_; }
+  /*80e7c*/ { uint8_t *a_ = (sp - 8u); uint8_t *w_ = (sp - 8u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r14); sp = w_; }
   /*80e7e*/ if (r1 == 0) goto L_80ea2;
   /*80e80*/ r3 = LD32((r0 + 0x0u));
   /*80e82*/ r0 = LD8((r3 + 0x2cu));
@@ -4773,10 +4773,10 @@ L_80e7c: RC_BLOCK(0x80e7cu);
   /*80e9a*/ ;
   /*80e9c*/ if ((fz || fn != fv)) { r0 = 0x0u; }
   /*80e9e*/ if ((!fz && fn == fv)) { r0 = 0x1u; }
-  /*80ea0*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 8u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); r13 = w_; r3 = v3_; EXIT(v15_); }
+  /*80ea0*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 8u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); sp = w_; r3 = v3_; EXIT(v15_); }
 L_80ea2: RC_BLOCK(0x80ea2u);
   /*80ea2*/ r0 = r1;
-  /*80ea4*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 8u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); r13 = w_; r3 = v3_; EXIT(v15_); }
+  /*80ea4*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 8u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); sp = w_; r3 = v3_; EXIT(v15_); }
 L_80ea6: RC_BLOCK(0x80ea6u);
   /*80ea6*/ { uint32_t r_ = 0x64u; NZ(r_); r0 = r_; }
   /*80ea8*/ r14 = B + 0x80eadu; CALL(swd_f_0002e500, B + 0x2e501u, B + 0x80eadu);
@@ -4785,7 +4785,7 @@ L_80eac: RC_BLOCK(0x80eacu);
   /*80eae*/ ;
   /*80eb0*/ if ((!fz && fn == fv)) { r0 = 0x0u; }
   /*80eb2*/ if ((fz || fn != fv)) { r0 = 0x1u; }
-  /*80eb4*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 8u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); r13 = w_; r3 = v3_; EXIT(v15_); }
+  /*80eb4*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 8u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); sp = w_; r3 = v3_; EXIT(v15_); }
 L_80eb6: RC_BLOCK(0x80eb6u);
   /*80eb6*/ { uint32_t r_ = 0x64u; NZ(r_); r0 = r_; }
   /*80eb8*/ r14 = B + 0x80ebdu; CALL(swd_f_0002e500, B + 0x2e501u, B + 0x80ebdu);
@@ -4794,7 +4794,7 @@ L_80ebc: RC_BLOCK(0x80ebcu);
   /*80ebe*/ ;
   /*80ec0*/ if ((!fz && fn == fv)) { r0 = 0x0u; }
   /*80ec2*/ if ((fz || fn != fv)) { r0 = 0x1u; }
-  /*80ec4*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 8u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); r13 = w_; r3 = v3_; EXIT(v15_); }
+  /*80ec4*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 8u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); sp = w_; r3 = v3_; EXIT(v15_); }
 L_80ec6: RC_BLOCK(0x80ec6u);
   /*80ec6*/ { uint32_t r_ = 0x64u; NZ(r_); r0 = r_; }
   /*80ec8*/ r14 = B + 0x80ecdu; CALL(swd_f_0002e500, B + 0x2e501u, B + 0x80ecdu);
@@ -4803,7 +4803,7 @@ L_80ecc: RC_BLOCK(0x80eccu);
   /*80ece*/ ;
   /*80ed0*/ if ((!fz && fn == fv)) { r0 = 0x0u; }
   /*80ed2*/ if ((fz || fn != fv)) { r0 = 0x1u; }
-  /*80ed4*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 8u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); r13 = w_; r3 = v3_; EXIT(v15_); }
+  /*80ed4*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 8u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); sp = w_; r3 = v3_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -4814,7 +4814,7 @@ void swd_f_00080ed8(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x80ed8u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x80ed8u) switch (rc_entry_offset(s, B)) {
     case 0x80efeu: goto L_80efe;
     case 0x80f2eu: goto L_80f2e;
     case 0x80f86u: goto L_80f86;
@@ -4831,9 +4831,9 @@ void swd_f_00080ed8(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_80ed8: RC_BLOCK(0x80ed8u);
-  /*80ed8*/ { uint32_t a_ = (r13 - 36u); uint32_t w_ = (r13 - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); r13 = w_; }
+  /*80ed8*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
   /*80edc*/ r6 = r0 + 0x2dc0u;
-  /*80ee0*/ r13 = r13 - 0x24u;
+  /*80ee0*/ sp = sp - 0x24u;
   /*80ee2*/ r4 = r0;
   /*80ee4*/ r5 = LD8((r6 + 0x18u));
   /*80ee6*/ r7 = r1;
@@ -4860,8 +4860,8 @@ L_80f02: RC_BLOCK(0x80f02u);
   /*80f18*/ ST32((r4 + 0x24u), r3);
 L_80f1a: RC_BLOCK(0x80f1au);
   /*80f1a*/ r0 = r5;
-  /*80f1c*/ r13 = r13 + 0x24u;
-  /*80f1e*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*80f1c*/ sp = sp + 0x24u;
+  /*80f1e*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_80f22: RC_BLOCK(0x80f22u);
   /*80f22*/ { uint32_t r_ = 0x2u; NZ(r_); r3 = r_; }
   /*80f24*/ r0 = r4;
@@ -4906,25 +4906,25 @@ L_80f86: RC_BLOCK(0x80f86u);
 L_80f88: RC_BLOCK(0x80f88u);
   /*80f88*/ { uint32_t r_ = 0x1u; NZ(r_); r5 = r_; }
   /*80f8a*/ r0 = r5;
-  /*80f8c*/ r13 = r13 + 0x24u;
-  /*80f8e*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*80f8c*/ sp = sp + 0x24u;
+  /*80f8e*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_80f92: RC_BLOCK(0x80f92u);
   /*80f92*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
   /*80f94*/ r0 = r5;
   /*80f96*/ ST8((r6 + 0x15u), r3);
-  /*80f98*/ r13 = r13 + 0x24u;
-  /*80f9a*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*80f98*/ sp = sp + 0x24u;
+  /*80f9a*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_80f9e: RC_BLOCK(0x80f9eu);
   /*80f9e*/ r0 = LD16((r4 + 0x4c6u));
   /*80fa2*/ r3 = r4 + 0x2c80u;
   /*80fa6*/ r1 = LD16((r4 + 0x4c8u));
   /*80faa*/ r11 = r4 + 0x2840u;
-  /*80fae*/ ST32((r13 + 0xcu), r3);
+  /*80fae*/ ST32((sp + 0xcu), r3);
   /*80fb0*/ r14 = B + 0x80fb5u; CALL(swd_f_00050a5c, B + 0x50a5du, B + 0x80fb5u);
 L_80fb4: RC_BLOCK(0x80fb4u);
   /*80fb4*/ r9 = r4 + 0x2980u;
   /*80fb8*/ ST32((r11 + 0x1cu), r0);
-  /*80fbc*/ r0 = LD32((r13 + 0xcu));
+  /*80fbc*/ r0 = LD32((sp + 0xcu));
   /*80fbe*/ r3 = LD32((r4 + 0x48cu));
   /*80fc2*/ ST16((r0 + 0x3au), r3);
   /*80fc4*/ r3 = LD32((r4 + 0x494u));
@@ -4937,18 +4937,18 @@ L_80fd6: RC_BLOCK(0x80fd6u);
   /*80fda*/ (void)ADDS(r3, 0xfffffff0u, 1);
   /*80fdc*/ if (fz) { goto L_810c8; }
   /*80fde*/ r0 = r4;
-  /*80fe0*/ r1 = r13 + 0x10u;
-  /*80fe2*/ r2 = r13 + 0x18u;
+  /*80fe0*/ r1 = rc_memory_offset(s, sp) + 0x10u;
+  /*80fe2*/ r2 = rc_memory_offset(s, sp) + 0x18u;
   /*80fe4*/ r14 = B + 0x80fe9u; CALL(swd_f_00089958, B + 0x89959u, B + 0x80fe9u);
 L_80fe8: RC_BLOCK(0x80fe8u);
   /*80fe8*/ (void)ADDS(r7, 0xfffffffeu, 1);
   /*80fea*/ if (fz) { goto L_810ae; }
 L_80fec: RC_BLOCK(0x80fecu);
-  /*80fec*/ r1 = LD16((r13 + 0x10u));
+  /*80fec*/ r1 = LD16((sp + 0x10u));
 L_80ff0: RC_BLOCK(0x80ff0u);
   /*80ff0*/ r1 = (uint32_t)(int32_t)(int16_t)r1;
   /*80ff2*/ r0 = r4;
-  /*80ff4*/ r2 = LDS16((r13 + 0x18u));
+  /*80ff4*/ r2 = LDS16((sp + 0x18u));
   /*80ff8*/ r14 = B + 0x80ffdu; CALL(swd_f_00089934, B + 0x89935u, B + 0x80ffdu);
 L_80ffc: RC_BLOCK(0x80ffcu);
   /*80ffc*/ r7 = LD32((r9 + 0x1cu));
@@ -4963,7 +4963,7 @@ L_80ffc: RC_BLOCK(0x80ffcu);
 L_81014: RC_BLOCK(0x81014u);
   /*81014*/ r1 = LD32((r11 + 0x1cu));
   /*81018*/ /* =81100 */ r6 = 0x5e612u;
-  /*8101a*/ r3 = LD32((r13 + 0xcu));
+  /*8101a*/ r3 = LD32((sp + 0xcu));
   /*8101c*/ r0 = LD32((r1 + 0x0u));
   /*8101e*/ r6 = r6 + (B + 0x81022u);
   /*81020*/ r6 = LD32((r6 + 0x0u));
@@ -4971,13 +4971,13 @@ L_81014: RC_BLOCK(0x81014u);
   /*81024*/ r12 = LDS16((r3 + 0x3au));
   /*81028*/ ST32((r6 + 0x0u), r0);
   /*8102a*/ r3 = LD16((r1 + 0xeu));
-  /*8102c*/ ST32((r13 + 0x0u), r7);
+  /*8102c*/ ST32((sp + 0x0u), r7);
   /*8102e*/ r7 = LD32((r1 + 0x4u));
   /*81030*/ r14 = LDS16((r4 + 0xeeau));
   /*81034*/ r6 = LDS16((r4 + 0xeecu));
   /*81038*/ r1 = LD32((r4 + 0x490u));
   /*8103c*/ r0 = r14 - r12;
-  /*81040*/ ST32((r13 + 0x4u), r7);
+  /*81040*/ ST32((sp + 0x4u), r7);
   /*81042*/ r1 = ADDS(r6, ~r1, 1);
   /*81044*/ r14 = B + 0x81049u; CALL(swd_f_000357c8, B + 0x357c9u, B + 0x81049u);
 L_81048: RC_BLOCK(0x81048u);
@@ -5019,25 +5019,25 @@ L_8109e: RC_BLOCK(0x8109eu);
   /*8109e*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
   /*810a0*/ r0 = r4;
   /*810a2*/ ST16((r4 + 0x4d4u), r3);
-  /*810a6*/ r1 = r13 + 0x10u;
-  /*810a8*/ r2 = r13 + 0x18u;
+  /*810a6*/ r1 = rc_memory_offset(s, sp) + 0x10u;
+  /*810a8*/ r2 = rc_memory_offset(s, sp) + 0x18u;
   /*810aa*/ r14 = B + 0x810afu; CALL(swd_f_00089958, B + 0x89959u, B + 0x810afu);
 L_810ae: RC_BLOCK(0x810aeu);
   /*810ae*/ r3 = LD8((r6 + 0x2eu));
-  /*810b2*/ r1 = LD16((r13 + 0x10u));
+  /*810b2*/ r1 = LD16((sp + 0x10u));
   /*810b6*/ if (r3 == 0) goto L_810ea;
   /*810b8*/ r3 = LD8((r6 + 0x2bu));
   /*810bc*/ if (r3 != 0) goto L_810ea;
   /*810be*/ r1 = ADDS(r1, 0xffffffe1u, 1);
   /*810c0*/ r1 = (uint32_t)(uint16_t)r1;
-  /*810c2*/ ST16((r13 + 0x10u), r1);
+  /*810c2*/ ST16((sp + 0x10u), r1);
   /*810c6*/ { RC_TICK(); goto L_80ff0; }
 L_810c8: RC_BLOCK(0x810c8u);
   /*810c8*/ (void)ADDS(r7, 0xfffffffeu, 1);
   /*810ca*/ if (fz) { { RC_TICK(); goto L_81078; } }
   /*810cc*/ r0 = r4;
-  /*810ce*/ r1 = r13 + 0x10u;
-  /*810d0*/ r2 = r13 + 0x18u;
+  /*810ce*/ r1 = rc_memory_offset(s, sp) + 0x10u;
+  /*810d0*/ r2 = rc_memory_offset(s, sp) + 0x18u;
   /*810d2*/ r14 = B + 0x810d7u; CALL(swd_f_00089958, B + 0x89959u, B + 0x810d7u);
 L_810d6: RC_BLOCK(0x810d6u);
   /*810d6*/ { RC_TICK(); goto L_80fec; }
@@ -5051,7 +5051,7 @@ L_810d8: RC_BLOCK(0x810d8u);
 L_810ea: RC_BLOCK(0x810eau);
   /*810ea*/ r1 = ADDS(r1, 0x1eu, 0);
   /*810ec*/ r1 = (uint32_t)(uint16_t)r1;
-  /*810ee*/ ST16((r13 + 0x10u), r1);
+  /*810ee*/ ST16((sp + 0x10u), r1);
   /*810f2*/ { RC_TICK(); goto L_80ff0; }
 L_810f4: RC_BLOCK(0x810f4u);
   /*810f4*/ { uint32_t r_ = 0x30u; NZ(r_); r1 = r_; }
@@ -5068,7 +5068,7 @@ void swd_f_00081108(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x81108u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x81108u) switch (rc_entry_offset(s, B)) {
     case 0x81146u: goto L_81146;
     case 0x81162u: goto L_81162;
     case 0x811a6u: goto L_811a6;
@@ -5079,9 +5079,9 @@ void swd_f_00081108(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_81108: RC_BLOCK(0x81108u);
-  /*81108*/ { uint32_t a_ = (r13 - 32u); uint32_t w_ = (r13 - 32u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r14); r13 = w_; }
+  /*81108*/ { uint8_t *a_ = (sp - 32u); uint8_t *w_ = (sp - 32u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r14); sp = w_; }
   /*8110c*/ r6 = r0 + 0x2d40u;
-  /*81110*/ r13 = r13 - 0x8u;
+  /*81110*/ sp = sp - 0x8u;
   /*81112*/ r4 = r0;
   /*81114*/ r3 = LD16((r6 + 0x3cu));
   /*81116*/ (void)ADDS(r3, 0xffffffecu, 1);
@@ -5103,8 +5103,8 @@ L_8113e: RC_BLOCK(0x8113eu);
 L_81146: RC_BLOCK(0x81146u);
   /*81146*/ if (r0 != 0) goto L_8114e;
 L_81148: RC_BLOCK(0x81148u);
-  /*81148*/ r13 = r13 + 0x8u;
-  /*8114a*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
+  /*81148*/ sp = sp + 0x8u;
+  /*8114a*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 32u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v15_ = LD32(a_ + 28u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; EXIT(v15_); }
 L_8114e: RC_BLOCK(0x8114eu);
   /*8114e*/ r1 = LD16((r4 + 0x5f8u));
   /*81152*/ r8 = r4 + 0x2840u;
@@ -5132,8 +5132,8 @@ L_8117a: RC_BLOCK(0x8117au);
   /*8118c*/ r14 = LDS16((r4 + 0xeecu));
   /*81190*/ r10 = LD32((r4 + 0x2c8u));
   /*81194*/ r0 = r12 - r0;
-  /*81198*/ ST32((r13 + 0x0u), r1);
-  /*8119a*/ ST32((r13 + 0x4u), r9);
+  /*81198*/ ST32((sp + 0x0u), r1);
+  /*8119a*/ ST32((sp + 0x4u), r9);
   /*8119e*/ r1 = r14 - r10;
   /*811a2*/ r14 = B + 0x811a7u; CALL(swd_f_000357c8, B + 0x357c9u, B + 0x811a7u);
 L_811a6: RC_BLOCK(0x811a6u);
@@ -5166,8 +5166,8 @@ L_811b0: RC_BLOCK(0x811b0u);
   /*811ec*/ r3 = LD16((r3 + 0xeu));
   /*811ee*/ r1 = ADDS(r5, ~r1, 1);
   /*811f0*/ ST32((r6 + 0x0u), r8);
-  /*811f4*/ ST32((r13 + 0x0u), r14);
-  /*811f8*/ ST32((r13 + 0x4u), r7);
+  /*811f4*/ ST32((sp + 0x0u), r14);
+  /*811f8*/ ST32((sp + 0x4u), r7);
   /*811fa*/ r14 = B + 0x811ffu; CALL(swd_f_000357c8, B + 0x357c9u, B + 0x811ffu);
 L_811fe: RC_BLOCK(0x811feu);
   /*811fe*/ { RC_TICK(); goto L_81148; }
@@ -5190,9 +5190,9 @@ L_81200: RC_BLOCK(0x81200u);
   /*81234*/ r0 = r12 - r0;
   /*81238*/ r12 = LD32((r5 + 0x10u));
   /*8123c*/ r1 = r10 - r1;
-  /*81240*/ ST32((r13 + 0x4u), r9);
+  /*81240*/ ST32((sp + 0x4u), r9);
   /*81244*/ r14 = r12 & r14;
-  /*81248*/ ST32((r13 + 0x0u), r14);
+  /*81248*/ ST32((sp + 0x0u), r14);
   /*8124c*/ r14 = B + 0x81251u; CALL(swd_f_00035c5c, B + 0x35c5du, B + 0x81251u);
 L_81250: RC_BLOCK(0x81250u);
   /*81250*/ r0 = LD32((r8 + 0x28u));
@@ -5212,8 +5212,8 @@ L_81256: RC_BLOCK(0x81256u);
   /*8127e*/ r0 = r10 - r0;
   /*81282*/ r3 = LD16((r3 + 0xeu));
   /*81284*/ r1 = r12 - r1;
-  /*81288*/ ST32((r13 + 0x4u), r9);
-  /*8128c*/ ST32((r13 + 0x0u), r14);
+  /*81288*/ ST32((sp + 0x4u), r9);
+  /*8128c*/ ST32((sp + 0x0u), r14);
   /*81290*/ r14 = B + 0x81295u; CALL(swd_f_000357c8, B + 0x357c9u, B + 0x81295u);
 L_81294: RC_BLOCK(0x81294u);
   /*81294*/ { RC_TICK(); goto L_811b0; }
@@ -5257,7 +5257,7 @@ void swd_f_000812b8(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x812b8u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x812b8u) switch (rc_entry_offset(s, B)) {
     case 0x81302u: goto L_81302;
     case 0x8132cu: goto L_8132c;
     case 0x8136au: goto L_8136a;
@@ -5274,10 +5274,10 @@ void swd_f_000812b8(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_812b8: RC_BLOCK(0x812b8u);
-  /*812b8*/ { uint32_t a_ = (r13 - 36u); uint32_t w_ = (r13 - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); r13 = w_; }
+  /*812b8*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
   /*812bc*/ r5 = r0 + 0x2dc0u;
   /*812c0*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
-  /*812c2*/ r13 = r13 - 0x3cu;
+  /*812c2*/ sp = sp - 0x3cu;
   /*812c4*/ r2 = 0x186bu;
   /*812c8*/ ST32((r0 + 0x51cu), r3);
   /*812cc*/ ST32((r0 + 0x514u), r2);
@@ -5286,11 +5286,11 @@ L_812b8: RC_BLOCK(0x812b8u);
   /*812d6*/ r6 = r1;
   /*812d8*/ r2 = LD8((r5 + 0x1eu));
   /*812da*/ /* =81548 */ r9 = 0x5f9eeu;
-  /*812de*/ ST16((r13 + 0x18u), r3);
-  /*812e2*/ ST16((r13 + 0x20u), r3);
+  /*812de*/ ST16((sp + 0x18u), r3);
+  /*812e2*/ ST16((sp + 0x20u), r3);
   /*812e6*/ r9 = r9 + (B + 0x812eau);
-  /*812e8*/ ST16((r13 + 0x28u), r3);
-  /*812ec*/ ST16((r13 + 0x30u), r3);
+  /*812e8*/ ST16((sp + 0x28u), r3);
+  /*812ec*/ ST16((sp + 0x30u), r3);
   /*812f0*/ if (r2 == 0) goto L_812f8;
   /*812f2*/ { uint32_t r_ = 0x1u; NZ(r_); r3 = r_; }
   /*812f4*/ ST8((r0 + 0x5aau), r3);
@@ -5302,21 +5302,21 @@ L_81302: RC_BLOCK(0x81302u);
   /*81302*/ r8 = r0;
   /*81304*/ if (r0 != 0) goto L_8130e;
   /*81306*/ r0 = r8;
-  /*81308*/ r13 = r13 + 0x3cu;
-  /*8130a*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*81308*/ sp = sp + 0x3cu;
+  /*8130a*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_8130e: RC_BLOCK(0x8130eu);
   /*8130e*/ r1 = LD16((r4 + 0x560u));
   /*81312*/ r3 = r4 + 0x2840u;
   /*81316*/ r0 = LD16((r4 + 0x55eu));
   /*8131a*/ r12 = r4 + 0x2980u;
-  /*8131e*/ ST32((r13 + 0x10u), r3);
+  /*8131e*/ ST32((sp + 0x10u), r3);
   /*81320*/ r7 = r4 + 0x2c80u;
-  /*81324*/ ST32((r13 + 0xcu), r12);
+  /*81324*/ ST32((sp + 0xcu), r12);
   /*81328*/ r14 = B + 0x8132du; CALL(swd_f_00050a5c, B + 0x50a5du, B + 0x8132du);
 L_8132c: RC_BLOCK(0x8132cu);
-  /*8132c*/ r3 = LD32((r13 + 0x10u));
+  /*8132c*/ r3 = LD32((sp + 0x10u));
   /*8132e*/ /* =8154c */ r2 = 0xffffe95cu;
-  /*81330*/ r12 = LD32((r13 + 0xcu));
+  /*81330*/ r12 = LD32((sp + 0xcu));
   /*81334*/ ST32((r3 + 0x1cu), r0);
   /*81336*/ r3 = LD32((r4 + 0x52cu));
   /*8133a*/ r2 = LD32((r9 + r2));
@@ -5329,17 +5329,17 @@ L_8132c: RC_BLOCK(0x8132cu);
   /*81354*/ (void)ADDS(r2, 0xffffffffu, 1);
   /*81356*/ if (!fz) { goto L_81498; }
 L_8135a: RC_BLOCK(0x8135au);
-  /*8135a*/ r11 = r13 + 0x18u;
-  /*8135e*/ r5 = r13 + 0x20u;
+  /*8135a*/ r11 = rc_memory_offset(s, sp) + 0x18u;
+  /*8135e*/ r5 = rc_memory_offset(s, sp) + 0x20u;
   /*81360*/ r0 = r6;
   /*81362*/ r1 = r11;
   /*81364*/ r2 = r5;
   /*81366*/ r14 = B + 0x8136bu; CALL(swd_f_0008982c, B + 0x8982du, B + 0x8136bu);
 L_8136a: RC_BLOCK(0x8136au);
-  /*8136a*/ r3 = LDS16((r13 + 0x18u));
+  /*8136a*/ r3 = LDS16((sp + 0x18u));
   /*8136e*/ r0 = r6;
   /*81370*/ if (r3 == 0) goto L_8137c;
-  /*81372*/ r3 = LDS16((r13 + 0x20u));
+  /*81372*/ r3 = LDS16((sp + 0x20u));
   /*81376*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*81378*/ if (!fz) { goto L_814b4; }
 L_8137c: RC_BLOCK(0x8137cu);
@@ -5347,17 +5347,17 @@ L_8137c: RC_BLOCK(0x8137cu);
   /*8137e*/ r2 = r5;
   /*81380*/ r14 = B + 0x81385u; CALL(swd_f_00089808, B + 0x89809u, B + 0x81385u);
 L_81384: RC_BLOCK(0x81384u);
-  /*81384*/ r11 = LD16((r13 + 0x18u));
+  /*81384*/ r11 = LD16((sp + 0x18u));
   /*81388*/ r2 = LD16((r7 + 0x3au));
   /*8138a*/ r3 = LD32((r4 + 0x528u));
-  /*8138e*/ r0 = LD16((r13 + 0x20u));
+  /*8138e*/ r0 = LD16((sp + 0x20u));
   /*81392*/ r11 = r11 - r2;
   /*81396*/ r0 = ADDS(r0, ~r3, 1);
   /*81398*/ r11 = (uint32_t)(uint16_t)r11;
-  /*8139c*/ ST16((r13 + 0x28u), r11);
+  /*8139c*/ ST16((sp + 0x28u), r11);
   /*813a0*/ r0 = (uint32_t)(uint16_t)r0;
-  /*813a2*/ ST16((r13 + 0x30u), r0);
-  /*813a6*/ ST32((r13 + 0x14u), r0);
+  /*813a2*/ ST16((sp + 0x30u), r0);
+  /*813a6*/ ST32((sp + 0x14u), r0);
 L_813a8: RC_BLOCK(0x813a8u);
   /*813a8*/ r6 = r4 + 0xf74u;
   /*813ac*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
@@ -5376,7 +5376,7 @@ L_813ba: RC_BLOCK(0x813bau);
   /*813d4*/ r1 = r1 + r2;
   /*813d6*/ r2 = LD32((r4 + 0x2c8u));
   /*813da*/ r1 = ADDS(r1, ~r7, 1);
-  /*813dc*/ r12 = LD32((r13 + 0x14u));
+  /*813dc*/ r12 = LD32((sp + 0x14u));
   /*813e0*/ r7 = LDS16((r4 + 0x330u));
   /*813e4*/ r2 = ADDS(r3, ~r2, 1);
   /*813e6*/ r3 = LD32((r4 + 0x528u));
@@ -5420,16 +5420,16 @@ L_81424: RC_BLOCK(0x81424u);
   /*8144c*/ r1 = LD32((r3 + 0x0u));
   /*8144e*/ r14 = B + 0x81453u; CALL(swd_f_00045c40, B + 0x45c41u, B + 0x81453u);
 L_81452: RC_BLOCK(0x81452u);
-  /*81452*/ r12 = LD32((r13 + 0x10u));
+  /*81452*/ r12 = LD32((sp + 0x10u));
   /*81456*/ ST16((r4 + 0x56cu), r7);
-  /*8145a*/ r0 = LDS16((r13 + 0x28u));
+  /*8145a*/ r0 = LDS16((sp + 0x28u));
   /*8145e*/ r3 = LD32((r12 + 0x1cu));
-  /*81462*/ r12 = LD32((r13 + 0xcu));
-  /*81466*/ r1 = LDS16((r13 + 0x30u));
+  /*81462*/ r12 = LD32((sp + 0xcu));
+  /*81466*/ r1 = LDS16((sp + 0x30u));
   /*8146a*/ r2 = LD16((r3 + 0xcu));
   /*8146c*/ r4 = LD32((r12 + 0x1cu));
   /*81470*/ r3 = LD16((r3 + 0xeu));
-  /*81472*/ { uint32_t a_ = r13; ST32(a_ + 0u, r4); ST32(a_ + 4u, r7); }
+  /*81472*/ { uint8_t *a_ = sp; ST32(a_ + 0u, r4); ST32(a_ + 4u, r7); }
   /*81476*/ r14 = B + 0x8147bu; CALL(swd_f_000357c8, B + 0x357c9u, B + 0x8147bu);
 L_8147a: RC_BLOCK(0x8147au);
   /*8147a*/ r1 = r7;
@@ -5444,10 +5444,10 @@ L_81486: RC_BLOCK(0x81486u);
   /*8148c*/ { r14 = B + 0x81491u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_81490: RC_BLOCK(0x81490u);
   /*81490*/ r0 = r8;
-  /*81492*/ r13 = r13 + 0x3cu;
-  /*81494*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*81492*/ sp = sp + 0x3cu;
+  /*81494*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_81498: RC_BLOCK(0x81498u);
-  /*81498*/ r12 = LD32((r13 + 0xcu));
+  /*81498*/ r12 = LD32((sp + 0xcu));
   /*8149c*/ { uint32_t c_ = ((r3 >> 1) & 1); uint32_t r_ = (r3 << 31); NZ(r_); fc = c_; r2 = r_; }
   /*8149e*/ ;
   /*814a0*/ if (fn) { r3 = r3 & 0xfffffffeu; }
@@ -5458,14 +5458,14 @@ L_81498: RC_BLOCK(0x81498u);
   /*814b0*/ ST16((r7 + 0x3au), r1);
   /*814b2*/ { RC_TICK(); goto L_8135a; }
 L_814b4: RC_BLOCK(0x814b4u);
-  /*814b4*/ r1 = r13 + 0x28u;
-  /*814b6*/ r2 = r13 + 0x30u;
+  /*814b4*/ r1 = rc_memory_offset(s, sp) + 0x28u;
+  /*814b6*/ r2 = rc_memory_offset(s, sp) + 0x30u;
   /*814b8*/ r14 = B + 0x814bdu; CALL(swd_f_0008b05c, B + 0x8b05du, B + 0x814bdu);
 L_814bc: RC_BLOCK(0x814bcu);
-  /*814bc*/ r11 = LD16((r13 + 0x28u));
-  /*814c0*/ r3 = LD16((r13 + 0x18u));
-  /*814c4*/ r0 = LD16((r13 + 0x30u));
-  /*814c8*/ r1 = LD16((r13 + 0x20u));
+  /*814bc*/ r11 = LD16((sp + 0x28u));
+  /*814c0*/ r3 = LD16((sp + 0x18u));
+  /*814c4*/ r0 = LD16((sp + 0x30u));
+  /*814c8*/ r1 = LD16((sp + 0x20u));
   /*814cc*/ r11 = r11 + r3;
   /*814ce*/ r2 = LD16((r7 + 0x3au));
   /*814d0*/ r3 = LD32((r4 + 0x528u));
@@ -5473,10 +5473,10 @@ L_814bc: RC_BLOCK(0x814bcu);
   /*814d6*/ r11 = r11 - r2;
   /*814da*/ r3 = ADDS(r0, ~r3, 1);
   /*814dc*/ r11 = (uint32_t)(uint16_t)r11;
-  /*814e0*/ ST16((r13 + 0x28u), r11);
+  /*814e0*/ ST16((sp + 0x28u), r11);
   /*814e4*/ r0 = (uint32_t)(uint16_t)r3;
-  /*814e6*/ ST16((r13 + 0x30u), r0);
-  /*814ea*/ ST32((r13 + 0x14u), r0);
+  /*814e6*/ ST16((sp + 0x30u), r0);
+  /*814ea*/ ST32((sp + 0x14u), r0);
   /*814ec*/ { RC_TICK(); goto L_813a8; }
 L_814ee: RC_BLOCK(0x814eeu);
   /*814ee*/ /* =81554 */ r2 = 0xffffe7a8u;
@@ -5489,12 +5489,12 @@ L_814ee: RC_BLOCK(0x814eeu);
   /*81500*/ r1 = LD32((r3 + 0x0u));
   /*81502*/ r14 = B + 0x81507u; CALL(swd_f_00045c40, B + 0x45c41u, B + 0x81507u);
 L_81506: RC_BLOCK(0x81506u);
-  /*81506*/ r12 = LD32((r13 + 0x10u));
+  /*81506*/ r12 = LD32((sp + 0x10u));
   /*8150a*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
   /*8150c*/ ST16((r4 + 0x56cu), r3);
   /*81510*/ r7 = LD32((r4 + 0xf74u));
   /*81514*/ r3 = LD32((r12 + 0x1cu));
-  /*81518*/ r12 = LD32((r13 + 0xcu));
+  /*81518*/ r12 = LD32((sp + 0xcu));
   /*8151c*/ r0 = LD32((r4 + 0xf84u));
   /*81520*/ r6 = LD32((r4 + 0xf78u));
   /*81524*/ r14 = LD32((r12 + 0x1cu));
@@ -5503,13 +5503,13 @@ L_81506: RC_BLOCK(0x81506u);
   /*8152e*/ r2 = LD16((r3 + 0xcu));
   /*81530*/ r1 = r1 + r6;
   /*81532*/ r3 = LD16((r3 + 0xeu));
-  /*81534*/ ST32((r13 + 0x0u), r14);
-  /*81538*/ ST32((r13 + 0x4u), r5);
+  /*81534*/ ST32((sp + 0x0u), r14);
+  /*81538*/ ST32((sp + 0x4u), r5);
   /*8153a*/ r14 = B + 0x8153fu; CALL(swd_f_000357c8, B + 0x357c9u, B + 0x8153fu);
 L_8153e: RC_BLOCK(0x8153eu);
   /*8153e*/ r0 = r8;
-  /*81540*/ r13 = r13 + 0x3cu;
-  /*81542*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*81540*/ sp = sp + 0x3cu;
+  /*81542*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -5520,7 +5520,7 @@ void swd_f_00081558(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x81558u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x81558u) switch (rc_entry_offset(s, B)) {
     case 0x815a2u: goto L_815a2;
     case 0x815c2u: goto L_815c2;
     case 0x815e0u: goto L_815e0;
@@ -5537,10 +5537,10 @@ void swd_f_00081558(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_81558: RC_BLOCK(0x81558u);
-  /*81558*/ { uint32_t a_ = (r13 - 36u); uint32_t w_ = (r13 - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); r13 = w_; }
+  /*81558*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
   /*8155c*/ r4 = r0;
   /*8155e*/ r0 = r0 + 0x2dc0u;
-  /*81562*/ r13 = r13 - 0x34u;
+  /*81562*/ sp = sp - 0x34u;
   /*81564*/ r3 = 0x186bu;
   /*81568*/ { uint32_t r_ = 0x1u; NZ(r_); r2 = r_; }
   /*8156a*/ ST32((r4 + 0x514u), r3);
@@ -5550,11 +5550,11 @@ L_81558: RC_BLOCK(0x81558u);
   /*81576*/ ST8((r4 + 0x5aau), r3);
   /*8157a*/ /* =8177c */ r9 = 0x5f750u;
   /*8157e*/ r1 = LD8((r0 + 0x1eu));
-  /*81580*/ ST16((r13 + 0x10u), r3);
+  /*81580*/ ST16((sp + 0x10u), r3);
   /*81584*/ r9 = r9 + (B + 0x81588u);
-  /*81586*/ ST16((r13 + 0x18u), r3);
-  /*8158a*/ ST16((r13 + 0x20u), r3);
-  /*8158e*/ ST16((r13 + 0x28u), r3);
+  /*81586*/ ST16((sp + 0x18u), r3);
+  /*8158a*/ ST16((sp + 0x20u), r3);
+  /*8158e*/ ST16((sp + 0x28u), r3);
   /*81592*/ if (r1 == 0) goto L_81598;
   /*81594*/ ST8((r4 + 0x5aau), r2);
 L_81598: RC_BLOCK(0x81598u);
@@ -5565,18 +5565,18 @@ L_815a2: RC_BLOCK(0x815a2u);
   /*815a2*/ r8 = r0;
   /*815a4*/ if (r0 != 0) goto L_815ae;
   /*815a6*/ r0 = r8;
-  /*815a8*/ r13 = r13 + 0x34u;
-  /*815aa*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*815a8*/ sp = sp + 0x34u;
+  /*815aa*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_815ae: RC_BLOCK(0x815aeu);
   /*815ae*/ r1 = LD16((r4 + 0x560u));
   /*815b2*/ r3 = r4 + 0x2840u;
   /*815b6*/ r0 = LD16((r4 + 0x55eu));
-  /*815ba*/ r6 = r13 + 0x10u;
-  /*815bc*/ ST32((r13 + 0xcu), r3);
+  /*815ba*/ r6 = rc_memory_offset(s, sp) + 0x10u;
+  /*815bc*/ ST32((sp + 0xcu), r3);
   /*815be*/ r14 = B + 0x815c3u; CALL(swd_f_00050a5c, B + 0x50a5du, B + 0x815c3u);
 L_815c2: RC_BLOCK(0x815c2u);
-  /*815c2*/ r2 = LD32((r13 + 0xcu));
-  /*815c4*/ r7 = r13 + 0x18u;
+  /*815c2*/ r2 = LD32((sp + 0xcu));
+  /*815c4*/ r7 = rc_memory_offset(s, sp) + 0x18u;
   /*815c6*/ /* =81780 */ r3 = 0xffffe95cu;
   /*815c8*/ r1 = r6;
   /*815ca*/ ST32((r2 + 0x1cu), r0);
@@ -5587,10 +5587,10 @@ L_815c2: RC_BLOCK(0x815c2u);
   /*815d8*/ ST32((r3 + 0x0u), r14);
   /*815dc*/ r14 = B + 0x815e1u; CALL(swd_f_0008982c, B + 0x8982du, B + 0x815e1u);
 L_815e0: RC_BLOCK(0x815e0u);
-  /*815e0*/ r3 = LDS16((r13 + 0x10u));
+  /*815e0*/ r3 = LDS16((sp + 0x10u));
   /*815e4*/ r0 = r5;
   /*815e6*/ if (r3 == 0) goto L_815f2;
-  /*815e8*/ r3 = LDS16((r13 + 0x18u));
+  /*815e8*/ r3 = LDS16((sp + 0x18u));
   /*815ec*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*815ee*/ if (!fz) { goto L_81704; }
 L_815f2: RC_BLOCK(0x815f2u);
@@ -5599,9 +5599,9 @@ L_815f2: RC_BLOCK(0x815f2u);
   /*815f6*/ r14 = B + 0x815fbu; CALL(swd_f_00089808, B + 0x89809u, B + 0x815fbu);
 L_815fa: RC_BLOCK(0x815fau);
   /*815fa*/ r2 = LD32((r4 + 0x524u));
-  /*815fe*/ r7 = LD16((r13 + 0x10u));
+  /*815fe*/ r7 = LD16((sp + 0x10u));
   /*81602*/ r3 = LD32((r4 + 0x528u));
-  /*81606*/ r11 = LD16((r13 + 0x18u));
+  /*81606*/ r11 = LD16((sp + 0x18u));
 L_8160a: RC_BLOCK(0x8160au);
   /*8160a*/ r6 = r4 + 0xf74u;
   /*8160e*/ r11 = r11 - r3;
@@ -5611,9 +5611,9 @@ L_8160a: RC_BLOCK(0x8160au);
   /*81618*/ r0 = r6;
   /*8161a*/ r7 = (uint32_t)(uint16_t)r7;
   /*8161c*/ r11 = (uint32_t)(uint16_t)r11;
-  /*81620*/ ST16((r13 + 0x20u), r7);
+  /*81620*/ ST16((sp + 0x20u), r7);
   /*81624*/ r5 = r4 + 0x2940u;
-  /*81628*/ ST16((r13 + 0x28u), r11);
+  /*81628*/ ST16((sp + 0x28u), r11);
   /*8162c*/ { r14 = B + 0x81631u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_81630: RC_BLOCK(0x81630u);
   /*81630*/ r3 = r4 + 0x2c80u;
@@ -5670,7 +5670,7 @@ L_81698: RC_BLOCK(0x81698u);
   /*816c0*/ r1 = LD32((r3 + 0x0u));
   /*816c2*/ r14 = B + 0x816c7u; CALL(swd_f_00045c40, B + 0x45c41u, B + 0x816c7u);
 L_816c6: RC_BLOCK(0x816c6u);
-  /*816c6*/ r2 = LD32((r13 + 0xcu));
+  /*816c6*/ r2 = LD32((sp + 0xcu));
   /*816c8*/ ST16((r4 + 0x56cu), r7);
   /*816cc*/ r0 = LD32((r4 + 0xf7cu));
   /*816d0*/ r3 = LD32((r2 + 0x1cu));
@@ -5678,7 +5678,7 @@ L_816c6: RC_BLOCK(0x816c6u);
   /*816d6*/ r4 = LD32((r4 + 0x52cu));
   /*816da*/ r2 = LD16((r3 + 0xcu));
   /*816dc*/ r3 = LD16((r3 + 0xeu));
-  /*816de*/ { uint32_t a_ = r13; ST32(a_ + 0u, r4); ST32(a_ + 4u, r7); }
+  /*816de*/ { uint8_t *a_ = sp; ST32(a_ + 0u, r4); ST32(a_ + 4u, r7); }
   /*816e2*/ r14 = B + 0x816e7u; CALL(swd_f_000357c8, B + 0x357c9u, B + 0x816e7u);
 L_816e6: RC_BLOCK(0x816e6u);
   /*816e6*/ r1 = r7;
@@ -5693,17 +5693,17 @@ L_816f2: RC_BLOCK(0x816f2u);
   /*816f8*/ { r14 = B + 0x816fdu; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_816fc: RC_BLOCK(0x816fcu);
   /*816fc*/ r0 = r8;
-  /*816fe*/ r13 = r13 + 0x34u;
-  /*81700*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*816fe*/ sp = sp + 0x34u;
+  /*81700*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_81704: RC_BLOCK(0x81704u);
-  /*81704*/ r1 = r13 + 0x20u;
-  /*81706*/ r2 = r13 + 0x28u;
+  /*81704*/ r1 = rc_memory_offset(s, sp) + 0x20u;
+  /*81706*/ r2 = rc_memory_offset(s, sp) + 0x28u;
   /*81708*/ r14 = B + 0x8170du; CALL(swd_f_0008b05c, B + 0x8b05du, B + 0x8170du);
 L_8170c: RC_BLOCK(0x8170cu);
-  /*8170c*/ r3 = LD16((r13 + 0x10u));
-  /*81710*/ r7 = LD16((r13 + 0x20u));
-  /*81714*/ r11 = LD16((r13 + 0x28u));
-  /*81718*/ r1 = LD16((r13 + 0x18u));
+  /*8170c*/ r3 = LD16((sp + 0x10u));
+  /*81710*/ r7 = LD16((sp + 0x20u));
+  /*81714*/ r11 = LD16((sp + 0x28u));
+  /*81718*/ r1 = LD16((sp + 0x18u));
   /*8171c*/ r7 = r7 + r3;
   /*8171e*/ r2 = LD32((r4 + 0x524u));
   /*81722*/ r3 = LD32((r4 + 0x528u));
@@ -5720,7 +5720,7 @@ L_8172a: RC_BLOCK(0x8172au);
   /*8173c*/ r1 = LD32((r3 + 0x0u));
   /*8173e*/ r14 = B + 0x81743u; CALL(swd_f_00045c40, B + 0x45c41u, B + 0x81743u);
 L_81742: RC_BLOCK(0x81742u);
-  /*81742*/ r2 = LD32((r13 + 0xcu));
+  /*81742*/ r2 = LD32((sp + 0xcu));
   /*81744*/ r14 = LD32((r4 + 0x52cu));
   /*81748*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
   /*8174a*/ ST16((r4 + 0x56cu), r3);
@@ -5733,13 +5733,13 @@ L_81742: RC_BLOCK(0x81742u);
   /*81762*/ r2 = LD16((r3 + 0xcu));
   /*81764*/ r1 = r1 + r6;
   /*81766*/ r3 = LD16((r3 + 0xeu));
-  /*81768*/ ST32((r13 + 0x0u), r14);
-  /*8176c*/ ST32((r13 + 0x4u), r5);
+  /*81768*/ ST32((sp + 0x0u), r14);
+  /*8176c*/ ST32((sp + 0x4u), r5);
   /*8176e*/ r14 = B + 0x81773u; CALL(swd_f_000357c8, B + 0x357c9u, B + 0x81773u);
 L_81772: RC_BLOCK(0x81772u);
   /*81772*/ r0 = r8;
-  /*81774*/ r13 = r13 + 0x34u;
-  /*81776*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*81774*/ sp = sp + 0x34u;
+  /*81776*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -5750,7 +5750,7 @@ void swd_f_0008178c(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x8178cu) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x8178cu) switch (rc_entry_offset(s, B)) {
     case 0x817cau: goto L_817ca;
     case 0x817ecu: goto L_817ec;
     case 0x81800u: goto L_81800;
@@ -5762,11 +5762,11 @@ void swd_f_0008178c(rc_state *s) {
   }
 L_8178c: RC_BLOCK(0x8178cu);
   /*8178c*/ r3 = r0 + 0x31c0u;
-  /*81790*/ { uint32_t a_ = (r13 - 36u); uint32_t w_ = (r13 - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); r13 = w_; }
+  /*81790*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
   /*81794*/ r7 = r0 + 0x2dc0u;
   /*81798*/ r3 = LD16((r3 + 0x2cu));
   /*8179a*/ r4 = r0;
-  /*8179c*/ r13 = r13 - 0x24u;
+  /*8179c*/ sp = sp - 0x24u;
   /*8179e*/ { uint32_t r_ = 0x24u; NZ(r_); r5 = r_; }
   /*817a0*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
   /*817a2*/ ST32((r4 + 0x51cu), r5);
@@ -5775,7 +5775,7 @@ L_8178c: RC_BLOCK(0x8178cu);
   /*817ac*/ ST32((r4 + 0x514u), r3);
   /*817b0*/ /* =8198c */ r6 = 0x5f51eu;
   /*817b2*/ r3 = LD8((r7 + 0x1eu));
-  /*817b4*/ ST32((r13 + 0x10u), r2);
+  /*817b4*/ ST32((sp + 0x10u), r2);
   /*817b6*/ r6 = r6 + (B + 0x817bau);
   /*817b8*/ if (r3 == 0) goto L_817c0;
   /*817ba*/ { uint32_t r_ = 0x1u; NZ(r_); r3 = r_; }
@@ -5791,8 +5791,8 @@ L_817ce: RC_BLOCK(0x817ceu);
   /*817ce*/ { uint32_t r_ = 0x0u; NZ(r_); r5 = r_; }
 L_817d0: RC_BLOCK(0x817d0u);
   /*817d0*/ r0 = r5;
-  /*817d2*/ r13 = r13 + 0x24u;
-  /*817d4*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*817d2*/ sp = sp + 0x24u;
+  /*817d4*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_817d8: RC_BLOCK(0x817d8u);
   /*817d8*/ r1 = LD16((r4 + 0x560u));
   /*817dc*/ r11 = r4 + 0x2840u;
@@ -5805,7 +5805,7 @@ L_817ec: RC_BLOCK(0x817ecu);
   /*817f2*/ r3 = LD32((r6 + r3));
   /*817f4*/ r0 = LD16((r4 + 0x56cu));
   /*817f8*/ r1 = LD32((r3 + 0x0u));
-  /*817fa*/ ST32((r13 + 0x18u), r3);
+  /*817fa*/ ST32((sp + 0x18u), r3);
   /*817fc*/ r14 = B + 0x81801u; CALL(swd_f_00045c40, B + 0x45c41u, B + 0x81801u);
 L_81800: RC_BLOCK(0x81800u);
   /*81800*/ r3 = LD32((r4 + 0x52cu));
@@ -5828,10 +5828,10 @@ L_81832: RC_BLOCK(0x81832u);
   /*81838*/ /* =81998 */ r14 = 0xffffe908u;
   /*8183c*/ r3 = LD16((r12 + 0x18u));
   /*81840*/ r2 = LD32((r6 + r2));
-  /*81842*/ ST32((r13 + 0x1cu), r2);
+  /*81842*/ ST32((sp + 0x1cu), r2);
   /*81844*/ /* =8199c */ r2 = 0xffffe904u;
-  /*81846*/ r7 = LD32((r13 + 0x1cu));
-  /*81848*/ ST32((r13 + 0xcu), r2);
+  /*81846*/ r7 = LD32((sp + 0x1cu));
+  /*81848*/ ST32((sp + 0xcu), r2);
   /*8184a*/ r2 = ADDS(r3, 0x2u, 0);
   /*8184c*/ r3 = (uint32_t)(int32_t)(int16_t)r3;
   /*8184e*/ r2 = (uint32_t)(uint16_t)r2;
@@ -5843,8 +5843,8 @@ L_81832: RC_BLOCK(0x81832u);
   /*8185e*/ ST32((r7 + 0x0u), r3);
   /*81860*/ r7 = LD32((r6 + r14));
   /*81864*/ ST32((r7 + 0x0u), r3);
-  /*81866*/ ST32((r13 + 0x14u), r7);
-  /*81868*/ r7 = LD32((r13 + 0xcu));
+  /*81866*/ ST32((sp + 0x14u), r7);
+  /*81868*/ r7 = LD32((sp + 0xcu));
   /*8186a*/ r7 = LD32((r6 + r7));
   /*8186c*/ ST16((r12 + 0x18u), r2);
   /*81870*/ ST32((r7 + 0x0u), r3);
@@ -5858,14 +5858,14 @@ L_8187c: RC_BLOCK(0x8187cu);
   /*81882*/ r3 = r4 + 0x3200u;
   /*81886*/ r2 = (uint32_t)(uint16_t)r2;
   /*81888*/ ST16((r12 + 0x18u), r2);
-  /*8188c*/ r12 = LD32((r13 + 0x1cu));
+  /*8188c*/ r12 = LD32((sp + 0x1cu));
   /*81890*/ { uint32_t c_ = ((r0 >> 0) & 1); uint32_t r_ = (uint32_t)((int32_t)r0 >> 1); NZ(r_); fc = c_; r0 = r_; }
   /*81892*/ r0 = ADDS(r0, 0xffffffe0u, 1);
   /*81894*/ r2 = (uint32_t)(int32_t)(int16_t)r2;
   /*81896*/ r14 = LD16((r3 + 0x6u));
   /*8189a*/ (void)ADDS(r2, 0xffffffffu, 1);
   /*8189c*/ ST32((r12 + 0x0u), r0);
-  /*818a0*/ r12 = LD32((r13 + 0x14u));
+  /*818a0*/ r12 = LD32((sp + 0x14u));
   /*818a4*/ r14 = r14 + 0x1u;
   /*818a8*/ ST32((r7 + 0x0u), r0);
   /*818aa*/ ST16((r3 + 0x6u), r14);
@@ -5882,22 +5882,22 @@ L_818bc: RC_BLOCK(0x818bcu);
   /*818c4*/ r0 = LD32((r6 + r0));
   /*818c6*/ r6 = LD32((r1 + 0x0u));
   /*818c8*/ r1 = LD32((r9 + 0x4u));
-  /*818cc*/ ST32((r13 + 0x14u), r0);
-  /*818ce*/ r14 = LD32((r13 + 0x14u));
+  /*818cc*/ ST32((sp + 0x14u), r0);
+  /*818ce*/ r14 = LD32((sp + 0x14u));
   /*818d2*/ r1 = r1 | 0x4u;
   /*818d6*/ r0 = LD32((r9 + 0x8u));
-  /*818da*/ { uint32_t a_ = r13; ST32(a_ + 0u, r1); ST32(a_ + 4u, r7); }
+  /*818da*/ { uint8_t *a_ = sp; ST32(a_ + 0u, r1); ST32(a_ + 4u, r7); }
   /*818de*/ ST32((r14 + 0x0u), r6);
   /*818e2*/ r0 = r10 - r0;
   /*818e6*/ r1 = LD32((r4 + 0x528u));
-  /*818ea*/ r6 = LD32((r13 + 0x10u));
+  /*818ea*/ r6 = LD32((sp + 0x10u));
   /*818ec*/ r1 = ADDS(r6, ~r1, 1);
   /*818ee*/ r14 = B + 0x818f3u; CALL(swd_f_000357c8, B + 0x357c9u, B + 0x818f3u);
 L_818f2: RC_BLOCK(0x818f2u);
   /*818f2*/ r3 = LD16((r11 + 0x36u));
   /*818f6*/ (void)ADDS(r3, 0xfffffffdu, 1);
   /*818f8*/ if (!fz) { { RC_TICK(); goto L_817ce; } }
-  /*818fc*/ r6 = LD32((r13 + 0x18u));
+  /*818fc*/ r6 = LD32((sp + 0x18u));
   /*818fe*/ { uint32_t r_ = 0x6au; NZ(r_); r0 = r_; }
   /*81900*/ r1 = LD32((r6 + 0x0u));
   /*81902*/ r6 = r4 + 0x3200u;
@@ -5946,9 +5946,9 @@ L_8196a: RC_BLOCK(0x8196au);
   /*81976*/ /* =8199c */ r3 = 0xffffe904u;
   /*81978*/ r7 = LD32((r6 + r7));
   /*8197a*/ r2 = LD16((r12 + 0x18u));
-  /*8197e*/ ST32((r13 + 0x1cu), r7);
+  /*8197e*/ ST32((sp + 0x1cu), r7);
   /*81980*/ r0 = LD32((r6 + r0));
-  /*81982*/ ST32((r13 + 0x14u), r0);
+  /*81982*/ ST32((sp + 0x14u), r0);
   /*81984*/ r0 = (uint32_t)(int32_t)(int16_t)r2;
   /*81986*/ r7 = LD32((r6 + r3));
   /*81988*/ { RC_TICK(); goto L_8187c; }
@@ -5962,7 +5962,7 @@ void swd_f_000819a4(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x819a4u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x819a4u) switch (rc_entry_offset(s, B)) {
     case 0x819e6u: goto L_819e6;
     case 0x81a0eu: goto L_81a0e;
     case 0x81a44u: goto L_81a44;
@@ -5974,17 +5974,17 @@ void swd_f_000819a4(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_819a4: RC_BLOCK(0x819a4u);
-  /*819a4*/ { uint32_t a_ = (r13 - 36u); uint32_t w_ = (r13 - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); r13 = w_; }
+  /*819a4*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
   /*819a8*/ r11 = r0;
   /*819aa*/ { uint32_t r_ = 0x98u; NZ(r_); r0 = r_; }
   /*819ac*/ r8 = r3;
   /*819ae*/ r0 = r0 * r3 + r11;
   /*819b2*/ r5 = r11 + 0x2dc0u;
-  /*819b6*/ r13 = r13 - 0x14u;
+  /*819b6*/ sp = sp - 0x14u;
   /*819b8*/ { uint32_t r_ = 0x0u; NZ(r_); r6 = r_; }
   /*819ba*/ r3 = r0 + 0x2f00u;
   /*819be*/ r0 = r0 + 0x2e80u;
-  /*819c2*/ r4 = LD32((r13 + 0x40u));
+  /*819c2*/ r4 = LD32((sp + 0x40u));
   /*819c4*/ r3 = ADDS(r3, 0x30u, 0);
   /*819c6*/ ST32((r0 + 0x20u), r1);
   /*819c8*/ ST32((r0 + 0x28u), r2);
@@ -6004,12 +6004,12 @@ L_819e6: RC_BLOCK(0x819e6u);
   /*819e6*/ r9 = r0;
   /*819e8*/ if (r0 != 0) goto L_819f2;
   /*819ea*/ r0 = r9;
-  /*819ec*/ r13 = r13 + 0x14u;
-  /*819ee*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*819ec*/ sp = sp + 0x14u;
+  /*819ee*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_819f2: RC_BLOCK(0x819f2u);
   /*819f2*/ r6 = r6 + r11;
   /*819f4*/ r3 = r11 + 0x2840u;
-  /*819f8*/ ST32((r13 + 0xcu), r3);
+  /*819f8*/ ST32((sp + 0xcu), r3);
   /*819fa*/ r3 = r6 + 0x2ec0u;
   /*819fe*/ r6 = r6 + 0x2e80u;
   /*81a02*/ r7 = r11 + 0xf74u;
@@ -6017,10 +6017,10 @@ L_819f2: RC_BLOCK(0x819f2u);
   /*81a08*/ r0 = LD16((r3 + 0x2au));
   /*81a0a*/ r14 = B + 0x81a0fu; CALL(swd_f_00050a5c, B + 0x50a5du, B + 0x81a0fu);
 L_81a0e: RC_BLOCK(0x81a0eu);
-  /*81a0e*/ r5 = LD32((r13 + 0xcu));
+  /*81a0e*/ r5 = LD32((sp + 0xcu));
   /*81a10*/ /* =81b68 */ r14 = 0x5dc14u;
   /*81a14*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
-  /*81a16*/ r12 = LD32((r13 + 0x3cu));
+  /*81a16*/ r12 = LD32((sp + 0x3cu));
   /*81a1a*/ { uint32_t r_ = 0x20u; NZ(r_); r2 = r_; }
   /*81a1c*/ r14 = r14 + (B + 0x81a20u);
   /*81a1e*/ r14 = LD32((r14 + 0x0u));
@@ -6028,7 +6028,7 @@ L_81a0e: RC_BLOCK(0x81a0eu);
   /*81a24*/ ST32((r5 + 0x1cu), r3);
   /*81a26*/ r3 = LD32((r3 + 0x0u));
   /*81a28*/ r0 = r7;
-  /*81a2a*/ r5 = LD32((r13 + 0x38u));
+  /*81a2a*/ r5 = LD32((sp + 0x38u));
   /*81a2c*/ ST32((r14 + 0x0u), r3);
   /*81a30*/ r3 = LD32((r6 + 0x30u));
   /*81a32*/ r10 = r5 - r3;
@@ -6051,12 +6051,12 @@ L_81a44: RC_BLOCK(0x81a44u);
   /*81a6c*/ r0 = ADDS(r0, ~r1, 1);
   /*81a6e*/ r1 = LD32((r6 + 0x30u));
   /*81a70*/ r0 = r0 + r2;
-  /*81a72*/ ST32((r13 + 0x8u), r5);
+  /*81a72*/ ST32((sp + 0x8u), r5);
   /*81a74*/ r2 = LD32((r11 + 0x2c8u));
   /*81a78*/ r1 = ADDS(r0, ~r1, 1);
   /*81a7a*/ r5 = LDS16((r11 + 0xeecu));
   /*81a7e*/ r0 = LDS16((r11 + 0x330u));
-  /*81a82*/ r12 = LD32((r13 + 0x8u));
+  /*81a82*/ r12 = LD32((sp + 0x8u));
   /*81a86*/ r2 = ADDS(r5, ~r2, 1);
   /*81a88*/ ST32((r11 + 0xf7cu), r1);
   /*81a8c*/ r2 = r2 + r0;
@@ -6084,7 +6084,7 @@ L_81ab8: RC_BLOCK(0x81ab8u);
   /*81ac4*/ if ((fn != fv)) { { RC_TICK(); goto L_81ab0; } }
 L_81ac6: RC_BLOCK(0x81ac6u);
   /*81ac6*/ { uint32_t r_ = 0x98u; NZ(r_); r1 = r_; }
-  /*81ac8*/ r5 = LD32((r13 + 0x8u));
+  /*81ac8*/ r5 = LD32((sp + 0x8u));
   /*81aca*/ r8 = r1 * r8 + r11;
   /*81ace*/ /* =81b70 */ r3 = 0x5d9a8u;
   /*81ad0*/ r2 = ADDS(r2, 0x1u, 0);
@@ -6104,7 +6104,7 @@ L_81ae6: RC_BLOCK(0x81ae6u);
   /*81af4*/ r3 = LD32((r11 + 0xf7cu));
   /*81af8*/ r1 = LD32((r1 + 0x30u));
   /*81afa*/ r0 = r0 + r2;
-  /*81afc*/ r12 = LD32((r13 + 0xcu));
+  /*81afc*/ r12 = LD32((sp + 0xcu));
   /*81b00*/ r3 = ADDS(r3, ~r1, 1);
   /*81b02*/ (void)ADDS(r0, ~r3, 1);
   /*81b04*/ if ((fn == fv)) { goto L_81b32; }
@@ -6117,13 +6117,13 @@ L_81ae6: RC_BLOCK(0x81ae6u);
   /*81b1c*/ r2 = LD16((r3 + 0xcu));
   /*81b1e*/ r1 = r1 + r5;
   /*81b20*/ r3 = LD16((r3 + 0xeu));
-  /*81b22*/ ST32((r13 + 0x0u), r6);
-  /*81b24*/ ST32((r13 + 0x4u), r4);
+  /*81b22*/ ST32((sp + 0x0u), r6);
+  /*81b24*/ ST32((sp + 0x4u), r4);
   /*81b26*/ r14 = B + 0x81b2bu; CALL(swd_f_000357c8, B + 0x357c9u, B + 0x81b2bu);
 L_81b2a: RC_BLOCK(0x81b2au);
   /*81b2a*/ r0 = r9;
-  /*81b2c*/ r13 = r13 + 0x14u;
-  /*81b2e*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*81b2c*/ sp = sp + 0x14u;
+  /*81b2e*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_81b32: RC_BLOCK(0x81b32u);
   /*81b32*/ r8 = r8 + 0x2e80u;
   /*81b36*/ r5 = LD32((r12 + 0x1cu));
@@ -6132,11 +6132,11 @@ L_81b32: RC_BLOCK(0x81b32u);
   /*81b40*/ r6 = LD32((r8 + 0x38u));
   /*81b44*/ r3 = LD16((r5 + 0xeu));
   /*81b46*/ r2 = LD16((r5 + 0xcu));
-  /*81b48*/ ST32((r13 + 0x0u), r6);
-  /*81b4a*/ ST32((r13 + 0x4u), r4);
+  /*81b48*/ ST32((sp + 0x0u), r6);
+  /*81b4a*/ ST32((sp + 0x4u), r4);
   /*81b4c*/ r14 = B + 0x81b51u; CALL(swd_f_000357c8, B + 0x357c9u, B + 0x81b51u);
 L_81b50: RC_BLOCK(0x81b50u);
-  /*81b50*/ r5 = LD32((r13 + 0x8u));
+  /*81b50*/ r5 = LD32((sp + 0x8u));
   /*81b52*/ r0 = r7;
   /*81b54*/ r1 = r4;
   /*81b56*/ { uint32_t r_ = 0x20u; NZ(r_); r2 = r_; }
@@ -6144,8 +6144,8 @@ L_81b50: RC_BLOCK(0x81b50u);
   /*81b5a*/ { r14 = B + 0x81b5fu; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_81b5e: RC_BLOCK(0x81b5eu);
   /*81b5e*/ r0 = r9;
-  /*81b60*/ r13 = r13 + 0x14u;
-  /*81b62*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*81b60*/ sp = sp + 0x14u;
+  /*81b62*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -6156,7 +6156,7 @@ void swd_f_00081b74(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x81b74u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x81b74u) switch (rc_entry_offset(s, B)) {
     case 0x81bb8u: goto L_81bb8;
     case 0x81bd8u: goto L_81bd8;
     case 0x81be6u: goto L_81be6;
@@ -6170,7 +6170,7 @@ void swd_f_00081b74(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_81b74: RC_BLOCK(0x81b74u);
-  /*81b74*/ { uint32_t a_ = (r13 - 28u); uint32_t w_ = (r13 - 28u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r14); r13 = w_; }
+  /*81b74*/ { uint8_t *a_ = (sp - 28u); uint8_t *w_ = (sp - 28u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r14); sp = w_; }
   /*81b78*/ r6 = r0 + 0x3200u;
   /*81b7c*/ /* =81d58 */ r1 = 0x5dad6u;
   /*81b7e*/ r4 = r0;
@@ -6182,7 +6182,7 @@ L_81b74: RC_BLOCK(0x81b74u);
   /*81b8e*/ /* =81d5c */ r0 = 0x5df72u;
   /*81b90*/ { uint32_t r_ = 0x5u; NZ(r_); r5 = r_; }
   /*81b92*/ r9 = 0x1u;
-  /*81b96*/ r13 = r13 - 0x14u;
+  /*81b96*/ sp = sp - 0x14u;
   /*81b98*/ r3 = r3 + r9;
   /*81b9a*/ r2 = r7;
   /*81b9c*/ ST16((r6 + 0x6u), r3);
@@ -6227,15 +6227,15 @@ L_81bf2: RC_BLOCK(0x81bf2u);
 L_81bfe: RC_BLOCK(0x81bfeu);
   /*81bfe*/ { uint32_t r_ = 0x1u; NZ(r_); r0 = r_; }
 L_81c00: RC_BLOCK(0x81c00u);
-  /*81c00*/ r13 = r13 + 0x14u;
-  /*81c02*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 28u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v15_ = LD32(a_ + 24u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; EXIT(v15_); }
+  /*81c00*/ sp = sp + 0x14u;
+  /*81c02*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 28u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v15_ = LD32(a_ + 24u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; EXIT(v15_); }
 L_81c06: RC_BLOCK(0x81c06u);
   /*81c06*/ r3 = LD16((r4 + 0xfb8u));
   /*81c0a*/ if (r3 != 0) goto L_81c14;
 L_81c0c: RC_BLOCK(0x81c0cu);
   /*81c0c*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
-  /*81c0e*/ r13 = r13 + 0x14u;
-  /*81c10*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 28u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v15_ = LD32(a_ + 24u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; EXIT(v15_); }
+  /*81c0e*/ sp = sp + 0x14u;
+  /*81c10*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 28u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v15_ = LD32(a_ + 24u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; EXIT(v15_); }
 L_81c14: RC_BLOCK(0x81c14u);
   /*81c14*/ r2 = LD16((r4 + 0xf9au));
   /*81c18*/ r14 = 0xeu;
@@ -6245,12 +6245,12 @@ L_81c14: RC_BLOCK(0x81c14u);
   /*81c26*/ r3 = ADDS(r2, ~r3, 1);
   /*81c28*/ r2 = LD32((r4 + 0xfa0u));
   /*81c2c*/ r3 = ADDS(r3, 0xfffffffau, 1);
-  /*81c2e*/ ST32((r13 + 0x8u), r14);
+  /*81c2e*/ ST32((sp + 0x8u), r14);
   /*81c32*/ r2 = r2 + r3;
   /*81c34*/ r3 = r1 + (r7 >> 2);
-  /*81c38*/ ST32((r13 + 0x4u), r2);
+  /*81c38*/ ST32((sp + 0x4u), r2);
   /*81c3a*/ r1 = 0x1c2bu;
-  /*81c3e*/ ST32((r13 + 0x0u), r3);
+  /*81c3e*/ ST32((sp + 0x0u), r3);
   /*81c40*/ r2 = r5;
   /*81c42*/ r3 = r5;
   /*81c44*/ r14 = B + 0x81c49u; CALL(swd_f_000819a4, B + 0x819a5u, B + 0x81c49u);
@@ -6268,12 +6268,12 @@ L_81c48: RC_BLOCK(0x81c48u);
   /*81c68*/ r12 = r12 - r2;
   /*81c6c*/ r2 = LD32((r4 + 0xfa0u));
   /*81c70*/ r12 = r12 - 0xau;
-  /*81c74*/ ST32((r13 + 0x8u), r14);
+  /*81c74*/ ST32((sp + 0x8u), r14);
   /*81c78*/ r2 = r2 + r12;
-  /*81c7a*/ ST32((r13 + 0x4u), r2);
+  /*81c7a*/ ST32((sp + 0x4u), r2);
   /*81c7c*/ r2 = r1 + (r7 >> 2);
   /*81c80*/ r1 = 0x1c2cu;
-  /*81c84*/ ST32((r13 + 0x0u), r2);
+  /*81c84*/ ST32((sp + 0x0u), r2);
   /*81c86*/ r2 = r5;
   /*81c88*/ r14 = B + 0x81c8du; CALL(swd_f_000819a4, B + 0x819a5u, B + 0x81c8du);
 L_81c8c: RC_BLOCK(0x81c8cu);
@@ -6290,12 +6290,12 @@ L_81c8c: RC_BLOCK(0x81c8cu);
   /*81cae*/ r12 = r12 - r3;
   /*81cb2*/ r3 = LD32((r4 + 0xfa0u));
   /*81cb6*/ r12 = r12 - 0xfu;
-  /*81cba*/ ST32((r13 + 0x8u), r14);
+  /*81cba*/ ST32((sp + 0x8u), r14);
   /*81cbe*/ r3 = r3 + r12;
-  /*81cc0*/ ST32((r13 + 0x4u), r3);
+  /*81cc0*/ ST32((sp + 0x4u), r3);
   /*81cc2*/ r3 = r2 + (r7 >> 2);
   /*81cc6*/ r2 = r5;
-  /*81cc8*/ ST32((r13 + 0x0u), r3);
+  /*81cc8*/ ST32((sp + 0x0u), r3);
   /*81cca*/ { uint32_t r_ = 0x2u; NZ(r_); r3 = r_; }
   /*81ccc*/ r14 = B + 0x81cd1u; CALL(swd_f_000819a4, B + 0x819a5u, B + 0x81cd1u);
 L_81cd0: RC_BLOCK(0x81cd0u);
@@ -6313,11 +6313,11 @@ L_81cd0: RC_BLOCK(0x81cd0u);
   /*81cf6*/ r7 = LD32((r4 + 0xf9cu));
   /*81cfa*/ r2 = r5;
   /*81cfc*/ r3 = r3 + r8;
-  /*81cfe*/ ST32((r13 + 0x8u), r12);
-  /*81d02*/ ST32((r13 + 0x4u), r3);
+  /*81cfe*/ ST32((sp + 0x8u), r12);
+  /*81d02*/ ST32((sp + 0x4u), r3);
   /*81d04*/ r7 = r7 + (r14 >> 2);
   /*81d08*/ { uint32_t r_ = 0x3u; NZ(r_); r3 = r_; }
-  /*81d0a*/ ST32((r13 + 0x0u), r7);
+  /*81d0a*/ ST32((sp + 0x0u), r7);
   /*81d0c*/ r14 = B + 0x81d11u; CALL(swd_f_000819a4, B + 0x819a5u, B + 0x81d11u);
 L_81d10: RC_BLOCK(0x81d10u);
   /*81d10*/ r3 = LDS16((r6 + 0x6u));
@@ -6334,10 +6334,10 @@ L_81d10: RC_BLOCK(0x81d10u);
   /*81d36*/ r3 = LD32((r4 + 0xf9cu));
   /*81d3a*/ r4 = r14 + 0x5u;
   /*81d3e*/ r4 = r4 + r7;
-  /*81d40*/ ST32((r13 + 0x8u), r6);
+  /*81d40*/ ST32((sp + 0x8u), r6);
   /*81d42*/ r3 = r3 + (r2 >> 2);
-  /*81d46*/ ST32((r13 + 0x4u), r4);
-  /*81d48*/ ST32((r13 + 0x0u), r3);
+  /*81d46*/ ST32((sp + 0x4u), r4);
+  /*81d48*/ ST32((sp + 0x0u), r3);
   /*81d4a*/ r2 = r5;
   /*81d4c*/ { uint32_t r_ = 0x4u; NZ(r_); r3 = r_; }
   /*81d4e*/ r14 = B + 0x81d53u; CALL(swd_f_000819a4, B + 0x819a5u, B + 0x81d53u);
@@ -6354,7 +6354,7 @@ void swd_f_00081d60(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x81d60u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x81d60u) switch (rc_entry_offset(s, B)) {
     case 0x81daau: goto L_81daa;
     case 0x81dd2u: goto L_81dd2;
     case 0x81decu: goto L_81dec;
@@ -6366,14 +6366,14 @@ void swd_f_00081d60(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_81d60: RC_BLOCK(0x81d60u);
-  /*81d60*/ { uint32_t a_ = (r13 - 36u); uint32_t w_ = (r13 - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); r13 = w_; }
+  /*81d60*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
   /*81d64*/ r4 = r0;
   /*81d66*/ { uint32_t r_ = 0x98u; NZ(r_); r0 = r_; }
   /*81d68*/ r10 = r3;
   /*81d6a*/ r0 = r0 * r3 + r4;
   /*81d6e*/ r5 = r4 + 0x2dc0u;
   /*81d72*/ { uint32_t r_ = 0x0u; NZ(r_); r6 = r_; }
-  /*81d74*/ r13 = r13 - 0x1cu;
+  /*81d74*/ sp = sp - 0x1cu;
   /*81d76*/ r3 = r0 + 0x2f00u;
   /*81d7a*/ r0 = r0 + 0x2e80u;
   /*81d7e*/ r3 = ADDS(r3, 0x30u, 0);
@@ -6381,7 +6381,7 @@ L_81d60: RC_BLOCK(0x81d60u);
   /*81d82*/ ST32((r0 + 0x28u), r2);
   /*81d84*/ ST8((r3 + 0x6u), r6);
   /*81d86*/ r2 = LD8((r5 + 0x1eu));
-  /*81d88*/ r6 = LD32((r13 + 0x50u));
+  /*81d88*/ r6 = LD32((sp + 0x50u));
   /*81d8a*/ if (r2 == 0) goto L_81d90;
   /*81d8c*/ { uint32_t r_ = 0x1u; NZ(r_); r2 = r_; }
   /*81d8e*/ ST8((r3 + 0x6u), r2);
@@ -6391,7 +6391,7 @@ L_81d90: RC_BLOCK(0x81d90u);
   /*81d96*/ r11 = r5 + 0x2e80u;
   /*81d9a*/ r11 = r11 + 0x20u;
   /*81d9e*/ r11 = r11 + r4;
-  /*81da0*/ ST32((r13 + 0x10u), r11);
+  /*81da0*/ ST32((sp + 0x10u), r11);
   /*81da4*/ r0 = r11;
   /*81da6*/ r14 = B + 0x81dabu; CALL(swd_f_00051628, B + 0x51629u, B + 0x81dabu);
 L_81daa: RC_BLOCK(0x81daau);
@@ -6401,19 +6401,19 @@ L_81dae: RC_BLOCK(0x81daeu);
   /*81dae*/ r9 = 0x0u;
 L_81db2: RC_BLOCK(0x81db2u);
   /*81db2*/ r0 = r9;
-  /*81db4*/ r13 = r13 + 0x1cu;
-  /*81db6*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*81db4*/ sp = sp + 0x1cu;
+  /*81db6*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_81dba: RC_BLOCK(0x81dbau);
   /*81dba*/ r5 = r5 + r4;
   /*81dbc*/ r3 = r4 + 0x2840u;
   /*81dc0*/ r5 = r5 + 0x2ec0u;
-  /*81dc4*/ ST32((r13 + 0x14u), r3);
+  /*81dc4*/ ST32((sp + 0x14u), r3);
   /*81dc6*/ r8 = r4 + 0xf74u;
   /*81dca*/ r1 = LD16((r5 + 0x2cu));
   /*81dcc*/ r0 = LD16((r5 + 0x2au));
   /*81dce*/ r14 = B + 0x81dd3u; CALL(swd_f_00050a5c, B + 0x50a5du, B + 0x81dd3u);
 L_81dd2: RC_BLOCK(0x81dd2u);
-  /*81dd2*/ r7 = LD32((r13 + 0x14u));
+  /*81dd2*/ r7 = LD32((sp + 0x14u));
   /*81dd4*/ /* =81ec4 */ r3 = 0x5d858u;
   /*81dd6*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
   /*81dd8*/ r3 = r3 + (B + 0x81ddcu);
@@ -6427,11 +6427,11 @@ L_81dd2: RC_BLOCK(0x81dd2u);
   /*81de8*/ { r14 = B + 0x81dedu; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_81dec: RC_BLOCK(0x81decu);
   /*81dec*/ r5 = r4 + (r10 << 2);
-  /*81df0*/ r2 = LD32((r13 + 0x44u));
-  /*81df2*/ r3 = LD32((r13 + 0x48u));
+  /*81df0*/ r2 = LD32((sp + 0x44u));
+  /*81df2*/ r3 = LD32((sp + 0x48u));
   /*81df4*/ r5 = r5 + 0x31c0u;
-  /*81df8*/ r1 = LD32((r13 + 0x40u));
-  /*81dfa*/ r7 = LD32((r13 + 0x4cu));
+  /*81df8*/ r1 = LD32((sp + 0x40u));
+  /*81dfa*/ r7 = LD32((sp + 0x4cu));
   /*81dfc*/ ST32((r4 + 0xf78u), r2);
   /*81e00*/ ST32((r4 + 0xf74u), r1);
   /*81e04*/ ST32((r4 + 0xf7cu), r3);
@@ -6475,12 +6475,12 @@ L_81e4e: RC_BLOCK(0x81e4eu);
   /*81e60*/ { uint32_t r_ = 0x0u; NZ(r_); r6 = r_; }
   /*81e62*/ r3 = r10 + 0x2ec0u;
   /*81e66*/ r0 = LD16((r3 + 0x38u));
-  /*81e68*/ ST32((r13 + 0xcu), r3);
+  /*81e68*/ ST32((sp + 0xcu), r3);
   /*81e6a*/ r14 = B + 0x81e6fu; CALL(swd_f_00045c40, B + 0x45c41u, B + 0x81e6fu);
 L_81e6e: RC_BLOCK(0x81e6eu);
-  /*81e6e*/ r3 = LD32((r13 + 0xcu));
+  /*81e6e*/ r3 = LD32((sp + 0xcu));
   /*81e70*/ r2 = r10 + 0x2e80u;
-  /*81e74*/ r1 = LD32((r13 + 0x14u));
+  /*81e74*/ r1 = LD32((sp + 0x14u));
   /*81e76*/ ST16((r3 + 0x38u), r6);
   /*81e78*/ r3 = LD32((r1 + 0x20u));
   /*81e7a*/ r12 = LD32((r2 + 0x38u));
@@ -6492,8 +6492,8 @@ L_81e6e: RC_BLOCK(0x81e6eu);
   /*81e90*/ r2 = LD16((r3 + 0xcu));
   /*81e92*/ r1 = r1 + r14;
   /*81e94*/ r3 = LD16((r3 + 0xeu));
-  /*81e96*/ ST32((r13 + 0x0u), r12);
-  /*81e9a*/ ST32((r13 + 0x4u), r6);
+  /*81e96*/ ST32((sp + 0x0u), r12);
+  /*81e9a*/ ST32((sp + 0x4u), r6);
   /*81e9c*/ r14 = B + 0x81ea1u; CALL(swd_f_000357c8, B + 0x357c9u, B + 0x81ea1u);
 L_81ea0: RC_BLOCK(0x81ea0u);
   /*81ea0*/ (void)ADDS(r11, 0x0u, 1);
@@ -6504,7 +6504,7 @@ L_81ea0: RC_BLOCK(0x81ea0u);
   /*81eac*/ { uint32_t r_ = 0x20u; NZ(r_); r2 = r_; }
   /*81eae*/ { r14 = B + 0x81eb3u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_81eb2: RC_BLOCK(0x81eb2u);
-  /*81eb2*/ r0 = LD32((r13 + 0x10u));
+  /*81eb2*/ r0 = LD32((sp + 0x10u));
   /*81eb4*/ r1 = r6;
   /*81eb6*/ r2 = r7;
   /*81eb8*/ { r14 = B + 0x81ebdu; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
@@ -6523,7 +6523,7 @@ void swd_f_00081ed0(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x81ed0u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x81ed0u) switch (rc_entry_offset(s, B)) {
     case 0x81f0cu: goto L_81f0c;
     case 0x81f28u: goto L_81f28;
     case 0x81f84u: goto L_81f84;
@@ -6537,14 +6537,14 @@ void swd_f_00081ed0(rc_state *s) {
 L_81ed0: RC_BLOCK(0x81ed0u);
   /*81ed0*/ r3 = r0 + 0x2d00u;
   /*81ed4*/ { uint32_t r_ = 0x0u; NZ(r_); r2 = r_; }
-  /*81ed6*/ { uint32_t a_ = (r13 - 36u); uint32_t w_ = (r13 - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); r13 = w_; }
+  /*81ed6*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
   /*81eda*/ r7 = r0 + 0x2dc0u;
   /*81ede*/ r3 = LD16((r3 + 0x1cu));
   /*81ee0*/ r4 = r0;
   /*81ee2*/ ST8((r4 + 0x3e2u), r2);
   /*81ee6*/ { uint32_t r_ = 0x32u; NZ(r_); r0 = r_; }
   /*81ee8*/ /* =82098 */ r5 = 0x5eddeu;
-  /*81eea*/ r13 = r13 - 0x1cu;
+  /*81eea*/ sp = sp - 0x1cu;
   /*81eec*/ ST32((r4 + 0x354u), r0);
   /*81ef0*/ r10 = r1;
   /*81ef2*/ ST32((r4 + 0x34cu), r3);
@@ -6561,8 +6561,8 @@ L_81f0c: RC_BLOCK(0x81f0cu);
   /*81f0c*/ r6 = r0;
   /*81f0e*/ if (r0 != 0) goto L_81f18;
   /*81f10*/ r0 = r6;
-  /*81f12*/ r13 = r13 + 0x1cu;
-  /*81f14*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*81f12*/ sp = sp + 0x1cu;
+  /*81f14*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_81f18: RC_BLOCK(0x81f18u);
   /*81f18*/ r0 = LD16((r4 + 0x396u));
   /*81f1c*/ r8 = r4 + 0x2840u;
@@ -6596,8 +6596,8 @@ L_81f28: RC_BLOCK(0x81f28u);
   /*81f72*/ ST32((r4 + 0x35cu), r3);
 L_81f76: RC_BLOCK(0x81f76u);
   /*81f76*/ r0 = r10;
-  /*81f78*/ r1 = r13 + 0x8u;
-  /*81f7a*/ r2 = r13 + 0x10u;
+  /*81f78*/ r1 = rc_memory_offset(s, sp) + 0x8u;
+  /*81f7a*/ r2 = rc_memory_offset(s, sp) + 0x10u;
   /*81f7c*/ r11 = 0xaaabu;
   /*81f80*/ r14 = B + 0x81f85u; CALL(swd_f_00089808, B + 0x89809u, B + 0x81f85u);
 L_81f84: RC_BLOCK(0x81f84u);
@@ -6617,7 +6617,7 @@ L_81f84: RC_BLOCK(0x81f84u);
   /*81fb0*/ r7 = (r11 >> 1);
   /*81fb4*/ ST32((r9 + 0x0u), r7);
   /*81fb8*/ r2 = LD32((r5 + r2));
-  /*81fba*/ r11 = LD16((r13 + 0x8u));
+  /*81fba*/ r11 = LD16((sp + 0x8u));
   /*81fbe*/ ST32((r2 + 0x0u), r0);
   /*81fc0*/ r2 = LD32((r4 + 0x35cu));
   /*81fc4*/ r0 = LD32((r5 + r10));
@@ -6626,7 +6626,7 @@ L_81f84: RC_BLOCK(0x81f84u);
   /*81fd0*/ ST32((r0 + 0x0u), r3);
   /*81fd2*/ r10 = (uint32_t)(uint16_t)r7;
   /*81fd6*/ r12 = LD32((r5 + r12));
-  /*81fda*/ r7 = LD16((r13 + 0x10u));
+  /*81fda*/ r7 = LD16((sp + 0x10u));
   /*81fde*/ ST32((r12 + 0x0u), r3);
   /*81fe2*/ r7 = ADDS(r7, ~r2, 1);
   /*81fe4*/ r2 = LD32((r5 + r14));
@@ -6668,7 +6668,7 @@ L_82024: RC_BLOCK(0x82024u);
   /*8204a*/ r14 = LD16((r1 + 0xeu));
   /*8204e*/ r2 = LD16((r1 + 0xcu));
   /*82050*/ r1 = LD32((r4 + 0x360u));
-  /*82054*/ { uint32_t a_ = r13; ST32(a_ + 0u, r3); ST32(a_ + 4u, r5); }
+  /*82054*/ { uint8_t *a_ = sp; ST32(a_ + 0u, r3); ST32(a_ + 4u, r5); }
   /*82058*/ r3 = r14;
   /*8205a*/ r12 = r1 - r12;
   /*8205e*/ r1 = r12 + r7;
@@ -6680,12 +6680,12 @@ L_82066: RC_BLOCK(0x82066u);
   /*82070*/ r1 = r7;
   /*82072*/ r2 = LD16((r3 + 0xcu));
   /*82074*/ r3 = LD16((r3 + 0xeu));
-  /*82076*/ { uint32_t a_ = r13; ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); }
+  /*82076*/ { uint8_t *a_ = sp; ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); }
   /*8207a*/ r14 = B + 0x8207fu; CALL(swd_f_000357c8, B + 0x357c9u, B + 0x8207fu);
 L_8207e: RC_BLOCK(0x8207eu);
   /*8207e*/ r0 = r6;
-  /*82080*/ r13 = r13 + 0x1cu;
-  /*82082*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*82080*/ sp = sp + 0x1cu;
+  /*82082*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_82086: RC_BLOCK(0x82086u);
   /*82086*/ r0 = r9;
   /*82088*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
@@ -6693,8 +6693,8 @@ L_82086: RC_BLOCK(0x82086u);
   /*8208c*/ { r14 = B + 0x82091u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
 L_82090: RC_BLOCK(0x82090u);
   /*82090*/ r0 = r6;
-  /*82092*/ r13 = r13 + 0x1cu;
-  /*82094*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
+  /*82092*/ sp = sp + 0x1cu;
+  /*82094*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 36u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v9_ = LD32(a_ + 20u); uint32_t v10_ = LD32(a_ + 24u); uint32_t v11_ = LD32(a_ + 28u); uint32_t v15_ = LD32(a_ + 32u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r9 = v9_; r10 = v10_; r11 = v11_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -6705,14 +6705,14 @@ void swd_f_000820b8(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
-  if (s->r[15] != B + 0x820b8u) switch (s->r[15] - B) {
+  if (rc_entry_offset(s, B) != 0x820b8u) switch (rc_entry_offset(s, B)) {
     case 0x820c2u: goto L_820c2;
     case 0x820dcu: goto L_820dc;
     case 0x820f4u: goto L_820f4;
     default: rc_bad_entry(s); return;
   }
 L_820b8: RC_BLOCK(0x820b8u);
-  /*820b8*/ { uint32_t a_ = (r13 - 16u); uint32_t w_ = (r13 - 16u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r14); r13 = w_; }
+  /*820b8*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r14); sp = w_; }
   /*820ba*/ r5 = r0;
   /*820bc*/ r0 = r1;
   /*820be*/ r14 = B + 0x820c3u; CALL(swd_f_000899b4, B + 0x899b5u, B + 0x820c3u);
@@ -6721,7 +6721,7 @@ L_820c2: RC_BLOCK(0x820c2u);
   /*820c6*/ r4 = r0;
   /*820c8*/ if (r3 != 0) goto L_820d0;
   /*820ca*/ r0 = 0x61a8u;
-  /*820ce*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
+  /*820ce*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
 L_820d0: RC_BLOCK(0x820d0u);
   /*820d0*/ r6 = r5 + 0x29c0u;
   /*820d4*/ r0 = r5;
@@ -6735,7 +6735,7 @@ L_820e2: RC_BLOCK(0x820e2u);
   /*820e2*/ r0 = LD16((r4 + 0x8cu));
   /*820e6*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
   /*820e8*/ ST16((r4 + 0x8cu), r3);
-  /*820ec*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
+  /*820ec*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
 L_820ee: RC_BLOCK(0x820eeu);
   /*820ee*/ { uint32_t r_ = 0xau; NZ(r_); r0 = r_; }
   /*820f0*/ r14 = B + 0x820f5u; CALL(swd_f_0002e500, B + 0x2e501u, B + 0x820f5u);
@@ -6755,7 +6755,7 @@ L_820f4: RC_BLOCK(0x820f4u);
   /*82116*/ (void)ADDS(r2, ~r3, 1);
   /*82118*/ if ((fc && !fz)) { { RC_TICK(); goto L_820e2; } }
   /*8211a*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
-  /*8211c*/ { uint32_t a_ = r13; uint32_t w_ = (r13 + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); r13 = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
+  /*8211c*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);

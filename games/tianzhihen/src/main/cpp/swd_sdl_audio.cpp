@@ -153,13 +153,13 @@ extern "C" void swd_f_00049d94(rc_state* state) {
     state->r[1] = state->r[0];
     SetVideoVolume(swd::sdl::Int(state->r[1]));
     state->r[0] = 0;
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
 }
 
 extern "C" void swd_f_00049f40(rc_state* state) {
     SetMusicVolume(swd::sdl::Int(state->r[1]));
     state->r[0] = 0;
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
 }
 
 extern "C" void swd_load_menu_sound(unsigned index, const char* path) {
@@ -270,7 +270,7 @@ extern "C" void swd_f_00049f8c(rc_state* state) {
         PlayNextMusic(*manager);
         SDL_UnlockAudio();
     }
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
 }
 
 extern "C" void swd_log_audio_drivers() {

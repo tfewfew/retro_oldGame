@@ -8,6 +8,7 @@ from source_inputs import HERE, LIBRARIES, inputs, run, upstream, write_changed
 from bind_imports import finalize_imports
 from extract_static import BASES, generate_static
 from port_android import port_android
+from port_execution import port_execution
 
 DROIDLIFT = ("https://github.com/thedankest/droidlift.git", "71df8d4157b5ebb17cffc14230bff2dea5eb4a64")
 
@@ -46,8 +47,8 @@ def copy_sources(staged, droidlift, output):
     runtime = output / "runtime"
     runtime.mkdir(exist_ok=True)
     for name in ("rc_gen.h", "rc_runtime.h"):
-        source = (droidlift / "recomp/runtime" / name).read_bytes()
-        write_changed(runtime / name, source.replace(b"\r\n", b"\n"))
+        source = (HERE / "lifted/runtime" / name).read_bytes()
+        write_changed(runtime / name, source)
     write_changed(runtime / "LICENSE", (droidlift / "LICENSE").read_bytes().replace(b"\r\n", b"\n"))
 
 
@@ -87,6 +88,7 @@ def main():
             "--exclude=image_*", "--exclude=mixer_*", "--exclude=smpeg_*", "--exclude=ttf_*", fixes)
         port_android(staged, args.static_output)
         finalize_imports(staged, args.static_output)
+        port_execution(staged)
         copy_sources(staged, droidlift, args.output)
 
 

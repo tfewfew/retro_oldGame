@@ -4,7 +4,8 @@
  * Every generated file includes this header. The generated functions keep
  * r0-r14 and the NZCV flags in C locals (so clang allocates them to host
  * registers) and the VFP/NEON registers in s->ext; the macros below assume
- * those local names: s, m (g_mem), B (the module's load address), r0..r14,
+ * those local names: s, m (the native memory base), B (the module's game
+ * offset), r0..r12, sp and r14 (the saved link word),
  * fn fz fc fv, npc, and ex_a/ex_v/ex_on for the exclusive monitor.
  *
  * Build generated code with -ffp-contract=off -fno-math-errno: VFP
@@ -20,21 +21,22 @@
 
 #define RC_SYNC_IN()                                                                                         \
   (r0 = s->r[0], r1 = s->r[1], r2 = s->r[2], r3 = s->r[3], r4 = s->r[4], r5 = s->r[5], r6 = s->r[6],         \
-   r7 = s->r[7], r8 = s->r[8], r9 = s->r[9], r10 = s->r[10], r11 = s->r[11], r12 = s->r[12], r13 = s->r[13], \
-   r14 = s->r[14], fn = s->cpsr >> 31, fz = (s->cpsr >> 30) & 1, fc = (s->cpsr >> 29) & 1,                   \
+   r7 = s->r[7], r8 = s->r[8], r9 = s->r[9], r10 = s->r[10], r11 = s->r[11], r12 = s->r[12], sp = s->stack, \
+   r14 = s->link, fn = s->cpsr >> 31, fz = (s->cpsr >> 30) & 1, fc = (s->cpsr >> 29) & 1,                    \
    fv = (s->cpsr >> 28) & 1)
 #define RC_SYNC_OUT()                                                                                       \
   (s->r[0] = r0, s->r[1] = r1, s->r[2] = r2, s->r[3] = r3, s->r[4] = r4, s->r[5] = r5, s->r[6] = r6,        \
    s->r[7] = r7, s->r[8] = r8, s->r[9] = r9, s->r[10] = r10, s->r[11] = r11, s->r[12] = r12,                \
-   s->r[13] = r13, s->r[14] = r14,                                                                          \
+   s->stack = sp, s->link = r14,                                                                           \
    s->cpsr = (s->cpsr & ~RC_CPSR_NZCV) | fn << 31 | fz << 30 | fc << 29 | fv << 28)
 
 /* The locals every generated function starts with. */
 #define RC_LOCALS(base)                                                                     \
-  uint8_t *const m = g_mem;                                                                 \
+  uint8_t *const m = s->memory;                                                             \
   const uint32_t B = (base);                                                                \
-  uint32_t r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, fn, fz, fc, fv; \
-  uint32_t npc;                                                                             \
+  uint32_t r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r14, fn, fz, fc, fv;      \
+  uint8_t *sp;                                                                             \
+  uintptr_t npc;                                                                           \
   uint32_t ex_a = 0, ex_on = 0;                                                             \
   uint64_t ex_v = 0;                                                                        \
   (void)m;                                                                                  \
@@ -61,84 +63,62 @@ void rc_test_block(uint32_t addr); /* each basic block entered (a label) */
 #define RC_BLOCK(a) ((void)0)
 #endif
 
-/* Leaves the function: control continues at interworking address pc. */
-#define EXIT(pc)    \
-  do {              \
-    npc = (pc);     \
-    goto L_exit;    \
+/* Leaves the function at the native address of a saved game entry. */
+#define EXIT(offset)                            \
+  do {                                          \
+    npc = rc_instruction_address(s, (offset));  \
+    goto L_exit;                                \
   } while (0)
 
-/* The guest code at this point couldn't be recompiled: hand it to the
- * dispatcher (and so the interpreter fallback) at interworking address pc,
- * with ITSTATE it (0 outside IT blocks) in the CPSR. */
+/* Record the unsupported instruction so the game dispatcher can stop there. */
 #define UNSUP(pc, it)                                                                            \
   do {                                                                                           \
     RC_SYNC_OUT();                                                                               \
     s->cpsr = (s->cpsr & ~0x0600fc00u) | ((uint32_t)(it) & 3u) << 25 | ((uint32_t)(it) >> 2) << 10; \
-    rc_set_pc(s, pc);                                                                            \
+    rc_jump_offset(s, pc);                                                                       \
     return;                                                                                      \
   } while (0)
 
-/* A call (BL/BLX) to recompiled function f (CALL) or through the dispatcher
- * (CALLX). After the call the function continues, unless the guest stack
- * frame was unwound past this one (longjmp, exceptions): then it leaves for
- * wherever the pc now is (rc_call). */
-#define CALL(f, tgt, ret)                                  \
-  do {                                                     \
-    uint32_t sp_ = r13;                                    \
-    RC_SYNC_OUT();                                         \
-    rc_set_pc(s, tgt);                                     \
-    f(s);                                                  \
-    if (rc_get_pc(s) != (ret) && rc_call(s, ret, sp_)) {   \
-      RC_SYNC_IN();                                        \
-      EXIT(rc_get_pc(s));                                  \
-    }                                                      \
-    RC_SYNC_IN();                                          \
-  } while (0)
-#define CALLX(tgt, ret)                                    \
-  do {                                                     \
-    uint32_t sp_ = r13;                                    \
-    RC_SYNC_OUT();                                         \
-    rc_set_pc(s, tgt);                                     \
-    if (rc_call(s, ret, sp_)) {                            \
-      RC_SYNC_IN();                                        \
-      EXIT(rc_get_pc(s));                                  \
-    }                                                      \
-    RC_SYNC_IN();                                          \
+/* Direct calls can continue in C when the callee returns to the saved
+ * instruction and stack. Other transfers resume through the dispatcher. */
+#define CALL(f, tgt, ret)                                                     \
+  do {                                                                       \
+    const uintptr_t continuation_ = rc_instruction_address(s, (ret));       \
+    uint8_t *const caller_stack_ = sp;                                       \
+    RC_SYNC_OUT();                                                           \
+    rc_jump_offset(s, (tgt));                                                \
+    f(s);                                                                    \
+    if (s->pc != continuation_ || s->stack != caller_stack_) return;          \
+    RC_SYNC_IN();                                                            \
   } while (0)
 
-/* SVC: the host handles it (rc_svc); it may redirect the pc. */
-#define SVC(imm, next)                                    \
-  do {                                                    \
-    RC_SYNC_OUT();                                        \
-    rc_set_pc(s, next);                                   \
-    rc_svc(s, imm);                                       \
-    RC_SYNC_IN();                                         \
-    if (rc_get_pc(s) != (next)) EXIT(rc_get_pc(s));      \
+#define CALLX(tgt, ret)                                                       \
+  do {                                                                       \
+    RC_SYNC_OUT();                                                           \
+    rc_jump_offset(s, (tgt));                                                \
+    if (s->pc != rc_instruction_address(s, (ret))) return;                    \
   } while (0)
 
 /* ---- Memory --------------------------------------------------------------- */
 
-#define LD8(a) rc_ld8(m, (a))
-#define LD16(a) rc_ld16(m, (a))
-#define LD32(a) rc_ld32(m, (a))
-#define LDS8(a) ((uint32_t)(int32_t)(int8_t)rc_ld8(m, (a)))
-#define LDS16(a) ((uint32_t)(int32_t)(int16_t)rc_ld16(m, (a)))
-#define ST8(a, v) rc_st8(m, (a), (v))
-#define ST16(a, v) rc_st16(m, (a), (v))
-#define ST32(a, v) rc_st32(m, (a), (v))
-static inline uint64_t rc_ld64(uint8_t *m, uint32_t a) {
-  uint64_t v;
-  memcpy(&v, m + a, 8);
-  return v;
-}
-static inline void rc_st64(uint8_t *m, uint32_t a, uint64_t v) { memcpy(m + a, &v, 8); }
+/* Stack expressions already carry their native addresses. Elsewhere the
+ * generated code can still load an offset out of an original object. */
+#define RC_ADDRESS(a) _Generic((a), uint8_t *: (uint8_t *)(uintptr_t)(a), \
+                               default: m + (uint32_t)(uintptr_t)(a))
+#define LD8(a) rc_ld8(RC_ADDRESS(a))
+#define LD16(a) rc_ld16(RC_ADDRESS(a))
+#define LD32(a) rc_ld32(RC_ADDRESS(a))
+#define LDS8(a) ((uint32_t)(int32_t)(int8_t)LD8(a))
+#define LDS16(a) ((uint32_t)(int32_t)(int16_t)LD16(a))
+#define ST8(a, v) rc_st8(RC_ADDRESS(a), (v))
+#define ST16(a, v) rc_st16(RC_ADDRESS(a), (v))
+#define ST32(a, v) rc_st32(RC_ADDRESS(a), (v))
 
 /* Exclusive store: succeeds if memory still holds what the LDREX saw (a
  * compare-and-swap, like the dynarmic backend's monitor). 0 = stored. */
 #define STREX_(T, a, v)                                                                          \
   (ex_on && ex_a == (a) &&                                                                       \
-           __atomic_compare_exchange_n((T *)(m + (a)), &(T){(T)ex_v}, (T)(v), 0, __ATOMIC_SEQ_CST, \
+           __atomic_compare_exchange_n((T *)RC_ADDRESS(a), &(T){(T)ex_v}, (T)(v), 0, __ATOMIC_SEQ_CST, \
                                        __ATOMIC_SEQ_CST)                                         \
        ? 0u                                                                                      \
        : 1u)

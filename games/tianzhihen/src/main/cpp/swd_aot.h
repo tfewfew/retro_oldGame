@@ -24,11 +24,23 @@ GameAllocator& GameHeap();
 GameAllocator& SurfacePixelHeap();
 armbat::GuestMemory& GameMappings();
 
-// Owned by the SDL game thread. The remaining generated routines use this
-// calling convention for game offsets, saved registers and continuations.
+// Owned by the SDL game thread. Arguments are encoded into the original
+// word slots only when a native caller enters a translated routine.
 class GameCode {
 public:
-    Address Call(Address offset, std::initializer_list<Address> arguments = {});
+    class Argument {
+    public:
+        Argument(std::uint32_t word) : value_(word) {}
+        static Argument Pointer(const void* address);
+        std::uint32_t Word() const;
+
+    private:
+        Argument(std::uintptr_t value, bool pointer) : value_(value), pointer_(pointer) {}
+        std::uintptr_t value_;
+        bool pointer_ = false;
+    };
+
+    std::uint32_t Call(Address entry, std::initializer_list<Argument> arguments = {});
 
 private:
     rc_state registers_{};

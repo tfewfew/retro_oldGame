@@ -79,7 +79,7 @@ void CopyPath(Address output, Path path) {
 
 void Return(rc_state* state, std::uint32_t value = 0) {
     state->r[0] = value;
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
 }
 
 }  // namespace

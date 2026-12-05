@@ -1,17 +1,7 @@
 /*
- * Runtime for statically recompiled guest code.
- *
- * The recompiler (recomp/src) turns each guest function into a C function
- * `void <prefix>_f_<vaddr>(rc_state *s)`. It runs on the guest-state struct
- * below and on guest memory (g_mem, the loader's 4 GiB guest reservation, see
- * loader/src/guest_mem.h), keeps registers and flags in locals while it runs,
- * and returns with s->r[15] (and CPSR.T) set to wherever control goes next:
- * the caller's return address, a tail-called function, or a computed target.
- * rc_run() keeps dispatching until the pc reaches a stop address.
- *
- * rc_state mirrors what the CPU-backend interface (loader/src/cpu.h) exposes
- * through its accessors: r0-r15, CPSR, the 64 VFP/NEON words and FPSCR, so a
- * cpu_ops backend over it is a field copy.
+ * Execution state for the statically recompiled Tianzhihen code.
+ * The instruction and stack cursors are native addresses. Values saved by
+ * the original game, including links in its frames, occupy 32-bit words.
  */
 #ifndef RC_RUNTIME_H
 #define RC_RUNTIME_H
@@ -24,7 +14,11 @@ extern "C" {
 #endif
 
 typedef struct rc_state {
-  uint32_t r[16];
+  uint8_t *memory;
+  uint8_t *stack;
+  uintptr_t pc;
+  uint32_t r[13];
+  uint32_t link;
   uint32_t cpsr;
   uint32_t ext[64]; /* s0..s63 as words (d0..d31) */
   uint32_t fpscr;
@@ -51,85 +45,57 @@ typedef struct rc_module {
   uint32_t count;
 } rc_module;
 
-/* Guest memory: the loader's guest reservation (guest_mem.h). */
+/* Address region shared with the native game object implementations. */
 extern uint8_t *g_mem;
-
-/* ---- Dispatch -------------------------------------------------------------- */
-
-void rc_register_module(const rc_module *m);
-
-/* Host code at guest addresses: every `stride`-aligned address in [lo, hi)
- * dispatches to fn (which reads s->r[15] to tell them apart). The loader's
- * import and JNI thunks (`svc #imm; bx lr`) run natively this way instead of
- * in the interpreter. Lookups may run concurrently with a registration, but
- * registrations must not run concurrently with each other. */
-void rc_register_range(uint32_t lo, uint32_t hi, uint32_t stride, rc_fn fn);
-
-/* The recompiled function entered at guest address addr (bit 0 = Thumb), or
- * NULL. Used for indirect branches and returns. */
-rc_fn rc_lookup(uint32_t addr);
-
-/* Called when control reaches code with no recompiled function. By design the
- * ARMv7 interpreter goes here; it runs at least one instruction and returns
- * 0, or returns -1 to give up. NULL: give up. */
-extern int (*rc_fallback)(rc_state *s);
-
-/* Runs from s->r[15] (Thumb if CPSR.T) until the pc equals stop (bit 0 =
- * Thumb, as in rc_func.addr). Returns 0, or -1 if control reached code that
- * neither a recompiled function nor the fallback could run (s->r[15] says
- * where). */
-int rc_run(rc_state *s, uint32_t stop);
-
-/* A guest call made by recompiled code (BL/BLX) whose callee didn't simply
- * return: dispatches from s->r[15] until the callee returns to ret with the
- * stack pointer back at sp (the SP when the call was made). Returns 0 then,
- * or 1 if the guest stack was unwound past the call (SP above sp: longjmp or
- * an exception left the callee for an outer frame); the caller then carries
- * on from wherever the pc is. Every call's return address is an entry of
- * its function, so outer frames can be re-entered. Aborts the process if
- * control reaches code nothing can run. */
-int rc_call(rc_state *s, uint32_t ret, uint32_t sp);
-
-/* Host hooks for generated code. The loader's recompiler backend
- * sets them; the defaults abort. rc_svc: SVC #imm, with s->r[15] at the next
- * instruction. rc_cp15_read: MRC p15 (TPIDRURO, ...), raw = the instruction
- * in ARM form. */
-extern void (*rc_svc)(rc_state *s, uint32_t imm);
-extern uint32_t (*rc_cp15_read)(rc_state *s, uint32_t raw);
 
 /* A function was entered at an address that is not one of its entries. */
 void rc_bad_entry(rc_state *s);
 
-/* Sets the pc from an interworking address: bit 0 selects Thumb. */
-static inline void rc_set_pc(rc_state *s, uint32_t a) {
-  s->r[15] = a & ~1u;
-  s->cpsr = (a & 1) ? (s->cpsr | RC_CPSR_T) : (s->cpsr & ~RC_CPSR_T);
+static inline uintptr_t rc_instruction_address(const rc_state *s, uint32_t offset) {
+  return (uintptr_t)s->memory + offset;
 }
 
-/* The pc as an interworking address. */
-static inline uint32_t rc_get_pc(const rc_state *s) {
-  return s->r[15] | ((s->cpsr & RC_CPSR_T) ? 1u : 0u);
+/* Bit 0 of the instruction address distinguishes the two entry modes. */
+static inline void rc_set_pc(rc_state *s, uintptr_t pc) {
+  s->pc = pc;
+  s->cpsr = (pc & 1) ? (s->cpsr | RC_CPSR_T) : (s->cpsr & ~RC_CPSR_T);
 }
 
-/* ---- Guest memory ---------------------------------------------------------- */
+static inline uint32_t rc_entry_offset(const rc_state *s, uint32_t module) {
+  return (uint32_t)((s->pc & ~(uintptr_t)1) - rc_instruction_address(s, module));
+}
 
-static inline uint32_t rc_ld8(uint8_t *m, uint32_t a) { return m[a]; }
-static inline uint32_t rc_ld16(uint8_t *m, uint32_t a) {
+static inline void rc_jump_offset(rc_state *s, uint32_t offset) {
+  rc_set_pc(s, rc_instruction_address(s, offset));
+}
+
+static inline void rc_return(rc_state *s) {
+  rc_jump_offset(s, s->link);
+}
+
+static inline uint32_t rc_memory_offset(const rc_state *s, const uint8_t *address) {
+  return (uint32_t)((uintptr_t)address - (uintptr_t)s->memory);
+}
+
+/* ---- Native memory access -------------------------------------------------- */
+
+static inline uint32_t rc_ld8(const uint8_t *a) { return *a; }
+static inline uint32_t rc_ld16(const uint8_t *a) {
   uint16_t v;
-  memcpy(&v, m + a, 2);
+  memcpy(&v, a, sizeof(v));
   return v;
 }
-static inline uint32_t rc_ld32(uint8_t *m, uint32_t a) {
+static inline uint32_t rc_ld32(const uint8_t *a) {
   uint32_t v;
-  memcpy(&v, m + a, 4);
+  memcpy(&v, a, sizeof(v));
   return v;
 }
-static inline void rc_st8(uint8_t *m, uint32_t a, uint32_t v) { m[a] = (uint8_t)v; }
-static inline void rc_st16(uint8_t *m, uint32_t a, uint32_t v) {
+static inline void rc_st8(uint8_t *a, uint32_t v) { *a = (uint8_t)v; }
+static inline void rc_st16(uint8_t *a, uint32_t v) {
   uint16_t h = (uint16_t)v;
-  memcpy(m + a, &h, 2);
+  memcpy(a, &h, sizeof(h));
 }
-static inline void rc_st32(uint8_t *m, uint32_t a, uint32_t v) { memcpy(m + a, &v, 4); }
+static inline void rc_st32(uint8_t *a, uint32_t v) { memcpy(a, &v, sizeof(v)); }
 
 /* ---- ALU helpers ----------------------------------------------------------- */
 

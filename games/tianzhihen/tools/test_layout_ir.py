@@ -2,6 +2,7 @@
 import unittest
 
 from layout_ir import apply_instruction, instructions, trace
+from port_execution import port_stack
 
 
 def accesses(source):
@@ -21,6 +22,26 @@ def accesses(source):
 
 
 class LayoutTraceTest(unittest.TestCase):
+    def test_native_stack_operands_and_escaped_address(self):
+        original = """
+L_10: RC_BLOCK(0x10u);
+  /*10*/ { uint32_t a_ = (r13 - 8u); uint32_t w_ = (r13 - 8u); ST32(a_, r0); r13 = w_; }
+  /*12*/ ST32((r13 + 4u), r1);
+  /*14*/ r4 = r13 + 4u;
+  /*16*/ r1 = LD32(r4);
+  /*18*/ r13 = r13 + 8u;
+  /*1a*/ EXIT(r14);
+"""
+        ported = "".join(port_stack(line) for line in original.splitlines(keepends=True))
+        self.assertIn("uint8_t *a_ = (sp - 8u)", ported)
+        self.assertIn("ST32((sp + 4u), r1)", ported)
+        self.assertIn("r4 = rc_memory_offset(s, sp) + 4u", ported)
+        self.assertEqual(accesses(ported), [
+            (0x10, "ST32", "sp + -0x8"),
+            (0x12, "ST32", "sp + -0x4"),
+            (0x16, "LD32", "sp + -0x4"),
+        ])
+
     def test_stack_spill_writeback_and_dereference(self):
         self.assertEqual(accesses("""
 L_10: RC_BLOCK(0x10u);

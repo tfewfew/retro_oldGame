@@ -106,6 +106,8 @@ def evaluate(node, registers, read=None):
         return None
     if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
         name = node.func.id
+        if name == "rc_memory_offset" and len(node.args) == 2:
+            return evaluate(node.args[1], registers, read)
         if name == "SWD_STATIC_IMPORT_ADDR" and len(node.args) == 1:
             return evaluate(node.args[0], registers, read)
         if name == "SWD_HOST_IMPORT_ADDR" and len(node.args) == 1 and isinstance(node.args[0], ast.Name):
@@ -170,7 +172,7 @@ def instructions(lines):
         if match := LABEL.match(line):
             labels[match[1]] = len(code)
         anchor = PC.search(line)
-        text = COMMENT.sub("", line).strip()
+        text = re.sub(r"\bsp\b", "r13", COMMENT.sub("", line)).strip()
         if not anchor and not (OPERATION.search(text) or labels and BRANCH.search(text)):
             continue
         pc = int(anchor[1], 16) if anchor else None

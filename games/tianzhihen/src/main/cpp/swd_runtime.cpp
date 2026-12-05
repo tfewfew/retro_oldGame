@@ -42,7 +42,7 @@ static_assert(sizeof(SystemTime) == 16);
 
 void Return(rc_state* state, Address value) {
     state->r[0] = value;
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
 }
 
 void ReportMemoryFault(const char* operation, const void* first, const void* second, std::size_t size) {

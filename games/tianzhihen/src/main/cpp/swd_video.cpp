@@ -92,7 +92,7 @@ int DrawFrame(Video& video) {
 
 void Return(rc_state* state, int value = 0) {
     state->r[0] = static_cast<std::uint32_t>(value);
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
 }
 }  // namespace
 
@@ -167,7 +167,7 @@ extern "C" void swd_f_00049828(rc_state* state) {
     if (auto* video = GetVideo(state->r[0])) {
         *video = {};
     }
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
 }
 
 extern "C" void swd_f_00049984(rc_state* state) {

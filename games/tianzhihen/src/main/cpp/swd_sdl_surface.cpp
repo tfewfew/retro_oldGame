@@ -171,7 +171,7 @@ extern "C" void swd_f_00035574(rc_state* state) {
     auto* surface = swd_surface_native(address);
     state->r[0] = surface && (!SDL_MUSTLOCK(surface) || SDL_LockSurface(surface) == 0)
         ? swd::ToGameOffset(surface->pixels) : 0;
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
 }
 
 extern "C" void swd_f_00035598(rc_state* state) {
@@ -180,7 +180,7 @@ extern "C" void swd_f_00035598(rc_state* state) {
     if (auto* surface = swd_surface_native(address); surface && SDL_MUSTLOCK(surface)) {
         SDL_UnlockSurface(surface);
     }
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
 }
 
 namespace {
@@ -268,11 +268,11 @@ void PutPixel(rc_state* state) {
     const auto x = Int(state->r[2]);
     const auto y = Int(state->r[3]);
     auto* surface = swd_surface_native(state->r[1]);
-    Uint32 color;
     if (surface && x >= 0 && x < surface->w && y >= 0 && y < surface->h &&
         surface->pitch > 0 && (static_cast<unsigned>(x) + 1) <=
             static_cast<unsigned>(surface->pitch) / Bytes &&
-        Read(state->r[13], color)) {
+        swd::MappedBuffer(state->stack, sizeof(Uint32))) {
+        const auto color = rc_ld32(state->stack);
         const SurfaceLock lock(surface, Lock);
         if (lock) {
             static_assert(std::endian::native == std::endian::little);
@@ -281,7 +281,7 @@ void PutPixel(rc_state* state) {
             std::memcpy(pixel, &color, Bytes);
         }
     }
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
 }
 
 }  // namespace
@@ -289,7 +289,7 @@ void PutPixel(rc_state* state) {
 extern "C" void swd_f_0004b3cc(rc_state* state) {
     CopySurfaceRows(swd_surface_native(state->r[0]), Memory<const SDL_Rect>(state->r[1]),
                     swd_surface_native(state->r[2]), Memory<const SDL_Rect>(state->r[3]));
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
 }
 
 extern "C" void swd_f_0004cd5c(rc_state* state) { PutPixel<4, false>(state); }
@@ -303,7 +303,7 @@ extern "C" void swd_f_0004ce80(rc_state* state) { PutPixel<1, true>(state); }
 
 extern "C" void swd_f_0004ccf4(rc_state* state) {
     state->r[0] = AdoptSurface(CopySurface(swd_surface_native(state->r[1])).release());
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
 }
 
 namespace {
@@ -341,7 +341,7 @@ void UpdateSurface(rc_state* state, bool draw_rectangles) {
     using namespace swd::sdl;
     const auto display = state->r[0];
     const auto source = state->r[1];
-    rc_set_pc(state, draw_rectangles ? state->r[14] : swd_base + kUpdateBackBuffer);
+    rc_jump_offset(state, draw_rectangles ? state->link : swd_base + kUpdateBackBuffer);
 
     auto* target = swd_display_targets();
     swd::Address back_buffer;
@@ -375,11 +375,11 @@ extern "C" void swd_f_0004c884(rc_state* state) {
         state->r[0] = target ? static_cast<Uint32>(SDL_UpperBlit(source, nullptr, target, &destination))
                              : UINT32_MAX;
     }
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
 }
 
 extern "C" void swd_f_0004cf3c(rc_state* state) {
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
     auto* source = WrappedSurface(state->r[2]);
     if (!source) {
         return;
@@ -408,7 +408,7 @@ extern "C" void swd_f_0004cf3c(rc_state* state) {
                     target, has_to ? &target_rect : nullptr);
     if (target == back) {
         state->r[0] = display;
-        rc_set_pc(state, swd_base + kUpdateBackBuffer);
+        rc_jump_offset(state, swd_base + kUpdateBackBuffer);
     }
 }
 
@@ -416,7 +416,7 @@ extern "C" void swd_f_0004cd3c(rc_state* state) {
     const auto* target = swd_display_targets();
     state->r[0] = target && target->renderer
         ? static_cast<Uint32>(SDL_SetRenderDrawColor(target->renderer, 0, 0, 0, 255)) : 0;
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
 }
 
 extern "C" void swd_f_0004d014(rc_state* state) {
@@ -431,7 +431,7 @@ extern "C" void swd_f_0004cec0(rc_state* state) {
     using swd::Address;
     using swd::sdl::Read;
 
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
     const Address display = state->r[0];
     constexpr Address kFramePending = 0x5f;
 

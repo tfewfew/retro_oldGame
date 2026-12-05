@@ -80,7 +80,7 @@ struct RandomState {
 RandomState random;
 
 void Return(rc_state* state) {
-    rc_set_pc(state, state->r[14]);
+    rc_return(state);
 }
 }  // namespace
 
