@@ -26,6 +26,11 @@ typedef struct {
 
 extern SwdGameState swd_game_state;
 
+// The game thread owns the blitter's row cursors and slope setting.
+extern uint8_t* wpPicLinePtr;
+extern uint8_t* wpPicLineStart;
+extern uint32_t xSlopeFactor;
+
 // Android lifecycle, the menu and the game loop can access this state from
 // different threads. Keep the original individual reads and writes atomic.
 #define SWD_GAME_READ(field) __atomic_load_n(&swd_game_state.field, __ATOMIC_RELAXED)

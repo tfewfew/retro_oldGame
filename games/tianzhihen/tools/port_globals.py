@@ -4,6 +4,8 @@ from collections import Counter, defaultdict
 import re
 
 from layout_ir import COMMENT, OPERATION, memory_operation, split_arguments
+from port_static_branches import read_word
+from source_inputs import SWD_GOT_BASE, write_changed
 
 
 # Each original GOT slot points to the corresponding object in the data image.
@@ -22,6 +24,26 @@ GLOBALS = {
     0xdf9b0: ("gView", 0xece28, ("viewport.left", "viewport.top", "viewport.right",
                                  "viewport.bottom"), 44, 143),
 }
+
+# GOT slot, object offset, original symbol, native pointer, and read/write counts.
+BLIT_GLOBALS = {
+    0xdf698: (0x109f28, "xSlopeFactor", False, 15, 2),
+    0xdf6a4: (0x109ecc, "wpPicLineStart", True, 8, 16),
+    0xdf6c8: (0x109ec8, "wpPicLinePtr", True, 42, 39),
+}
+
+# These instructions only copy the address of a blitter global. The private
+# frame trace follows spill slots separately from the pixel cursors they name.
+BLIT_ADDRESS_SPILLS = {
+    0x33dd0, 0x345be, 0x34dee, 0x38ab2, 0x394a2, 0x39d4e, 0x39e16,
+    0x3af54, 0x3b010, 0x3b6a2,
+}
+BLIT_ADDRESS_RESTORES = {
+    0x33dd2, 0x34060, 0x340b0, 0x345c0, 0x34920, 0x34960, 0x34df2, 0x34f54,
+    0x34fba, 0x38ab4, 0x38e4a, 0x38ec2, 0x397e2, 0x3984a, 0x39e52, 0x39ea4,
+    0x3a5be, 0x3ac14, 0x3b046, 0x3b084, 0x3b21c, 0x3b28e, 0x3b9de, 0x3ba58,
+}
+BLIT_ADDRESS_COPIES = {0x33f26, 0x33f42, 0x38bf8}
 
 # These tables are zero-initialized in the source image; only their GOT words
 # hold addresses. The native allocation is indexed with sizeof the record.
@@ -273,3 +295,86 @@ def port_game_globals(db, lifted, image_path):
     print(f"{role_buffers} native ROLE buffer references, "
           f"{sum(strides.values()) + len(SPLIT_STRIDES_BY_PC)} native record strides and bounds")
     return {("swd", slot) for slot in (*GLOBALS, *ROLE_BUFFERS)}
+
+
+def port_blit_globals(db, module, lifted):
+    accesses = defaultdict(dict)
+    retired = set()
+    displacements = set()
+    for slot, (offset, symbol, pointer, reads, writes) in BLIT_GLOBALS.items():
+        if read_word(module.initial, offset, 4) != 0:
+            raise ValueError(f"Unexpected initial value for {symbol}")
+        address = module.base + offset
+        references = {start for start in module.initial if read_word(module.initial, start, 4) == address}
+        if references != {slot}:
+            raise ValueError(f"Unexpected static references to {symbol}: {sorted(references)}")
+        counts = Counter()
+        for file, line, pc, op, raw in db.execute("""
+            SELECT f.file, m.line, m.pc, m.operation, m.raw_address
+            FROM memory m JOIN functions f USING(function)
+            WHERE m.origin = 'module' AND m.offset < ? AND m.offset + m.width > ?
+        """, (offset + 4, offset)):
+            if op not in ("LD32", "ST32") or not re.fullmatch(r"\(r\d+ \+ 0x0u\)", raw):
+                raise ValueError(f"Unexpected {symbol} access at {pc:#x}")
+            if line in accesses[file]:
+                raise ValueError(f"Multiple blitter accesses at {file}:{line}")
+            counts[op] += 1
+            accesses[file][line] = (pc, op, raw, symbol, pointer)
+        if counts != {"LD32": reads, "ST32": writes}:
+            raise ValueError(f"Unexpected {symbol} access counts: {counts}")
+        retired.update(((slot, 4), (offset, 4)))
+        displacements.add((slot - SWD_GOT_BASE) & 0xffffffff)
+
+    remaining_copies = BLIT_ADDRESS_SPILLS | BLIT_ADDRESS_RESTORES | BLIT_ADDRESS_COPIES
+    addresses = "|".join(f"{value:#x}u" for value in sorted(displacements | {p for p, _ in retired}))
+    setup = re.compile(rf"r\d+ = (?:\(B \+ (?:{addresses})\)\s*|(?:{addresses}));")
+    old_reference = re.compile(rf"\b(?:{addresses})\b")
+    for path in sorted(lifted.glob("swd_funcs_*.c")):
+        source = path.read_text(encoding="utf-8")
+        lines = source.splitlines(keepends=True)
+        rewrites = accesses.get(path.name, {})
+        for index, line in enumerate(lines, 1):
+            if access := rewrites.get(index):
+                pc, op, raw, symbol, pointer = access
+                if op == "LD32":
+                    value = f"swd_game_offset({symbol})" if pointer else symbol
+                    expected = rf"(  /\*{pc:x}\*/ r\d+ = )LD32\({re.escape(raw)}\);\n"
+                    replacement = rf"\g<1>{value};\n"
+                else:
+                    expected = rf"(  /\*{pc:x}\*/ )ST32\({re.escape(raw)}, (r\d+)\);\n"
+                    value = r"swd_game_pointer(m, \2)" if pointer else r"\2"
+                    replacement = rf"\g<1>{symbol} = {value};\n"
+                lines[index - 1], count = re.subn(expected, replacement, line)
+                if count != 1:
+                    raise ValueError(f"Changed {symbol} instruction at {pc:#x}")
+                continue
+            if not (anchor := re.match(r"^  /\*([0-9a-f]+)\*/", line)):
+                continue
+            pc = int(anchor[1], 16)
+            statement = COMMENT.sub("", line).strip()
+            if pc in remaining_copies:
+                if pc in BLIT_ADDRESS_SPILLS:
+                    copy = r"ST32\(\(sp \+ 0x[0-9a-f]+u\), r\d+\);"
+                elif pc in BLIT_ADDRESS_RESTORES:
+                    copy = r"r\d+ = LD32\(\(sp \+ 0x[0-9a-f]+u\)\);"
+                else:
+                    copy = r"r\d+ = r\d+;"
+                if not re.fullmatch(copy, statement):
+                    raise ValueError(f"Changed blitter address copy at {pc:#x}")
+                remaining_copies.remove(pc)
+                lines[index - 1] = ""
+            elif setup.fullmatch(statement):
+                lines[index - 1] = ""
+        updated = "".join(lines)
+        if old_reference.search(COMMENT.sub("", updated)):
+            raise ValueError(f"Old blitter address remains in {path.name}")
+        if rewrites and '#include "swd_game_state.h"' not in updated:
+            updated = updated.replace('#include "swd_decls.h"\n',
+                                      '#include "swd_decls.h"\n#include "swd_game_state.h"\n', 1)
+        if updated != source:
+            write_changed(path, updated.encode("utf-8"))
+    if remaining_copies:
+        raise ValueError(f"Missing blitter address copies: {sorted(map(hex, remaining_copies))}")
+    print(f"{len(BLIT_GLOBALS)} native blitter globals, "
+          f"{sum(map(len, accesses.values()))} direct value accesses")
+    return retired

@@ -17,6 +17,9 @@
 
 extern "C" {
 SwdGameState swd_game_state{};
+uint8_t* wpPicLinePtr = nullptr;
+uint8_t* wpPicLineStart = nullptr;
+uint32_t xSlopeFactor = 0;
 const char* swd_default_font_name = nullptr;
 }
 

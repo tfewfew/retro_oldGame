@@ -3,6 +3,7 @@
 // Internal targets are original module offsets. Import names come from .dynsym.
 // An empty symbol marks an unidentified target or an empty slot.
 // image_word is the current initialized value. A zero does not encode access counts.
+// A native binding records a verified direct C/C++ reference.
 
 SWD_GOT_SLOT(0x0df474, RELATIVE, OBJECT, 0x000e6778, 0x4, "CursorPOSX", 0x00000000)
 SWD_GOT_SLOT(0x0df478, RELATIVE, OBJECT, 0x000e6774, 0x4, "CursorPOSY", 0x065e6774)
@@ -141,10 +142,10 @@ SWD_GOT_SLOT(0x0df688, RELATIVE, OBJECT, 0x0010dbcc, 0x4, "ScrnLeft", 0x0660dbcc
 SWD_GOT_SLOT(0x0df68c, RELATIVE, OBJECT, 0x0010dbc8, 0x4, "ScrnTop", 0x0660dbc8)
 SWD_GOT_SLOT(0x0df690, RELATIVE, OBJECT, 0x0010dbc0, 0x4, "ScrnHeight", 0x0660dbc0)
 SWD_GOT_SLOT(0x0df694, RELATIVE, OBJECT, 0x00109f1c, 0x4, "bClipReg", 0x06609f1c)
-SWD_GOT_SLOT(0x0df698, RELATIVE, OBJECT, 0x00109f28, 0x4, "xSlopeFactor", 0x06609f28)
+SWD_GOT_SLOT(0x0df698, RELATIVE, OBJECT, 0x00109f28, 0x4, "xSlopeFactor", 0x00000000) // native: xSlopeFactor
 SWD_GOT_SLOT(0x0df69c, RELATIVE, OBJECT, 0x00109ec4, 0x4, "wpScrLeftEdge", 0x06609ec4)
 SWD_GOT_SLOT(0x0df6a0, RELATIVE, OBJECT, 0x00109ec0, 0x4, "wpScrRightEdge", 0x06609ec0)
-SWD_GOT_SLOT(0x0df6a4, RELATIVE, OBJECT, 0x00109ecc, 0x4, "wpPicLineStart", 0x06609ecc)
+SWD_GOT_SLOT(0x0df6a4, RELATIVE, OBJECT, 0x00109ecc, 0x4, "wpPicLineStart", 0x00000000) // native: wpPicLineStart
 SWD_GOT_SLOT(0x0df6a8, RELATIVE, OBJECT, 0x0010dbd0, 0x4000, "scrTable", 0x0660dbd0)
 SWD_GOT_SLOT(0x0df6ac, RELATIVE, OBJECT, 0x00109ebc, 0x4, "wpScrTopEdge", 0x06609ebc)
 SWD_GOT_SLOT(0x0df6b0, RELATIVE, OBJECT, 0x00109eb8, 0x4, "wpScrBottomEdge", 0x06609eb8)
@@ -153,7 +154,7 @@ SWD_GOT_SLOT(0x0df6b8, RELATIVE, OBJECT, 0x00109ee0, 0x4, "pyReg", 0x06609ee0)
 SWD_GOT_SLOT(0x0df6bc, RELATIVE, OBJECT, 0x0010b348, 0x1400, "yLocReg", 0x0660b348)
 SWD_GOT_SLOT(0x0df6c0, RELATIVE, OBJECT, 0x00109edc, 0x4, "yregLast", 0x06609edc)
 SWD_GOT_SLOT(0x0df6c4, RELATIVE, OBJECT, 0x00109ed4, 0x4, "parlePhaseHead", 0x06609ed4)
-SWD_GOT_SLOT(0x0df6c8, RELATIVE, OBJECT, 0x00109ec8, 0x4, "wpPicLinePtr", 0x06609ec8)
+SWD_GOT_SLOT(0x0df6c8, RELATIVE, OBJECT, 0x00109ec8, 0x4, "wpPicLinePtr", 0x00000000) // native: wpPicLinePtr
 SWD_GOT_SLOT(0x0df6cc, RELATIVE, OBJECT, 0x00109f48, 0x1400, "xSlopReg", 0x06609f48)
 SWD_GOT_SLOT(0x0df6d0, RELATIVE, OBJECT, 0x0010c748, 0x1400, "xLocReg", 0x0660c748)
 SWD_GOT_SLOT(0x0df6d4, RELATIVE, OBJECT, 0x00109ee4, 0x4, "pxReg", 0x06609ee4)

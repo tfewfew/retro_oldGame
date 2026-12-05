@@ -8,6 +8,7 @@ import struct
 from bind_imports import STACK_GUARD_SLOT
 from layout_ir import COMMENT, OPERATION, split_arguments
 from port_exceptions import LEGACY_EXCEPTION_CODE, LEGACY_RTTI_DATA, LEGACY_RTTI_SLOTS, NATIVE_EXCEPTIONS
+from port_globals import BLIT_GLOBALS, port_blit_globals
 from port_got_slots import unused_got_regions
 from port_lookup_tables import TABLES
 from port_pixel_callbacks import CALLBACK_SLOTS, port_pixel_callbacks
@@ -225,7 +226,8 @@ def port_static_references(lifted, image_path):
             if not rewritten:
                 got_regions = unused_got_regions(module, lifted)
                 regions.update(got_regions)
-                verify_retired_regions(db, regions)
+                verify_retired_regions(db, regions | {(slot, 4) for slot in BLIT_GLOBALS})
+                regions.update(port_blit_globals(db, module, lifted))
         if not rewritten:
             break
         folded += rewritten

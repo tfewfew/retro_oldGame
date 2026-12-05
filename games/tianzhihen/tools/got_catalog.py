@@ -9,6 +9,7 @@ import sqlite3
 import struct
 
 from elf_imports import content, entries, name, sections
+from port_globals import BLIT_GLOBALS
 from scan_layouts import SCHEMA, catalog
 from source_inputs import HERE, SWD_GOT_END, SWD_GOT_START, inputs, write_changed
 
@@ -98,13 +99,17 @@ def write_got_catalog(elf, image_path, lifted):
         "// Internal targets are original module offsets. Import names come from .dynsym.",
         "// An empty symbol marks an unidentified target or an empty slot.",
         "// image_word is the current initialized value. A zero does not encode access counts.",
+        "// A native binding records a verified direct C/C++ reference.",
         "",
     ]
     for offset, slot in slots.items():
         word = int.from_bytes(bytes(module.initial.get(offset + i, 0) for i in range(4)), "little")
         symbol = json.dumps(slot.symbol, ensure_ascii=True)
+        binding = ""
+        if offset in BLIT_GLOBALS and word == 0:
+            binding = f" // native: {BLIT_GLOBALS[offset][1]}"
         rows.append(f"SWD_GOT_SLOT({offset:#08x}, {slot.relocation}, {slot.kind}, "
-                    f"{slot.target:#010x}, {slot.size:#x}, {symbol}, {word:#010x})")
+                    f"{slot.target:#010x}, {slot.size:#x}, {symbol}, {word:#010x}){binding}")
     write_changed(lifted / CATALOG_NAME, ("\n".join(rows) + "\n").encode("utf-8"))
 
 
