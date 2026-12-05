@@ -152,13 +152,6 @@ ROLE_NATIVE_INSTRUCTIONS = {
         0x47b3e: "r1 = ((const SwdRoleZoom*)(m + r7))->width;",
         0x47b98: "r3 = ((const SwdRoleZoom*)(m + r7))->flags;",
     },
-    0x896fc: {
-        0x89700: "SwdBattleRole* role = (SwdBattleRole*)(m + r0);",
-        0x89704: "if (!role->owned_buffer) goto L_89710;",
-        0x89706: "r14 = B + 0x8970bu; swd_heap_release(role->owned_buffer);",
-        0x8970a: "",
-        0x8970c: "role->owned_buffer = NULL;",
-    },
     # Take_Actdata reads the numeric action fields inside each smoke node.
     # The node and the link that owns it use native pointers.
     0x8fecc: {

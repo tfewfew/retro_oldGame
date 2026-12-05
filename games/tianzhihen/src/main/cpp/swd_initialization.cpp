@@ -319,6 +319,8 @@ void InitializeFont(Address address) {
 static_assert(sizeof(SwdGhost) == 0x148 && offsetof(SwdGhost, field_c8) == 0xc8 &&
               offsetof(SwdGhost, stats) == 0xf0 && offsetof(SwdGhost, health) == 0x104 &&
               offsetof(SwdGhost, kind) == 0x108 && offsetof(SwdGhost, magic_ids) == 0x118);
+static_assert(sizeof(SwdBattleItemData) == 0xa8 && offsetof(SwdBattleItemData, attributes) == 0x24 &&
+              offsetof(SwdBattleItemData, fields_50) == 0x50 && offsetof(SwdBattleItemData, reserved_a4) == 0xa4);
 static_assert(sizeof(SwdManData) == 0x3c && offsetof(SwdBattlePartyData, active) == 0x48);
 static_assert(sizeof(SwdRolePosition) == 4 && offsetof(SwdRolePosition, y) == 2);
 static_assert(alignof(SwdBattleRole) == alignof(void*) &&
@@ -330,6 +332,7 @@ static_assert(alignof(SwdBattleRole) == alignof(void*) &&
               offsetof(SwdBattleRole, effect_head_data) == 0x2880 &&
               offsetof(SwdBattleRole, status) == 0x292c && offsetof(SwdBattleRole, field_29b8) == 0x29b8 &&
               offsetof(SwdBattleRole, field_2d66) == 0x2d66 && offsetof(SwdBattleRole, field_2dba) == 0x2dba &&
+              offsetof(SwdBattleRole, command_item) == 0x2df8 &&
               offsetof(SwdBattleRole, field_31f0) == 0x31f0 && offsetof(SwdBattleRole, field_3206) == 0x3206 &&
               offsetof(SwdBattleRole, frames) == 0x3218);
 
@@ -355,7 +358,6 @@ void DestroyBattleRole(SwdBattleRole& role) {
         swd_heap_release(smoke);
         smoke = next;
     }
-    swd_heap_release(role.owned_buffer);
     swd_heap_release(role.zoom.pixels);
     swd_reset_role_particles(&role);
     swd_heap_release(role.party);
@@ -385,7 +387,7 @@ void InitializeBattleParticipants() {
     }
     for (auto& monster : participants->monsters) {
         InitializeBattleRole(monster);
-        monster.opponent_data = static_cast<SwdOpponentData*>(swd_allocate_zeroed_buffer(SWD_OPPONENT_DATA_SIZE));
+        monster.opponent_data = static_cast<SwdOpponentData*>(swd_allocate_zeroed_buffer(sizeof(SwdOpponentData)));
     }
     swd_battle_participants = participants.release();
 }

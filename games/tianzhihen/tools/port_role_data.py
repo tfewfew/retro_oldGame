@@ -138,7 +138,7 @@ for allocation, store, fill, link_allocate, link_fill in (
     NATIVE_PATHS[allocation] = (
         f"{{ r14 = B + {link_allocate:#x}u; r0 = swd_game_offset(swd_allocate_zeroed_buffer((int32_t)r0)); }}",
         f"r14 = B + {link_allocate:#x}u; ((SwdBattleRole*)(m + r4))->opponent_data = "
-        "(SwdOpponentData*)swd_allocate_zeroed_buffer(SWD_OPPONENT_DATA_SIZE);",
+        "(SwdOpponentData*)swd_allocate_zeroed_buffer(sizeof(SwdOpponentData));",
     )
     NATIVE_PATHS[store] = ("ST32((r4 + 0xcu), r0);", "")
     NATIVE_PATHS[fill] = (

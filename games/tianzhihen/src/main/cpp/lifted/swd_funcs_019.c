@@ -3543,13 +3543,13 @@ L_95d36: RC_BLOCK(0x95d36u);
   /*95d50*/ if (fz) { goto L_962b8; }
   /*95d54*/ (void)ADDS(r9, 0xfffffffdu, 1);
   /*95d58*/ if (!fz) { { RC_TICK(); goto L_95b10; } }
-  /*95d5c*/ r9 = r4 + 0x14u;
+  /*95d5c*/ r9 = swd_game_offset(&((SwdBattleRole*)(m + r4))->base_stats);
   /*95d60*/ r1 = LD16((r1 + 0x84u));
   /*95d64*/ r0 = r9;
-  /*95d66*/ r14 = B + 0x95d6bu; CALL(swd_f_000883c8, B + 0x883c9u, B + 0x95d6bu);
+  /*95d66*/ r14 = B + 0x95d6bu; CALL(swd_read_battle_item_data, B + 0x883c9u, B + 0x95d6bu);
 L_95d6a: RC_BLOCK(0x95d6au);
   /*95d6a*/ r0 = r9;
-  /*95d6c*/ r14 = B + 0x95d71u; CALL(swd_f_00089490, B + 0x89491u, B + 0x95d71u);
+  /*95d6c*/ r14 = B + 0x95d71u; r0 = 0;
 L_95d70: RC_BLOCK(0x95d70u);
   /*95d70*/ r3 = LD16((r4 + 0x68u));
   /*95d74*/ r2 = LD32((sp + 0x8u));
@@ -3813,7 +3813,7 @@ L_96016: RC_BLOCK(0x96016u);
   /*96016*/ r3 = swd_game_offset(((const SwdBattleRole*)(m + r4))->opponent_data);
   /*96018*/ r0 = LD32((sp + 0xcu));
   /*9601a*/ r1 = LD16((r3 + 0x96u));
-  /*9601e*/ r14 = B + 0x96023u; CALL(swd_f_000883c8, B + 0x883c9u, B + 0x96023u);
+  /*9601e*/ r14 = B + 0x96023u; CALL(swd_read_battle_item_data, B + 0x883c9u, B + 0x96023u);
 L_96022: RC_BLOCK(0x96022u);
   /*96022*/ r0 = r8;
   /*96024*/ r1 = LD16((r4 + 0x52u));
@@ -3841,7 +3841,7 @@ L_96050: RC_BLOCK(0x96050u);
   /*9605a*/ ST32((r9 + 0xcu), r3);
 L_9605e: RC_BLOCK(0x9605eu);
   /*9605e*/ r0 = LD32((sp + 0xcu));
-  /*96060*/ r14 = B + 0x96065u; CALL(swd_f_00089490, B + 0x89491u, B + 0x96065u);
+  /*96060*/ r14 = B + 0x96065u; r0 = 0;
 L_96064: RC_BLOCK(0x96064u);
   /*96064*/ { uint32_t r_ = 0x10u; NZ(r_); r2 = r_; }
   /*96066*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
@@ -3904,7 +3904,7 @@ L_960ee: RC_BLOCK(0x960eeu);
   /*960fc*/ if (!fz) { goto L_96330; }
 L_96100: RC_BLOCK(0x96100u);
   /*96100*/ r0 = LD32((sp + 0xcu));
-  /*96102*/ r14 = B + 0x96107u; CALL(swd_f_00089490, B + 0x89491u, B + 0x96107u);
+  /*96102*/ r14 = B + 0x96107u; r0 = 0;
 L_96106: RC_BLOCK(0x96106u);
   /*96106*/ r0 = r7;
   /*96108*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
@@ -3935,7 +3935,7 @@ L_9612c: RC_BLOCK(0x9612cu);
   /*96140*/ if ((fn == fv)) { { RC_TICK(); goto L_96100; } }
   /*96142*/ r1 = LD16((r2 + 0x70u));
   /*96146*/ r0 = LD32((sp + 0xcu));
-  /*96148*/ r14 = B + 0x9614du; CALL(swd_f_000883c8, B + 0x883c9u, B + 0x9614du);
+  /*96148*/ r14 = B + 0x9614du; CALL(swd_read_battle_item_data, B + 0x883c9u, B + 0x9614du);
 L_9614c: RC_BLOCK(0x9614cu);
   /*9614c*/ r1 = LD16((r4 + 0x52u));
   /*96150*/ r0 = r8;
@@ -4023,7 +4023,7 @@ L_961f8: RC_BLOCK(0x961f8u);
   /*9620c*/ if ((fn == fv)) { { RC_TICK(); goto L_96100; } }
   /*96210*/ r1 = LD16((r2 + 0x6cu));
   /*96214*/ r0 = LD32((sp + 0xcu));
-  /*96216*/ r14 = B + 0x9621bu; CALL(swd_f_000883c8, B + 0x883c9u, B + 0x9621bu);
+  /*96216*/ r14 = B + 0x9621bu; CALL(swd_read_battle_item_data, B + 0x883c9u, B + 0x9621bu);
 L_9621a: RC_BLOCK(0x9621au);
   /*9621a*/ r0 = r8;
   /*9621c*/ r1 = LD16((r4 + 0x52u));
@@ -4089,13 +4089,13 @@ L_9629c: RC_BLOCK(0x9629cu);
   /*962b2*/ ST32((r9 + 0xcu), r2);
   /*962b6*/ { RC_TICK(); goto L_9605e; }
 L_962b8: RC_BLOCK(0x962b8u);
-  /*962b8*/ r10 = r4 + 0x14u;
+  /*962b8*/ r10 = swd_game_offset(&((SwdBattleRole*)(m + r4))->base_stats);
   /*962bc*/ r1 = LD16((r1 + 0x80u));
   /*962c0*/ r0 = r10;
-  /*962c2*/ r14 = B + 0x962c7u; CALL(swd_f_000883c8, B + 0x883c9u, B + 0x962c7u);
+  /*962c2*/ r14 = B + 0x962c7u; CALL(swd_read_battle_item_data, B + 0x883c9u, B + 0x962c7u);
 L_962c6: RC_BLOCK(0x962c6u);
   /*962c6*/ r0 = r10;
-  /*962c8*/ r14 = B + 0x962cdu; CALL(swd_f_00089490, B + 0x89491u, B + 0x962cdu);
+  /*962c8*/ r14 = B + 0x962cdu; r0 = 0;
 L_962cc: RC_BLOCK(0x962ccu);
   /*962cc*/ r3 = LD16((r4 + 0x68u));
   /*962d0*/ r1 = LD32((sp + 0x8u));
@@ -4153,7 +4153,7 @@ L_96338: RC_BLOCK(0x96338u);
   /*9634c*/ if ((fn == fv)) { { RC_TICK(); goto L_96100; } }
   /*96350*/ r1 = LD16((r2 + 0x74u));
   /*96354*/ r0 = LD32((sp + 0xcu));
-  /*96356*/ r14 = B + 0x9635bu; CALL(swd_f_000883c8, B + 0x883c9u, B + 0x9635bu);
+  /*96356*/ r14 = B + 0x9635bu; CALL(swd_read_battle_item_data, B + 0x883c9u, B + 0x9635bu);
 L_9635a: RC_BLOCK(0x9635au);
   /*9635a*/ r0 = r8;
   /*9635c*/ r1 = LD16((r4 + 0x52u));

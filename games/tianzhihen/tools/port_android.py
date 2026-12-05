@@ -4,6 +4,7 @@ from collections import defaultdict
 
 from bind_imports import clear_image_slots
 from extract_static import BASES
+from port_battle_items import BATTLE_ITEM_READS, BATTLE_ITEM_RELEASES, port_battle_item_data
 from port_battle_roles import port_battle_role_source
 from port_display import (DISPLAY_IMPORTS, DISPLAY_RESUME_POINTS, NATIVE_DISPLAY_ENTRIES,
                           REMOVED_DISPLAY_ENTRIES, port_display_source)
@@ -211,6 +212,7 @@ def port_android(lifted, image_path):
         native_resumes = defaultdict(set)
         role_data_sites = ROLE_DATA_FIELDS.keys() | NATIVE_ROLE_DATA_PATHS.keys() if module == "swd" else set()
         role_member_sites = set(ROLE_MEMBER_FIELDS) if module == "swd" else set()
+        battle_item_sites = BATTLE_ITEM_READS | BATTLE_ITEM_RELEASES if module == "swd" else set()
         for path in sorted(lifted.glob(f"{module}_funcs_*.c")):
             source = path.read_text(encoding="utf-8")
 
@@ -225,6 +227,8 @@ def port_android(lifted, image_path):
                 updated = FUNCTION.sub(lambda match: port_role_instructions(match[0], int(match[2], 16)), updated)
                 updated = FUNCTION.sub(lambda match: port_role_particles(match[0], int(match[2], 16)), updated)
                 updated = FUNCTION.sub(lambda match: port_role_members(match[0], role_member_sites), updated)
+                updated = FUNCTION.sub(lambda match: port_battle_item_data(match[0], int(match[2], 16),
+                                                                           battle_item_sites), updated)
             if match := retired_reference.search(updated):
                 raise ValueError(f"{path.name} still references retired function {match[0]}")
             updated = updated.replace("extern uint32_t swd_android_jni_env(void);\n\n", "")
@@ -232,7 +236,7 @@ def port_android(lifted, image_path):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_font.h"\n', 1)
             if re.search(r"\b(?:SwdWater|SwdEffect|SwdFont|SwdBattleField|SwdBattleRole|SwdBattlePartyMember|SwdRoleZoom|"
-                         r"SwdParticle(?:Effect)?|SwdSaveSlot|swd_(?:insert|set)_string|"
+                         r"SwdParticle(?:Effect)?|SwdBattleItemData|SwdSaveSlot|swd_(?:insert|set)_string|swd_read_battle_item_data|"
                          r"swd_(?:set_|discard_)?save_slot|"
                          r"swd_initialize_(?:file|button)|swd_head_water|swd_main_effect)\b", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
@@ -303,6 +307,8 @@ def port_android(lifted, image_path):
 
         if role_data_sites:
             raise ValueError("Missing ROLE instructions: " + ", ".join(map(hex, sorted(role_data_sites))))
+        if battle_item_sites:
+            raise ValueError(f"Missing battle item accesses: {sorted(hex(pc) for pc in battle_item_sites)}")
         if role_member_sites:
             raise ValueError("Missing ROLE member instructions: " + ", ".join(map(hex, sorted(role_member_sites))))
         table = lifted / f"{module}_table.c"

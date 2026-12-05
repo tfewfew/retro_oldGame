@@ -237,9 +237,9 @@ L_87b0e: RC_BLOCK(0x87b0eu);
   /*87b14*/ (void)ADDS(r1, 0xffffffffu, 1);
   /*87b16*/ if (fz) { { RC_TICK(); goto L_87b08; } }
 L_87b18: RC_BLOCK(0x87b18u);
-  /*87b18*/ r4 = r5 + 0x14u;
+  /*87b18*/ r4 = swd_game_offset(&((SwdBattleRole*)(m + r5))->base_stats);
   /*87b1c*/ r0 = r4;
-  /*87b1e*/ r14 = B + 0x87b23u; CALL(swd_f_000883c8, B + 0x883c9u, B + 0x87b23u);
+  /*87b1e*/ r14 = B + 0x87b23u; CALL(swd_read_battle_item_data, B + 0x883c9u, B + 0x87b23u);
 L_87b22: RC_BLOCK(0x87b22u);
   /*87b22*/ r3 = swd_game_offset(((const SwdBattleRole*)(m + r5))->opponent_data);
   /*87b24*/ r1 = r4;
@@ -263,9 +263,9 @@ L_87b48: RC_BLOCK(0x87b48u);
   /*87b4a*/ r1 = LD16((r3 + 0x70u));
   /*87b4e*/ (void)ADDS(r1, 0xffffffffu, 1);
   /*87b50*/ if (fz) { { RC_TICK(); goto L_87b08; } }
-  /*87b52*/ r8 = r0 + 0x14u;
+  /*87b52*/ r8 = swd_game_offset(&((SwdBattleRole*)(m + r0))->base_stats);
   /*87b56*/ r0 = r8;
-  /*87b58*/ r14 = B + 0x87b5du; CALL(swd_f_000883c8, B + 0x883c9u, B + 0x87b5du);
+  /*87b58*/ r14 = B + 0x87b5du; CALL(swd_read_battle_item_data, B + 0x883c9u, B + 0x87b5du);
 L_87b5c: RC_BLOCK(0x87b5cu);
   /*87b5c*/ r3 = swd_game_offset(((const SwdBattleRole*)(m + r5))->opponent_data);
   /*87b5e*/ r1 = r8;
@@ -303,9 +303,9 @@ L_87b7a: RC_BLOCK(0x87b7au);
   /*87b80*/ (void)ADDS(r1, 0xffffffffu, 1);
   /*87b82*/ if (fz) { { RC_TICK(); goto L_87b76; } }
 L_87b84: RC_BLOCK(0x87b84u);
-  /*87b84*/ r6 = r0 + 0x14u;
+  /*87b84*/ r6 = swd_game_offset(&((SwdBattleRole*)(m + r0))->base_stats);
   /*87b88*/ r0 = r6;
-  /*87b8a*/ r14 = B + 0x87b8fu; CALL(swd_f_000883c8, B + 0x883c9u, B + 0x87b8fu);
+  /*87b8a*/ r14 = B + 0x87b8fu; CALL(swd_read_battle_item_data, B + 0x883c9u, B + 0x87b8fu);
 L_87b8e: RC_BLOCK(0x87b8eu);
   /*87b8e*/ r0 = r5;
   /*87b90*/ r1 = r6;
@@ -1410,7 +1410,7 @@ L_exit:
 }
 
 /* _Z12ReadItemDataP9_TAG_ITEMt */
-void swd_f_000883c8(rc_state *s) {
+static void swd_f_000883c8_body(rc_state *s, int read_help) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
@@ -1429,7 +1429,7 @@ L_883c8: RC_BLOCK(0x883c8u);
   /*883cc*/ r9 = r0;
   /*883ce*/ /* =887dc */ r4 = 0x588fau;
   /*883d2*/ sp = sp - 0x24u;
-  /*883d4*/ r0 = LD32((r0 + 0xa4u));
+  /*883d4*/ r0 = read_help ? LD32((r0 + 0xa4u)) : 0;
   /*883d8*/ r5 = r1;
   /*883da*/ r4 = r4 + (B + 0x883deu);
   /*883dc*/ if (r0 == 0) goto L_883e8;
@@ -1441,7 +1441,9 @@ L_883e8: RC_BLOCK(0x883e8u);
   /*883e8*/ r0 = r9;
   /*883ea*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
   /*883ec*/ { uint32_t r_ = 0xa8u; NZ(r_); r2 = r_; }
-  /*883ee*/ { r14 = B + 0x883f3u; r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
+  /*883ee*/ r14 = B + 0x883f3u;
+  if (read_help) { r0 = swd_game_offset(swd_memory_fill(swd_game_pointer(m, r0), (int)r1, r2)); }
+  else { *(SwdBattleItemData*)(m + r0) = (SwdBattleItemData){0}; }
 L_883f2: RC_BLOCK(0x883f2u);
   /*883f2*/ /* =887e0 */ r3 = 0xfffff624u;
   /*883f4*/ r7 = LD32((r4 + r3));
@@ -1744,7 +1746,8 @@ L_886ec: RC_BLOCK(0x886ecu);
   /*886f4*/ r2 = LDS8((r3 + 0x1u));
   /*886f8*/ (void)ADDS(r2, 0xffffffdbu, 1);
   /*886fa*/ if (!fz) { { RC_TICK(); goto L_886e6; } }
-  /*886fc*/ r11 = r5 + 0x1u;
+  /*886fc*/ if (!read_help) { r4 = r10 + 0x4u; goto L_8872a; }
+  r11 = r5 + 0x1u;
   /*88700*/ r0 = r11;
   /*88702*/ { r14 = B + 0x88707u; r0 = swd_game_offset(swd_allocate_zeroed_buffer((int32_t)r0)); }
 L_88706: RC_BLOCK(0x88706u);
@@ -1836,6 +1839,12 @@ L_887c8: RC_BLOCK(0x887c8u);
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
+}
+
+void swd_f_000883c8(rc_state *s) { swd_f_000883c8_body(s, 1); }
+
+void swd_read_battle_item_data(rc_state *s) {
+  swd_f_000883c8_body(s, 0);
 }
 
 /* _Z16Check_Level_DataiiPj */
@@ -3596,16 +3605,7 @@ void swd_f_000896fc(rc_state *s) {
     default: rc_bad_entry(s); return;
   }
 L_896fc: RC_BLOCK(0x896fcu);
-  /*896fc*/ { uint8_t *a_ = (sp - 8u); uint8_t *w_ = (sp - 8u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r14); sp = w_; }
-  /*896fe*/ r4 = r0;
-  /*89700*/ SwdBattleRole* role = (SwdBattleRole*)(m + r0);
-  /*89704*/ if (!role->owned_buffer) goto L_89710;
-  /*89706*/ r14 = B + 0x8970bu; swd_heap_release(role->owned_buffer);
-L_8970a: RC_BLOCK(0x8970au);
-  /*8970c*/ role->owned_buffer = NULL;
-L_89710: RC_BLOCK(0x89710u);
-  /*89710*/ r0 = r4;
-  /*89712*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 8u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); sp = w_; r4 = v4_; EXIT(v15_); }
+  EXIT(r14);
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);

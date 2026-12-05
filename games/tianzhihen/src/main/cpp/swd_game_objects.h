@@ -11,7 +11,6 @@ typedef struct SwdFile SwdFile;
 typedef struct SwdButton SwdButton;
 typedef struct SwdSaveSlot SwdSaveSlot;
 typedef struct SwdFontFaces SwdFontFaces;
-typedef struct SwdOpponentData SwdOpponentData;
 typedef struct SwdAnimationFrame SwdAnimationFrame;
 typedef struct SwdItemProperty SwdItemProperty;
 typedef struct SwdManData {
@@ -37,7 +36,17 @@ typedef struct SwdGhost {
     uint8_t state_134[0x14];
 } SwdGhost;
 
-enum { SWD_OPPONENT_DATA_SIZE = 0xa8 };
+typedef struct SwdBattleItemData {
+    char name[0x24];
+    uint16_t attributes[0x16];
+    uint8_t fields_50[0x54];
+    uint8_t reserved_a4[4];
+} SwdBattleItemData;
+
+typedef SwdBattleItemData SwdOpponentData;
+
+struct rc_state;
+void swd_read_battle_item_data(struct rc_state* state);
 
 typedef struct SwdBattlePartyData {
     SwdManData copy;
@@ -111,7 +120,9 @@ void swd_release_particle_pool(void);
 typedef struct SwdBattleRole {
     SwdBattlePartyData* party;
     SwdOpponentData* opponent_data; // Monster, keeper or NPC combat data.
-    uint8_t reserved_10[4], base_stats[0xa8], reserved_bc[0xe2e];
+    uint8_t reserved_10[4];
+    SwdBattleItemData base_stats;
+    uint8_t reserved_bc[0xe2e];
     SwdRolePosition position;
     uint8_t reserved_eee[0x18];
     SwdRolePosition alternate_position;
@@ -139,7 +150,9 @@ typedef struct SwdBattleRole {
     uint8_t field_2dba;
     // The battle code also addresses the party-specific numeric fields by
     // offset from ROLE. Keep that range before the native references.
-    uint8_t reserved_2dbb[0x31f0 - 0x2dbb];
+    uint8_t reserved_2dbb[0x2df8 - 0x2dbb];
+    SwdBattleItemData command_item;
+    uint8_t reserved_2ea0[0x31f0 - 0x2ea0];
     uint16_t field_31f0;
     uint8_t reserved_31f2[0x14];
     uint16_t field_3206;
@@ -147,7 +160,6 @@ typedef struct SwdBattleRole {
     SwdRoleFrames frames;
     const char* name;
     SwdRoleSmoke* smoke;
-    void* owned_buffer;
     SwdRoleZoom zoom;
     SwdParticleEffect particle;
     SwdParticleEffect party_particles[SWD_BATTLE_PARTY_CAPACITY];

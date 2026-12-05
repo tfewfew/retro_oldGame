@@ -14,7 +14,9 @@ from layout_ir import (Address, OPERATION, REGISTER_REFERENCE, State, apply_inst
 
 
 CPP = Path(__file__).resolve().parents[1] / "src/main/cpp"
-FUNCTION = re.compile(r"^void (\w+_f_([0-9a-f]+))\(rc_state \*s\) \{")
+FUNCTION = re.compile(
+    r"^(?:static )?void (\w+_f_([0-9a-f]+))(?:_body)?\(rc_state \*s(?:, int \w+)?\) \{$",
+)
 ENTRY = re.compile(r'\{(0x[0-9a-f]+)u, (\w+), (?:"([^"]*)"|0)\}')
 IMAGE = re.compile(r'\{"([^"]+)", (0x[0-9a-f]+), (0x[0-9a-f]+), [^\n]+? (\w+)_contents,')
 SECTION = re.compile(r"constexpr (?:Static\w+ |std::uint8_t )(\w+)\[\] = \{\n(.*?)\n\};", re.S)
