@@ -188,7 +188,6 @@ void swd_f_000350e4(rc_state *s);
 void swd_f_000351e4(rc_state *s);
 void swd_f_00035224(rc_state *s);
 void swd_f_00035290(rc_state *s);
-void swd_f_000352b4(rc_state *s);
 void swd_f_000354ec(rc_state *s);
 void swd_f_00035574(rc_state *s);
 void swd_f_00035598(rc_state *s);

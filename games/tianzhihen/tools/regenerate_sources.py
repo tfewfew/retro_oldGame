@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 from source_inputs import HERE, LIBRARIES, inputs, run, upstream, write_changed
 from bind_imports import finalize_imports
 from extract_static import BASES, generate_static
-from got_catalog import GAME_LIBRARY, write_got_catalog
+from got_catalog import GAME_LIBRARY, read_original_got, write_got_catalog
 from port_android import port_android
 from port_execution import port_execution
 from port_static_references import port_static_references
@@ -91,8 +91,9 @@ def main():
         port_android(staged, args.static_output)
         finalize_imports(staged, args.static_output)
         port_execution(staged)
-        port_static_references(staged, args.static_output)
-        write_got_catalog(libraries[GAME_LIBRARY], args.static_output, staged)
+        got = read_original_got(libraries[GAME_LIBRARY])
+        port_static_references(staged, args.static_output, got)
+        write_got_catalog(got, args.static_output, staged)
         copy_sources(staged, droidlift, args.output)
 
 

@@ -8,11 +8,13 @@ import struct
 from bind_imports import STACK_GUARD_SLOT
 from layout_ir import COMMENT, OPERATION, split_arguments
 from port_exceptions import LEGACY_EXCEPTION_CODE, LEGACY_RTTI_DATA, LEGACY_RTTI_SLOTS, NATIVE_EXCEPTIONS
+from port_fx_callbacks import FX_CALLBACK_SLOTS, FX_TABLE_SLOT, port_fx_callbacks
 from port_globals import BLIT_GLOBALS, port_blit_globals
 from port_got_slots import unused_got_regions
 from port_lookup_tables import TABLES
 from port_pixel_callbacks import CALLBACK_SLOTS, port_pixel_callbacks
 from port_save_slots import TIMESTAMP_TEMPLATE, TIMESTAMP_TEMPLATE_ADDRESS
+from port_scalar_globals import port_scalar_globals
 from port_static_branches import port_static_branches, read_word
 from scan_layouts import BYTES, SCHEMA, SECTION, catalog, scan
 from source_inputs import SWD_GOT_END, SWD_GOT_START, write_changed
@@ -202,7 +204,7 @@ def legacy_rtti_regions(module):
     }
 
 
-def port_static_references(lifted, image_path):
+def port_static_references(lifted, image_path, got):
     with sqlite3.connect(":memory:") as db:
         db.executescript(SCHEMA)
         module = catalog(db, image_path, lifted)["swd"]
@@ -226,11 +228,14 @@ def port_static_references(lifted, image_path):
             if not rewritten:
                 got_regions = unused_got_regions(module, lifted)
                 regions.update(got_regions)
-                verify_retired_regions(db, regions | {(slot, 4) for slot in BLIT_GLOBALS})
+                native_slots = {*BLIT_GLOBALS, FX_TABLE_SLOT, *FX_CALLBACK_SLOTS}
+                verify_retired_regions(db, regions | {(slot, 4) for slot in native_slots})
                 regions.update(port_blit_globals(db, module, lifted))
+                regions.update(port_fx_callbacks(db, module, lifted, got))
         if not rewritten:
             break
         folded += rewritten
+    regions.update(port_scalar_globals(lifted, image_path, module, got))
     omit_converted_data(image_path, lifted, regions)
     print(f"{len(jump_tables)} jump tables lowered to native cases, {folded} read-only address loads folded")
     print(f"{len(got_regions)} unused address table words omitted")

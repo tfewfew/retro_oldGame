@@ -397,7 +397,6 @@ static const rc_func funcs[] = {
   {0x00035225u, swd_f_00035224, "_Z21InitializeDrawKernel2Piiii"},
   {0x0003526fu, swd_f_00035224, 0},
   {0x00035291u, swd_f_00035290, "_Z15GetPointAddressii"},
-  {0x000352b5u, swd_f_000352b4, "_Z21CreateFxFunctionTablev"},
   {0x000354edu, swd_f_000354ec, "_Z20InitializeDrawKernelP11ISDLSurface"},
   {0x000354f3u, swd_f_000354ec, 0},
   {0x0003554bu, swd_f_000354ec, 0},

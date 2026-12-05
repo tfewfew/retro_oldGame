@@ -9,7 +9,9 @@ import sqlite3
 import struct
 
 from elf_imports import content, entries, name, sections
+from port_fx_callbacks import fx_bindings
 from port_globals import BLIT_GLOBALS
+from port_scalar_globals import SCALAR_GLOBALS
 from scan_layouts import SCHEMA, catalog
 from source_inputs import HERE, SWD_GOT_END, SWD_GOT_START, inputs, write_changed
 
@@ -37,6 +39,7 @@ def read_original_got(elf):
     got = next(h for h in headers if name(section_names, h[0]) == ".got")
     if (got[3], got[3] + got[5]) != (SWD_GOT_START, SWD_GOT_END):
         raise ValueError("Unexpected bounds for the original Tianzhihen GOT")
+    section_starts = {h[3]: name(section_names, h[0]) for h in headers if h[2] & 2 and h[5]}
 
     symtab = next(i for i, section in enumerate(headers) if section[1] == 11)
     strings = content(elf, headers[headers[symtab][6]])
@@ -68,6 +71,8 @@ def read_original_got(elf):
             target = word
             if named := by_address.get(target):
                 kind, size, symbol = min(named, key=lambda item: item[2])
+            elif target in section_starts:
+                kind, size, symbol = "SECTION", 0, section_starts[target]
             else:
                 executable = any(section[2] & 4 and section[3] <= (target & ~1) < section[3] + section[5]
                                  for section in headers)
@@ -88,15 +93,15 @@ def read_original_got(elf):
     return slots
 
 
-def write_got_catalog(elf, image_path, lifted):
-    slots = read_original_got(elf)
+def write_got_catalog(slots, image_path, lifted):
+    native_bindings = {**fx_bindings(slots), **{slot: fields[1] for slot, fields in BLIT_GLOBALS.items()}}
     with sqlite3.connect(":memory:") as db:
         db.executescript(SCHEMA)
         module = catalog(db, image_path, lifted)["swd"]
     rows = [
         "// Generated from the pinned ARMv7 ELF and the checked-in game image.",
         "// SWD_GOT_SLOT(slot, relocation, kind, original_target, symbol_size, symbol, image_word)",
-        "// Internal targets are original module offsets. Import names come from .dynsym.",
+        "// Internal targets are original module offsets. SECTION names come from the ELF section headers.",
         "// An empty symbol marks an unidentified target or an empty slot.",
         "// image_word is the current initialized value. A zero does not encode access counts.",
         "// A native binding records a verified direct C/C++ reference.",
@@ -106,8 +111,10 @@ def write_got_catalog(elf, image_path, lifted):
         word = int.from_bytes(bytes(module.initial.get(offset + i, 0) for i in range(4)), "little")
         symbol = json.dumps(slot.symbol, ensure_ascii=True)
         binding = ""
-        if offset in BLIT_GLOBALS and word == 0:
-            binding = f" // native: {BLIT_GLOBALS[offset][1]}"
+        if word == 0:
+            native = native_bindings.get(offset) or SCALAR_GLOBALS.get(slot.symbol)
+            if native:
+                binding = f" // native: {native}"
         rows.append(f"SWD_GOT_SLOT({offset:#08x}, {slot.relocation}, {slot.kind}, "
                     f"{slot.target:#010x}, {slot.size:#x}, {symbol}, {word:#010x}){binding}")
     write_changed(lifted / CATALOG_NAME, ("\n".join(rows) + "\n").encode("utf-8"))
@@ -119,4 +126,4 @@ if __name__ == "__main__":
     parser.add_argument("--image", default=HERE / "static_images.cpp", type=Path)
     parser.add_argument("--lifted", default=HERE / "lifted", type=Path)
     args = parser.parse_args()
-    write_got_catalog(inputs(args.apk)[GAME_LIBRARY], args.image, args.lifted)
+    write_got_catalog(read_original_got(inputs(args.apk)[GAME_LIBRARY]), args.image, args.lifted)
