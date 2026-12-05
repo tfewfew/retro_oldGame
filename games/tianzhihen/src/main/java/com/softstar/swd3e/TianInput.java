@@ -60,7 +60,7 @@ final class TianInput {
         if (key == toggleGait.code) {
             if (down && event.getRepeatCount() == 0) {
                 // The guest polls R and repeats the toggle while it remains down.
-                toggleGait.press();
+                toggleGait.press(MINIMUM_KEY_PRESS_MS);
                 toggleGait.release();
             }
             return true;
@@ -70,7 +70,9 @@ final class TianInput {
                 if (key == cancel.code && GameRuntime.gameMode() == ROOT_MODE) {
                     SDLActivity.openExitDialog(0);
                 } else {
-                    (key == confirm.code ? confirm : cancel).press();
+                    // The in-game menu handles SDL key transitions directly.
+                    int minimumPressMs = GameRuntime.mainMenuActive() ? 0 : MINIMUM_KEY_PRESS_MS;
+                    (key == confirm.code ? confirm : cancel).press(minimumPressMs);
                 }
             } else if (!down) {
                 (key == confirm.code ? confirm : cancel).release();
@@ -202,26 +204,31 @@ final class TianInput {
     private final class ActionKey {
         private final int code;
         private final Runnable keyUp = this::reset;
-        private long downAt;
+        private long earliestReleaseAt;
         private boolean pressed;
 
         ActionKey(int code) {
             this.code = code;
         }
 
-        void press() {
+        void press(int minimumPressMs) {
             reset();
-            downAt = SystemClock.uptimeMillis();
+            earliestReleaseAt = SystemClock.uptimeMillis() + minimumPressMs;
             pressed = true;
             SDLActivity.onNativeKeyDown(code);
         }
 
         void release() {
-            if (pressed) {
-                // The guest polls key state once per tick and can miss a complete tap between ticks.
-                handler.removeCallbacks(keyUp);
-                handler.postAtTime(keyUp, downAt + MINIMUM_KEY_PRESS_MS);
+            if (!pressed) {
+                return;
             }
+            if (SystemClock.uptimeMillis() >= earliestReleaseAt) {
+                reset();
+                return;
+            }
+            // Outside the menu, some actions are read from the keyboard state once per tick.
+            handler.removeCallbacks(keyUp);
+            handler.postAtTime(keyUp, earliestReleaseAt);
         }
 
         void reset() {

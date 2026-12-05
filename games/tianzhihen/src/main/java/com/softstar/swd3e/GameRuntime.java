@@ -22,6 +22,7 @@ final class GameRuntime {
 
     static native int gameMode();
     static native boolean fieldMovementActive();
+    static native boolean mainMenuActive();
 
     static native void setMovement(int x, int y, boolean clear);
 

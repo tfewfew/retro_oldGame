@@ -46,6 +46,10 @@ bool field_movement_active() {
         && SWD_GAME_READ(ui_mode) == 0 && SWD_GAME_READ(extension_mode) == 0;
 }
 
+bool main_menu_active() {
+    return SWD_GAME_READ(ui_mode) == kMainMenu && SWD_GAME_READ(extension_mode) == 0;
+}
+
 struct Acceleration {
     float x;
     float y;
@@ -189,8 +193,7 @@ extern "C" int swd_consume_main_menu_key(int scancode, int pressed, int repeat, 
     if (repeat) {
         return consumed;
     }
-    const bool on_tab_bar = menu_level == 1 && SWD_GAME_READ(ui_mode) == kMainMenu
-                            && SWD_GAME_READ(extension_mode) == 0;
+    const bool on_tab_bar = menu_level == 1 && main_menu_active();
     consumed_menu_keys.set(scancode, on_tab_bar);
     if (on_tab_bar) {
         main_menu_key = action;
@@ -208,6 +211,10 @@ extern "C" JNIEXPORT jint JNICALL Java_com_softstar_swd3e_GameRuntime_gameMode(J
 
 extern "C" JNIEXPORT jboolean JNICALL Java_com_softstar_swd3e_GameRuntime_fieldMovementActive(JNIEnv*, jclass) {
     return field_movement_active();
+}
+
+extern "C" JNIEXPORT jboolean JNICALL Java_com_softstar_swd3e_GameRuntime_mainMenuActive(JNIEnv*, jclass) {
+    return main_menu_active();
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_softstar_swd3e_GameRuntime_setMovement(
