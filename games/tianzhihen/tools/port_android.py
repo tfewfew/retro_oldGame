@@ -17,6 +17,7 @@ from port_file_streams import (BORROWED_FRAMES, RETIRED_STREAM_ENTRIES, RETIRED_
 from port_files import FILE_IMPORTS, FILE_RESUME_POINTS, REMOVED_FILE_ENTRIES, port_file_source
 from port_fonts import FONT_IMPORTS, REMOVED_FONT_ENTRIES, port_font_source
 from port_heap import HEAP_DATA_WORDS, RETIRED_HEAP_ENTRIES, port_heap_source
+from port_lookup_tables import port_lookup_tables
 from port_media import MEDIA_GLOBALS, MEDIA_IMPORTS, NATIVE_MEDIA, REMOVED_MEDIA, port_media_source
 from port_native_calls import port_native_calls
 from port_objects import (NATIVE_STRING_ENTRIES, REMOVED_STRING_ENTRIES, port_game_object_source,
@@ -183,6 +184,7 @@ def prune_body(source, module, address, audio_resumes, stream_resumes, native_re
         source = replace_direct_calls(source, NATIVE_CALLS, resumes)
         source = port_string_db(source, address, resumes)
         source = port_save_slot_source(source, address, resumes)
+        source = port_lookup_tables(source, address, resumes)
         if address in MAP_SCALE_RECEIVER:
             source = replace_instructions(source, dict.fromkeys(MAP_SCALE_RECEIVER[address], ""))
         for resume in resumes:
@@ -242,6 +244,11 @@ def port_android(lifted, image_path):
             if "swd_find_cached_animation(" in updated:
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_animation_cache.h"\n', 1)
+            if "swd_lookup_" in updated:
+                updated = updated.replace('#include "swd_decls.h"\n',
+                                          '#include "swd_decls.h"\n#include "swd_lookup_tables.h"\n', 1)
+            if "crc32((uLong)" in updated:
+                updated = "#include <zlib.h>\n" + updated
             if re.search(r"\b(?:SwdWater|SwdEffect|SwdFont|SwdBattleField|SwdBattleRole|SwdBattlePartyMember|SwdRoleZoom|"
                          r"SwdParticle(?:Effect)?|SwdBattleItemData|SwdSaveSlot|swd_(?:insert|set)_string|swd_read_battle_item_data|"
                          r"swd_(?:prepare_|discard_)?save_slot|"

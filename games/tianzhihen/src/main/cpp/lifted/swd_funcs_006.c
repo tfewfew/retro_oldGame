@@ -12,6 +12,7 @@
 #include "swd_event.h"
 #include "swd_surface.h"
 #include "swd_runtime.h"
+#include "swd_lookup_tables.h"
 #include "swd_font.h"
 #include "../swd_input.h"
 
@@ -5724,13 +5725,10 @@ L_4eef4: RC_BLOCK(0x4eef4u);
   /*4eef8*/ { uint8_t *a_ = (sp - 8u); ST32(a_ + 0u, s->ext[16]); ST32(a_ + 4u, s->ext[17]); sp = sp - 8u; }
   /*4eefc*/ r7 = r1;
   /*4eefe*/ { uint32_t a_ = (r1 + 0x20u); s->ext[16] = LD32(a_ + 0u); s->ext[17] = LD32(a_ + 4u); }
-  /*4ef02*/ /* =4efbc */ r9 = 0x909aeu;
   /*4ef06*/ r6 = r1 + 0x20u;
   /*4ef0a*/ r8 = r0;
   /*4ef0c*/ r4 = r1;
-  /*4ef0e*/ r9 = r9 + (B + 0x4ef12u);
-  /*4ef10*/ r9 = LD32((r9 + 0x0u));
-  /*4ef14*/ r5 = r9;
+  /*4ef14*/ r5 = 0;
   /*4ef16*/ goto L_4ef1c;
 L_4ef18: RC_BLOCK(0x4ef18u);
   /*4ef18*/ (void)ADDS(r4, ~r6, 1);
@@ -5739,7 +5737,7 @@ L_4ef1c: RC_BLOCK(0x4ef1cu);
   /*4ef1c*/ r3 = LD32((r4 + 0x34u));
   /*4ef1e*/ r4 = ADDS(r4, 0x4u, 0);
   /*4ef20*/ if (r3 == 0) goto L_4ef56;
-  /*4ef22*/ { uint32_t a_ = r5; s->ext[14] = LD32(a_ + 0u); s->ext[15] = LD32(a_ + 4u); r5 = r5 + 8u; }
+  /*4ef22*/ SFD(7, swd_lookup_path_cost[r5++]);
   /*4ef26*/ SFD(7, rc_dadd(FD(7), FD(8)));
   /*4ef2a*/ { uint32_t a_ = (r3 + 0x20u); s->ext[12] = LD32(a_ + 0u); s->ext[13] = LD32(a_ + 4u); }
   /*4ef2e*/ FCMP(FD(7), FD(6));
@@ -5761,7 +5759,7 @@ L_4ef56: RC_BLOCK(0x4ef56u);
   /*4ef5a*/ r3 = LD32((r3 + 0x4u));
   /*4ef5c*/ if (r3 == 0) goto L_4efb2;
   /*4ef5e*/ r0 = r8;
-  /*4ef60*/ r5 = r9;
+  /*4ef60*/ r5 = 0;
   /*4ef62*/ r14 = B + 0x4ef67u; CALL(swd_f_0004eedc, B + 0x4eeddu, B + 0x4ef67u);
 L_4ef66: RC_BLOCK(0x4ef66u);
   /*4ef66*/ r6 = r0;
@@ -5776,7 +5774,7 @@ L_4ef74: RC_BLOCK(0x4ef74u);
   /*4ef76*/ r4 = ADDS(r4, 0x4u, 0);
   /*4ef78*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*4ef7a*/ if (fz) { { RC_TICK(); goto L_4ef56; } }
-  /*4ef7c*/ { uint32_t a_ = r5; s->ext[12] = LD32(a_ + 0u); s->ext[13] = LD32(a_ + 4u); r5 = r5 + 8u; }
+  /*4ef7c*/ SFD(6, swd_lookup_path_cost[r5++]);
   /*4ef80*/ { uint32_t a_ = (r6 + 0x20u); s->ext[14] = LD32(a_ + 0u); s->ext[15] = LD32(a_ + 4u); }
   /*4ef84*/ SFD(7, rc_dadd(FD(6), FD(7)));
   /*4ef88*/ { uint32_t a_ = (r3 + 0x20u); s->ext[12] = LD32(a_ + 0u); s->ext[13] = LD32(a_ + 4u); }

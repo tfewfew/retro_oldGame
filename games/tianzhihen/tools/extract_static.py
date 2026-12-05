@@ -6,6 +6,7 @@ import struct
 
 from source_inputs import LIBRARIES
 from elf_imports import content, entries, name, sections
+from port_lookup_tables import extract_lookup_tables
 
 BASES = {"libSWD3E.so": 0x06500000}
 ELF_TABLES = {".interp", ".dynsym", ".dynstr", ".hash", ".gnu.hash", ".dynamic",
@@ -83,6 +84,7 @@ def extract(soname, base, elf, lifted):
               and name(strings, value) not in {"libSDL2_mixer.so", "libsmpeg2.so"}]
     imports = []
     exports = {}
+    relocations = {}
     relocated = 0
     for sym_name, address, size, info, visibility, defined in symbols:
         if sym_name and defined and info >> 4 in (1, 2):
@@ -116,6 +118,10 @@ def extract(soname, base, elf, lifted):
             else:
                 raise ValueError(f"{soname} has relocation type {kind} at {offset:#x}")
             struct.pack_into("<I", image, offset, target & 0xffffffff)
+            relocations[offset] = target
+
+    if prefix == "swd":
+        extract_lookup_tables(image, exports, relocations, base, lifted)
 
     runs = []
     nonzero = re.finditer(rb"[^\x00]+(?:\x00{1,63}[^\x00]+)*", image)

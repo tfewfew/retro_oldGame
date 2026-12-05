@@ -8,6 +8,7 @@
 #include "swd_files.h"
 #include "swd_runtime.h"
 #include "swd_game_objects.h"
+#include "swd_lookup_tables.h"
 
 /* _Z9DrawTSWPAiiii */
 void swd_f_000ccfe8(rc_state *s) {
@@ -4143,16 +4144,12 @@ L_cf1f8: RC_BLOCK(0xcf1f8u);
   /*cf222*/ if ((fn == fv)) { r5 = 0x59u; }
   /*cf224*/ if ((fn != fv)) { r5 = 0x0u; }
 L_cf226: RC_BLOCK(0xcf226u);
-  /*cf226*/ /* =cf28c */ r1 = 0x11a1au;
+  /*cf226*/ const int16_t* sine = swd_lookup_angle_sine + r5;
   /*cf228*/ { uint32_t r_ = 0x0u; NZ(r_); r2 = r_; }
-  /*cf22a*/ { uint32_t c_ = ((r6 >> 31) & 1); uint32_t r_ = (r6 << 1); NZ(r_); fc = c_; r6 = r_; }
   /*cf22c*/ r0 = r2;
-  /*cf22e*/ r1 = r1 + (B + 0xcf232u);
-  /*cf230*/ r1 = LD32((r1 + 0x0u));
   /*cf232*/ r4 = 0x2328u;
-  /*cf236*/ r1 = r1 + (r5 << 1);
 L_cf23a: RC_BLOCK(0xcf23au);
-  /*cf23a*/ r5 = LDS16((r1 + r2));
+  /*cf23a*/ r5 = (uint32_t)(int32_t)sine[(int32_t)r2];
   /*cf23c*/ r2 = r2 + r6;
   /*cf23e*/ r5 = ADDS(r7, ~r5, 1);
   /*cf240*/ (void)ADDS(r5, 0xffffffffu, 1);

@@ -5,6 +5,7 @@
 #include "swd_game_state.h"
 #include "swd_runtime.h"
 #include "swd_game_objects.h"
+#include "swd_lookup_tables.h"
 
 /* _Z13BlitGhostVInviiiiPv */
 void swd_f_00040f78(rc_state *s) {
@@ -8474,11 +8475,8 @@ void swd_f_00046444(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
 L_46444: RC_BLOCK(0x46444u);
-  /*46444*/ /* =46454 */ r3 = 0x993c2u;
   /*46446*/ r1 = (r1 >> 0) & 0x7ffu;
-  /*4644a*/ r3 = r3 + (B + 0x4644eu);
-  /*4644c*/ r3 = LD32((r3 + 0x0u));
-  /*4644e*/ r0 = LD32((r3 + (r1 << 2)));
+  /*4644e*/ r0 = (uint32_t)swd_lookup_water_sine[r1];
   /*46452*/ EXIT(r14);
 L_exit:
   RC_SYNC_OUT();
@@ -8491,11 +8489,8 @@ void swd_f_00046458(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
 L_46458: RC_BLOCK(0x46458u);
-  /*46458*/ /* =46468 */ r3 = 0x993b2u;
   /*4645a*/ r1 = (r1 >> 0) & 0x7ffu;
-  /*4645e*/ r3 = r3 + (B + 0x46462u);
-  /*46460*/ r3 = LD32((r3 + 0x0u));
-  /*46462*/ r0 = LD32((r3 + (r1 << 2)));
+  /*46462*/ r0 = (uint32_t)swd_lookup_water_cosine[r1];
   /*46466*/ EXIT(r14);
 L_exit:
   RC_SYNC_OUT();
