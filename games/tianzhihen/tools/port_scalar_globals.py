@@ -28,7 +28,8 @@ INTEGERS = frozenset("""
     SpotViewDestX GammaEffFrames PlayTerminate sDW1 performance Debugtrace
     gSSPtr RoleAmbientBaseB gStreamFadeTemp MechuAniFrame gWordSpeed lastFrameTick
     Phase2 ShadowPal b_r_shift difSrc iYSignVal iYOrgLine iPicRight iPicBottom
-    rFix gFix RUNset hFiletoMapping fPTR DeathHitMan
+    rFix gFix RUNset hFiletoMapping fPTR DeathHitMan CacheMode
+    g_NODE_POOL_num g_NODE_POOL_num_max g_NODE_POOL_num_max_count
 """.split())
 POINTERS = frozenset("""
     SCR_start parlePhasePtr8 DrawDestBottom g_NODE_POOL hFight ltObj
@@ -58,6 +59,38 @@ ARITHMETIC_OPERAND = re.compile(r"[rB0-9a-fx+() <>*u-]+")
 COMPARE_IMMEDIATE = re.compile(r"^\s*\(void\)ADDS\(r\d+, 0x[0-9a-f]+u, 1\);$", re.M)
 
 SCALAR_ADDRESS_SETUPS = {
+    "swd_funcs_006.c": {
+        # The free-list operations keep the count addresses in registers
+        # across allocation, release, and linked-list updates.
+        0x4ebdc: "r5 = 0x90cc0u;",
+        0x4ebec: "r5 = r5 + (B + 0x4ebf0u);",
+        0x4ebee: "r5 = (B + 0x114a48u) ;",
+        0x4ec18: "r2 = 0x90c90u;",
+        0x4ec1c: "r3 = 0x90c8eu;",
+        0x4ec20: "r2 = r2 + (B + 0x4ec24u);",
+        0x4ec22: "r2 = (B + 0x114a44u) ;",
+        0x4ec26: "r3 = r3 + (B + 0x4ec2au);",
+        0x4ec28: "r3 = (B + 0x114a40u) ;",
+        0x4ec48: "r1 = 0xffffebd8u;",
+        0x4ec4c: "r4 = (B + 0x114a48u) ;",
+        0x4ec9c: "r2 = 0xffffebd8u;",
+        0x4eca0: "r3 = (B + 0x114a48u) ;",
+        0x4ecce: "r0 = 0xffffebd8u;",
+        0x4ecd0: "r1 = 0xffffebdcu;",
+        0x4ecda: "r3 = (B + 0x114a48u) ;",
+        0x4ece2: "r1 = (B + 0x114a44u) ;",
+        0x4ed06: "r3 = 0x90ba0u;",
+        0x4ed0c: "r3 = r3 + (B + 0x4ed10u);",
+        0x4ed0e: "r3 = (B + 0x114a48u) ;",
+    },
+    "swd_funcs_007.c": {
+        0x51f98: "r3 = 0x8d99au;",
+        0x51f9a: "r3 = r3 + (B + 0x51f9eu);",
+        0x51f9c: "r3 = (B + 0x1150ecu) ;",
+        0x51fa8: "r3 = 0x8d98au;",
+        0x51faa: "r3 = r3 + (B + 0x51faeu);",
+        0x51fac: "r3 = (B + 0x1150ecu) ;",
+    },
     "swd_funcs_015.c": {
         # The caller keeps the address of DeathHitMan in r6 across the random roll.
         0x7fb50: "r6 = 0x60792u;",
@@ -78,7 +111,12 @@ SCALAR_ADDRESS_SETUPS = {
         0x98f04: "r11 = r2;",
     },
 }
-SCALAR_RETIRED_POOLS = {0x7fbcc: 0x60792, 0x98e94: 0xfffff680, 0x98fd4: 0x474a4}
+SCALAR_RETIRED_POOLS = {
+    0x4ec34: 0x90cc0, 0x4ec38: 0x90c90, 0x4ec3c: 0x90c8e, 0x4ec88: 0xffffebd8,
+    0x4ecf8: 0xffffebd8, 0x4ecfc: 0xffffebdc, 0x4ed28: 0x90ba0,
+    0x51fa4: 0x8d99a, 0x51fb4: 0x8d98a,
+    0x7fbcc: 0x60792, 0x98e94: 0xfffff680, 0x98fd4: 0x474a4,
+}
 
 
 def register_bits(names):

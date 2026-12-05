@@ -4185,10 +4185,7 @@ void swd_f_00051f98(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
 L_51f98: RC_BLOCK(0x51f98u);
-  /*51f98*/ /* =51fa4 */ r3 = 0x8d99au;
-  /*51f9a*/ r3 = r3 + (B + 0x51f9eu);
-  /*51f9c*/ r3 = (B + 0x1150ecu) /* CacheMode */;
-  /*51f9e*/ ST8((r3 + 0x0u), r0);
+  /*51f9e*/ swd_CacheMode = r0;
   /*51fa0*/ EXIT(r14);
 L_exit:
   RC_SYNC_OUT();
@@ -4201,10 +4198,7 @@ void swd_f_00051fa8(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
 L_51fa8: RC_BLOCK(0x51fa8u);
-  /*51fa8*/ /* =51fb4 */ r3 = 0x8d98au;
-  /*51faa*/ r3 = r3 + (B + 0x51faeu);
-  /*51fac*/ r3 = (B + 0x1150ecu) /* CacheMode */;
-  /*51fae*/ r0 = LDS8((r3 + 0x0u));
+  /*51fae*/ r0 = (uint32_t)(int32_t)(int8_t)swd_CacheMode;
   /*51fb2*/ EXIT(r14);
 L_exit:
   RC_SYNC_OUT();
