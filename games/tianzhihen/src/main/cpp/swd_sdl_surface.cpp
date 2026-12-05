@@ -4,6 +4,7 @@
 
 #include "rc_runtime.h"
 #include "swd_display.h"
+#include "swd_input.h"
 
 #include <algorithm>
 #include <bit>
@@ -456,6 +457,16 @@ extern "C" void swd_f_0004cec0(rc_state* state) {
     Upload(target->frame_texture, *upload);
     SDL_RenderClear(target->renderer);
     SDL_RenderCopy(target->renderer, target->frame_texture, nullptr, nullptr);
+    const int selection = swd_root_menu_selection();
+    if (selection != 0) {
+        // RootDialog lays out its title buttons in the logical 640 by 480 viewport.
+        const SDL_Rect focus{184, selection == SWD_ROOT_NEW_GAME ? 279 : 337, 272, 38};
+        Uint8 red, green, blue, alpha;
+        SDL_GetRenderDrawColor(target->renderer, &red, &green, &blue, &alpha);
+        SDL_SetRenderDrawColor(target->renderer, 248, 215, 126, 255);
+        SDL_RenderDrawRect(target->renderer, &focus);
+        SDL_SetRenderDrawColor(target->renderer, red, green, blue, alpha);
+    }
     SDL_RenderPresent(target->renderer);
     state->r[0] = 0;
 }

@@ -8169,7 +8169,7 @@ L_53c1a: RC_BLOCK(0x53c1au);
   /*53c2c*/ (void)ADDS(r2, 0xffffffffu, 1);
   /*53c2e*/ if (!fz) { { RC_TICK(); goto L_53b08; } }
   /*53c32*/ (void)ADDS(r3, 0xffffffffu, 1);
-  /*53c34*/ if (fz) { { RC_TICK(); goto L_53b08; } }
+  /*53c34*/ if (fz && !swd_has_move_input()) { { RC_TICK(); goto L_53b08; } }
   /*53c38*/ /* =5461c */ r3 = 0xffffebc4u;
   /*53c3c*/ r3 = 0u;
   /*53c3e*/ r3 = SWD_GAME_READ(ui_mode);
@@ -8576,6 +8576,24 @@ L_54026: RC_BLOCK(0x54026u);
   /*54034*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*54036*/ if (fz) { { RC_TICK(); goto L_53b08; } }
 L_5403a: RC_BLOCK(0x5403au);
+  /* Feed the native movement and collision path before the touch/key register checks. */
+  {
+    SwdMoveStep step;
+    if (swd_take_move_step(&step)) {
+      /* Reset C_move and camera scroll requests (Xd/Yd) from the preceding tick. */
+      ST32(r11, 0u);
+      ST32(r11 + 4u, 0u);
+      ST32(LD32(r5 + 0xffffecc4u), 0u);
+      ST32(LD32(r5 + 0xffffecc8u), 0u);
+      ST32(sp + 0x24u, 0u);
+      ST32(sp + 0x58u, (uint32_t)step.x);
+      ST32(sp + 0x5cu, (uint32_t)step.y);
+      if (step.x == 0 && step.y == 0) goto L_54120;
+      ST32(r4 + 0x74u, step.facing);
+      r6 = (uint32_t)step.y;
+      goto L_54096;
+    }
+  }
   /*5403a*/ r6 = LD32((r8 + 0x3cu));
   /*5403e*/ (void)ADDS(r6, 0xffffffffu, 1);
   /*54040*/ ST32((sp + 0x24u), r6);

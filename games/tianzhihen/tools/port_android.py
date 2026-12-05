@@ -241,7 +241,7 @@ def port_android(lifted, image_path):
             if re.search(r"\bswd_surface_\w+\(", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_surface.h"\n', 1)
-            if "swd_update_game_mode(" in updated and "swd_input.h" not in updated:
+            if ("swd_update_game_mode(" in updated or "swd_take_main_menu_key(" in updated) and "swd_input.h" not in updated:
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_input.h"\n', 1)
             if "swd_current_event()" in updated or "SDL_GetKeyboardState(&key_count)" in updated:

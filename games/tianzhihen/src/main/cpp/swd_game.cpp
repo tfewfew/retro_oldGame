@@ -84,7 +84,7 @@ constexpr Address kEnvironmentPath = 0xd8d1c;
 constexpr Address kChineseFont = 0xdbd04;
 constexpr Address kTitleMusic = 0xdbd44;
 
-enum class RootChoice : Address { NewGame = 1, LoadGame = 2, Exit = 5 };
+enum class RootChoice : Address { LoadGame = SWD_ROOT_LOAD_GAME, NewGame = SWD_ROOT_NEW_GAME, Exit = 5 };
 
 using Argument = GameCode::Argument;
 
@@ -196,8 +196,10 @@ void RunRootDialog(GameCode& code) {
         SWD_GAME_WRITE(in_background, 1);
         Log("main", "RootDialog start.");
         Call(code, GameFunction::RootDialogInit);
+        swd_set_root_menu_active(1);
         const auto choice = static_cast<RootChoice>(
             Call(code, GameFunction::RootDialogChoice, {Argument::Pointer(ToNativePointer(ReadField<Address>(kDisplay)))}));
+        swd_set_root_menu_active(0);
         if (choice == RootChoice::Exit) {
             break;
         }
@@ -208,7 +210,7 @@ void RunRootDialog(GameCode& code) {
                 Call(code, GameFunction::WakeGame);
                 game.started = true;
             }
-            if (choice == RootChoice::NewGame) {
+            if (choice == RootChoice::LoadGame) {
                 SWD_GAME_WRITE(save_load_mode, 3);
                 SWD_GAME_WRITE(ui_mode, 0);
                 SWD_GAME_WRITE(extension_mode, 3);

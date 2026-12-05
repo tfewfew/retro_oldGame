@@ -17,10 +17,8 @@
 #include "armbat/guest_arena.h"
 #include "armbat/guest_memory.h"
 #include "armbat/log.h"
-#include "playfield.h"
 #include "swd_allocator.h"
 #include "swd_files.h"
-#include "swd_game_state.h"
 #include "static_images.h"
 
 extern "C" {
@@ -72,11 +70,6 @@ std::string_view TrimArchiveFilename(std::string_view filename) {
     }
     return filename;
 }
-
-// libSWD3E.so globals from the fingerprinted Android release. PlayConsole
-// projects Role[MainActor].x/y to the 640x480 playfield by subtracting gView.x/y.
-constexpr std::uint32_t kRoles = 0xf7748;
-constexpr std::uint32_t kRoleCount = 300;
 
 rc_fn FindGameFunction(std::uintptr_t pc, std::uintptr_t module) {
     const auto offset = pc - module;
@@ -242,26 +235,6 @@ std::uint32_t GameCode::Call(Address entry, std::initializer_list<Argument> argu
     return registers_.r[0];
 }
 
-int PlayerScreenPosition() {
-    if (SWD_GAME_READ(input_lock) != 0 || SWD_GAME_READ(ui_mode) != 0) {
-        return -1;
-    }
-    const auto actor = SWD_GAME_READ(main_actor);
-    if (actor >= kRoleCount) {
-        return -1;
-    }
-    const Viewport viewport{{static_cast<std::int32_t>(SWD_GAME_READ(viewport.left)),
-                             static_cast<std::int32_t>(SWD_GAME_READ(viewport.top))}};
-    const auto offset = kRoles + actor * sizeof(RoleRecordLayout) + offsetof(RoleRecordLayout, position);
-    WorldPosition position;
-    const auto* bytes = Mapped(swd_base + offset, sizeof(position));
-    if (!bytes) {
-        return -1;
-    }
-    std::memcpy(&position, bytes, sizeof(position));
-    const auto screen = ProjectToPlayfield(position, viewport);
-    return screen ? (screen->y << 16) | screen->x : -1;
-}
 }  // namespace swd
 
 extern "C" std::uint32_t swd_game_offset(const void* pointer) {

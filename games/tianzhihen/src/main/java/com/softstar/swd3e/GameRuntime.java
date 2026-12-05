@@ -20,15 +20,10 @@ final class GameRuntime {
 
     private static native String initialize(Class<?> platform);
 
-    static int gameMode() {
-        return (int) (inputState() >> 32);
-    }
+    static native int gameMode();
+    static native boolean fieldMovementActive();
 
-    static int playerScreenPosition() {
-        return (int) inputState();
-    }
-
-    private static native long inputState();
+    static native void setMovement(int x, int y, boolean clear);
 
     static native void requestBack();
 

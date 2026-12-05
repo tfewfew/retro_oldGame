@@ -10,25 +10,22 @@ import android.view.MotionEvent;
 
 final class TianInput {
     private static final int ROOT_MODE = 0;
-    private static final int WIDTH = 640;
-    private static final int HEIGHT = 480;
-    private static final int TOUCH_DEVICE = 0x535744;
-    private static final int WALK_INTERVAL_MS = 32;
-    private static final int WALK_DISTANCE = 48;
     private static final int MINIMUM_KEY_PRESS_MS = 80;
-    private static final float STICK_THRESHOLD = 0.5f;
+    private static final float STICK_PRESS_THRESHOLD = 0.55f;
+    private static final float STICK_RELEASE_THRESHOLD = 0.35f;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final SparseIntArray stickDirections = new SparseIntArray();
     private final SparseIntArray keyboardDirections = new SparseIntArray();
-    private final Runnable walk = this::updateWalk;
+    private final SparseIntArray menuKeys = new SparseIntArray();
+    private final SparseIntArray menuSticks = new SparseIntArray();
     private final ActionKey confirm = new ActionKey(KeyEvent.KEYCODE_SPACE);
     private final ActionKey cancel = new ActionKey(KeyEvent.KEYCODE_CTRL_RIGHT);
     private final ActionKey toggleGait = new ActionKey(KeyEvent.KEYCODE_R);
     private boolean touching;
-    private boolean walking;
-    private int touchX;
-    private int touchY;
+    private int sentMenuDirections;
+    private int lastHorizontalKey = KeyEvent.KEYCODE_DPAD_RIGHT;
+    private int lastVerticalKey = KeyEvent.KEYCODE_DPAD_DOWN;
 
     boolean onKey(int key, KeyEvent event) {
         boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
@@ -36,13 +33,29 @@ final class TianInput {
             return false;
         }
         if (key >= KeyEvent.KEYCODE_DPAD_UP && key <= KeyEvent.KEYCODE_DPAD_RIGHT) {
-            int direction = direction(key);
+            int bit = direction(key);
             int device = event.getDeviceId();
             int previous = keyboardDirections.get(device);
-            setDirections(keyboardDirections, device, down ? previous | direction : previous & ~direction);
-            updateWalk();
-            // Keep keyboard navigation in the in-game menus.
-            return false;
+            int next = down ? previous | bit : previous & ~bit;
+            if (next != previous) {
+                if (down) {
+                    if (key >= KeyEvent.KEYCODE_DPAD_LEFT) {
+                        lastHorizontalKey = key;
+                    } else {
+                        lastVerticalKey = key;
+                    }
+                }
+                setDirections(keyboardDirections, device, next);
+                int menu = menuKeys.get(device);
+                if (!down) {
+                    setDirections(menuKeys, device, menu & ~bit);
+                } else if (!GameRuntime.fieldMovementActive()) {
+                    setDirections(menuKeys, device, menu | bit);
+                }
+                updateMenuDirections();
+                updateMovement();
+            }
+            return true;
         }
         if (key == toggleGait.code) {
             if (down && event.getRepeatCount() == 0) {
@@ -54,16 +67,8 @@ final class TianInput {
         }
         if (key == confirm.code || key == cancel.code) {
             if (down && event.getRepeatCount() == 0) {
-                if (GameRuntime.gameMode() == ROOT_MODE) {
-                    // RootDialog's first button is centered at (320, 298) in game pixels.
-                    if (key == confirm.code) {
-                        if (!touching) {
-                            sendTouch(MotionEvent.ACTION_DOWN, 320, 298);
-                            sendTouch(MotionEvent.ACTION_UP, 320, 298);
-                        }
-                    } else {
-                        SDLActivity.openExitDialog(0);
-                    }
+                if (key == cancel.code && GameRuntime.gameMode() == ROOT_MODE) {
+                    SDLActivity.openExitDialog(0);
                 } else {
                     (key == confirm.code ? confirm : cancel).press();
                 }
@@ -79,75 +84,90 @@ final class TianInput {
         if (!event.isFromSource(InputDevice.SOURCE_JOYSTICK) || event.getAction() != MotionEvent.ACTION_MOVE) {
             return;
         }
-        float x = event.getAxisValue(MotionEvent.AXIS_X);
-        float y = event.getAxisValue(MotionEvent.AXIS_Y);
-        int directions = 0;
-        if (x < -STICK_THRESHOLD) directions |= direction(KeyEvent.KEYCODE_DPAD_LEFT);
-        if (x > STICK_THRESHOLD) directions |= direction(KeyEvent.KEYCODE_DPAD_RIGHT);
-        if (y < -STICK_THRESHOLD) directions |= direction(KeyEvent.KEYCODE_DPAD_UP);
-        if (y > STICK_THRESHOLD) directions |= direction(KeyEvent.KEYCODE_DPAD_DOWN);
         int device = event.getDeviceId();
-        if (stickDirections.get(device) != directions) {
-            setDirections(stickDirections, device, directions);
-            updateWalk();
+        int previous = stickDirections.get(device);
+        int next = stickAxis(event.getAxisValue(MotionEvent.AXIS_X), previous,
+                KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT)
+                | stickAxis(event.getAxisValue(MotionEvent.AXIS_Y), previous,
+                        KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN);
+        if (previous != next) {
+            setDirections(stickDirections, device, next);
+            int menu = GameRuntime.fieldMovementActive() ? 0 : next;
+            setDirections(menuSticks, device, menu);
+            updateMenuDirections();
+            updateMovement();
         }
     }
 
     void onTouch(int action) {
         if (action == MotionEvent.ACTION_DOWN) {
             touching = true;
-            endWalk();
+            GameRuntime.setMovement(0, 0, true);
         } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
             touching = false;
+            updateMovement();
         }
     }
 
     void reset() {
-        handler.removeCallbacks(walk);
         keyboardDirections.clear();
         stickDirections.clear();
-        endWalk();
+        menuKeys.clear();
+        menuSticks.clear();
+        updateMenuDirections();
+        GameRuntime.setMovement(0, 0, true);
         touching = false;
         confirm.reset();
         cancel.reset();
         toggleGait.reset();
     }
 
-    private void updateWalk() {
-        handler.removeCallbacks(walk);
-        int directions = directions(keyboardDirections) | directions(stickDirections);
-        if (directions == 0) {
-            endWalk();
-            return;
-        }
-        int xy = GameRuntime.playerScreenPosition();
-        int dx = component(directions, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_LEFT);
-        int dy = component(directions, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_UP);
-        if (xy < 0 || touching || (dx == 0 && dy == 0)) {
-            endWalk();
-        } else {
-            int x = Math.max(1, Math.min(WIDTH - 2, (xy & 0xffff) + dx * WALK_DISTANCE));
-            int y = Math.max(1, Math.min(HEIGHT - 2, (xy >>> 16) + dy * WALK_DISTANCE));
-            if (!walking || (touchX != x || touchY != y)) {
-                sendTouch(walking ? MotionEvent.ACTION_MOVE : MotionEvent.ACTION_DOWN, x, y);
-                walking = true;
-                touchX = x;
-                touchY = y;
+    private void updateMenuDirections() {
+        int menu = directions(menuKeys) | directions(menuSticks);
+        int changed = menu ^ sentMenuDirections;
+        sentMenuDirections = menu;
+        // SDL would otherwise consume physical D-pad buttons as joystick events.
+        for (int key = KeyEvent.KEYCODE_DPAD_UP; key <= KeyEvent.KEYCODE_DPAD_RIGHT; key++) {
+            int bit = direction(key);
+            if ((changed & bit) != 0) {
+                if ((menu & bit) != 0) {
+                    SDLActivity.onNativeKeyDown(key);
+                } else {
+                    SDLActivity.onNativeKeyUp(key);
+                }
             }
         }
-        handler.postDelayed(walk, WALK_INTERVAL_MS);
     }
 
-    private void endWalk() {
-        if (walking) {
-            walking = false;
-            sendTouch(MotionEvent.ACTION_UP, touchX, touchY);
+    private void updateMovement() {
+        if (touching) {
+            return;
         }
+        int keys = directions(keyboardDirections);
+        int preferredX = 0;
+        int preferredY = 0;
+        if (keys != 0) {
+            preferredX = lastHorizontalKey == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1;
+            preferredY = lastVerticalKey == KeyEvent.KEYCODE_DPAD_UP ? -1 : 1;
+        } else {
+            keys = directions(stickDirections);
+        }
+        GameRuntime.setMovement(
+                component(keys, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_RIGHT, preferredX),
+                component(keys, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, preferredY), false);
     }
 
-    private static void sendTouch(int action, int x, int y) {
-        SDLActivity.onNativeTouch(TOUCH_DEVICE, 0, action, x / (float) WIDTH, y / (float) HEIGHT,
-                action == MotionEvent.ACTION_UP ? 0.0f : 1.0f);
+    private static int stickAxis(float value, int previous, int negative, int positive) {
+        int negativeBit = direction(negative);
+        int positiveBit = direction(positive);
+        if (value <= -stickThreshold(previous, negativeBit)) {
+            return negativeBit;
+        }
+        return value >= stickThreshold(previous, positiveBit) ? positiveBit : 0;
+    }
+
+    private static float stickThreshold(int previous, int bit) {
+        return (previous & bit) == 0 ? STICK_PRESS_THRESHOLD : STICK_RELEASE_THRESHOLD;
     }
 
     private static void setDirections(SparseIntArray devices, int device, int directions) {
@@ -170,9 +190,13 @@ final class TianInput {
         return 1 << (key - KeyEvent.KEYCODE_DPAD_UP);
     }
 
-    private static int component(int directions, int positive, int negative) {
-        return ((directions & direction(positive)) == 0 ? 0 : 1)
-                - ((directions & direction(negative)) == 0 ? 0 : 1);
+    private static int component(int directions, int negative, int positive, int preferred) {
+        boolean towardNegative = (directions & direction(negative)) != 0;
+        boolean towardPositive = (directions & direction(positive)) != 0;
+        if (towardNegative && towardPositive) {
+            return preferred;
+        }
+        return (towardPositive ? 1 : 0) - (towardNegative ? 1 : 0);
     }
 
     private final class ActionKey {

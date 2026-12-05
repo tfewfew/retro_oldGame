@@ -6441,7 +6441,11 @@ L_b9f70: RC_BLOCK(0xb9f70u);
 L_b9f80: RC_BLOCK(0xb9f80u);
   /*b9f80*/ { RC_TICK(); goto L_b9ecc; }
 L_b9f82: RC_BLOCK(0xb9f82u);
-  /*b9f82*/ r3 = (uint32_t)event->key.keysym.scancode;
+  /*b9f82*/ switch (swd_root_menu_key(event->key.keysym.scancode, event->key.repeat)) {
+  case SWD_ROOT_LOAD_GAME: r8 = 0u; goto L_ba0d6;
+  case SWD_ROOT_NEW_GAME: ST32(sp + 0xcu, 0u); goto L_ba100;
+  }
+  r3 = (uint32_t)event->key.keysym.scancode;
   /*b9f84*/ (void)ADDS(r3, 0xffffffcau, 1);
   /*b9f86*/ if (fz) { goto L_ba080; }
   /*b9f88*/ (void)ADDS(r3, 0xffffff7fu, 1);

@@ -45,7 +45,7 @@ ORDER BY offset;
 | 结构或全局对象 | 原布局与字段 | 证据 |
 | --- | --- | --- |
 | `Role[300]` | SWD `+0xf7748`，步长 `0xd8`。`+0x04/+0x08` 为 32 位坐标，`+0x10` 有一个 32 位状态字 | `PlayConsole` 在 `0x53c4a–0x53ca6` 计算索引并读取坐标，在 `0x53fec–0x53ff6` 修改状态位。下一命名对象 `sLayerHead` 位于 `+0x107468`，间距正好容纳 300 项。 |
-| `MainActor`、`gView` | 原玩家索引在 SWD `+0x1093ac`。原视口边界在 `+0xece28`，依次是左、上、右、下四个 32 位值 | `PlayConsole` 和原生输入快照直接读取 `SwdGameState` 的索引与视口原点。地图渲染和场景脚本读写同一份原生边界。 |
+| `MainActor`、`gView` | 原玩家索引在 SWD `+0x1093ac`。原视口边界在 `+0xece28`，依次是左、上、右、下四个 32 位值 | `PlayConsole` 直接读取 `SwdGameState` 的索引与视口原点。地图渲染和场景脚本读写同一份原生边界。 |
 | `ROLE` 坐标前缀 | `+0xeea/+0xeec` 和 `+0xf06/+0xf08` 各有一对 16 位坐标，`+0x29d6` 是 16 位选择字段 | `ROLE::GetAbsXy` (`0x89808`) 选择坐标组。`AddPos`、`SetPos` 写入第一组，`SetPos` 还从 `+0xed4` 复制 28 字节到 `+0xef0`。类总大小待确认。 |
 | `SDL_Rect` | `x/y/w/h` 在 `+0x00/+0x04/+0x08/+0x0c`，各 32 位 | 两种 ABI 的布局一致，直接交给 ARM64 SDL2。 |
 | `SDL_Surface` | 原分配大小 `0x3c`。`+0x04` 是格式指针，`+0x08/+0x0c/+0x10` 是宽、高和行跨度，`+0x14` 是像素指针 | 宽、高、行跨度、像素指针和字形 `userdata` 直接取自 ARM64 SDL2 的表面。按钮、字体及主表面初始化均已切到原生字段。尚在迁移的游戏对象用旧槽位保存不透明的表面引用。 [表面实现](src/main/cpp/swd_sdl_surface.cpp) · [字段调用点](tools/port_surfaces.py) |
@@ -54,7 +54,7 @@ ORDER BY offset;
 | `cBinker` | 原分配大小 `0x4b8`，`SMPEG_Info` 从 `+0x410` 开始，帧、解码器、纹理和互斥锁字段曾使用 32 位引用 | 原生视频对象直接持有 `SMPEG_Info`、`SMPEG_Frame*`、`SMPEG*`、SDL 纹理和互斥锁。解码和纹理上传共享原生帧，关闭时卸载音轨并释放解码器和 SDL 对象。 |
 | `cMapScale3` | `cMS3` 原来通过 SWD `+0xdf808` 取得。`+0x04` 是分层比例表地址，`+0x60c` 是深度图地址 | 地图加载和地图绘制直接调用原生实现。比例表和深度图由 C++ 容器持有，ARLE 文件继续按原始字节宽度读取。旧全局对象引用、析构槽和分派入口已移除。[`swd_map_scale.cpp`](src/main/cpp/swd_map_scale.cpp) |
 
-[`playfield.h`](src/main/cpp/playfield.h) 将角色位置和视口原点作为原生结构体传给投影函数，再由 JNI 调用方按原格式接收屏幕坐标。[`role_positions.h`](src/main/cpp/role_positions.h) 将 `ROLE` 两组坐标落成带 `offsetof` 断言的部分布局。`GetPos/GetPos1` 的分派入口只负责将旧地址转换为 ARM64 指针，实际复制由 C 函数接收源和目标结构体完成。复制保持先读写 x、再读写 y 的顺序，覆盖了输出与原字段重叠的情况。坐标数据仍按原字段宽度读写。
+[`role_positions.h`](src/main/cpp/role_positions.h) 将 `ROLE` 两组坐标落成带 `offsetof` 断言的部分布局。`GetPos/GetPos1` 的分派入口只负责将旧地址转换为 ARM64 指针，实际复制由 C 函数接收源和目标结构体完成。复制保持先读写 x、再读写 y 的顺序，覆盖了输出与原字段重叠的情况。坐标数据仍按原字段宽度读写。
 
 玩家索引、视口边界、界面模式、输入锁、字体选项、前后台、暂停及存读档相关状态共 11 个全局对象，已移到原生 `SwdGameState`。转译代码与原生运行器通过同一份字段读写这些值。生成脚本清除原静态指针槽和数据导出。角色数组、其他对象及转译栈和堆仍由游戏地址空间持有。 [原生状态](src/main/cpp/swd_game_state.h) · [生成规则](tools/port_globals.py)
 
@@ -64,7 +64,7 @@ ORDER BY offset;
 
 `libswd3e_aot.so` 直接导出游戏启动、音量和输入状态等 Java JNI 方法。键盘、触摸、手柄、输入法和窗口生命周期直接注册到 ARM64 SDL2 的 Android 实现。OBB 文件描述符从 Java 移交给 C++，资源范围、读取位置和寻址均使用 64 位值。[JNI 实现](src/main/cpp/swd_jni.cpp) · [SDL2 接入](src/main/cpp/swd_native_sdl.cpp)
 
-游戏模式和屏幕坐标由游戏线程发布成同一个原生快照，Java 直接读取。返回事件和加速度采样也由 ARM64 源码持有，旧的 `SetGameMode` 回调、`AC_BACK` 访问和 SDL 传感器全局变量已经退出调用链。 [输入状态](src/main/cpp/swd_input.cpp)
+游戏线程发布当前模式，Java 发布方向键和左摇杆的当前方向。`PlayConsole` 在 `0x5403a` 读取方向和朝向，沿用原版的地图碰撞、剧情触发及走跑逻辑。短按可以保留到下一次移动判定，换向会覆盖此前未处理的方向。返回事件和加速度采样也由 ARM64 源码持有。 [输入状态](src/main/cpp/swd_input.cpp)
 
 文件存在性和修改时间由 ARM64 的 `stat` 获取。修改时间以毫秒计算，在原函数入口按原约定返回低 32 位。OBB 条目名由原生代码拼接并保存，现有资源读取代码从有界缓冲区获取该条目名。上述四条路径已移除 Java 回调、旧方法槽和相关续执行入口。 [文件路径实现](src/main/cpp/swd_aot.cpp) · [文件接口](src/main/cpp/swd_files.h)
 

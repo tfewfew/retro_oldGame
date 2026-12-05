@@ -47,7 +47,6 @@ private:
 };
 
 int RunGame();
-int PlayerScreenPosition();
 void InitializeGameObjects();
 void InitializeMusicManager();
 void QueueVolume(int volume);

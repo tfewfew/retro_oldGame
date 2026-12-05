@@ -1,28 +1,46 @@
 #include "swd_input.h"
 
+#include "swd_game_state.h"
+
+#include <SDL_scancode.h>
 #include <jni.h>
 
 #include <atomic>
-#include <bit>
 #include <cstring>
 #include <mutex>
 #include <optional>
-
-#include "swd_aot.h"
+#include <utility>
 
 namespace {
 
 constexpr int kFieldMode = 7;
-
-constexpr std::uint64_t PackInputState(std::int32_t mode, std::int32_t position) {
-    return (std::uint64_t{static_cast<std::uint32_t>(mode)} << 32) | static_cast<std::uint32_t>(position);
-}
+constexpr int kMainMenu = 1;
+constexpr unsigned kHeldMask = 0xf;
+constexpr unsigned kPendingShift = 4;
+// PlayConsole's facing values, in the same order as its direction tables.
+constexpr SwdMoveStep kSteps[] = {
+    {0, -1, 0}, {0, 1, 1}, {-1, 0, 2}, {1, 0, 3},
+    {-1, -1, 4}, {1, 1, 5}, {-1, 1, 6}, {1, -1, 7},
+};
 
 std::mutex game_mode_mutex;
 bool game_mode_enabled = false;
 std::int32_t last_requested_mode = -1;
-std::atomic<std::uint64_t> input_state{PackInputState(0, -1)};
+std::atomic<std::int32_t> game_mode{0};
 std::atomic<bool> back_requested{false};
+// A newly pressed direction can survive one tick if it is released before the
+// game reads it. A later direction replaces it, so reversals never queue up.
+std::atomic<unsigned> movement{0};
+// Read and written only by the game thread.
+bool moving_with_controller = false;
+int root_menu_selection = 0;
+int main_menu_key = 0;
+
+bool field_movement_active() {
+    // The save/load extension can run while the last published mode is still 7.
+    return game_mode.load(std::memory_order_relaxed) == kFieldMode
+        && SWD_GAME_READ(ui_mode) == 0 && SWD_GAME_READ(extension_mode) == 0;
+}
 
 struct Acceleration {
     float x;
@@ -47,9 +65,12 @@ extern "C" void swd_update_game_mode(std::int32_t mode) {
     }
     last_requested_mode = mode;
     if (mode != -1) {
-        // The engine thread owns the role and viewport while this snapshot is read.
-        const auto position = mode == kFieldMode ? swd::PlayerScreenPosition() : -1;
-        input_state.store(PackInputState(mode, position), std::memory_order_release);
+        game_mode.store(mode, std::memory_order_relaxed);
+        main_menu_key = 0;
+        if (mode != kFieldMode) {
+            movement.fetch_and(kHeldMask, std::memory_order_relaxed);
+            moving_with_controller = false;
+        }
     }
 }
 
@@ -71,8 +92,103 @@ extern "C" std::uint32_t swd_take_acceleration(void* output) {
     return 1;
 }
 
-extern "C" JNIEXPORT jlong JNICALL Java_com_softstar_swd3e_GameRuntime_inputState(JNIEnv*, jclass) {
-    return std::bit_cast<jlong>(input_state.load(std::memory_order_acquire));
+extern "C" int swd_has_move_input() {
+    return field_movement_active()
+        && (moving_with_controller || movement.load(std::memory_order_relaxed) != 0);
+}
+
+extern "C" int swd_take_move_step(SwdMoveStep* step) {
+    if (!swd_has_move_input()) {
+        return 0;
+    }
+    const unsigned state = movement.fetch_and(kHeldMask, std::memory_order_relaxed);
+    const unsigned held = state & kHeldMask;
+    const unsigned direction = held ? held : state >> kPendingShift;
+    if (!direction) {
+        // On release, drive the idle path for one tick to retire the last step.
+        *step = {};
+        moving_with_controller = false;
+    } else {
+        *step = kSteps[direction - 1];
+        moving_with_controller = true;
+    }
+    return 1;
+}
+
+extern "C" void swd_set_root_menu_active(int active) {
+    root_menu_selection = active ? SWD_ROOT_NEW_GAME : 0;
+}
+
+extern "C" int swd_root_menu_selection() {
+    return root_menu_selection;
+}
+
+extern "C" int swd_root_menu_key(int scancode, int repeat) {
+    switch (scancode) {
+        case SDL_SCANCODE_UP:
+        case SDL_SCANCODE_LEFT:
+            root_menu_selection = SWD_ROOT_NEW_GAME;
+            break;
+        case SDL_SCANCODE_DOWN:
+        case SDL_SCANCODE_RIGHT:
+            root_menu_selection = SWD_ROOT_LOAD_GAME;
+            break;
+        case SDL_SCANCODE_SPACE:
+        case SDL_SCANCODE_RETURN:
+            return repeat ? 0 : root_menu_selection;
+        default:
+            break;
+    }
+    return 0;
+}
+
+extern "C" void swd_record_main_menu_key(int scancode) {
+    if (SWD_GAME_READ(ui_mode) != kMainMenu) {
+        return;
+    }
+    switch (scancode) {
+        case SDL_SCANCODE_LEFT: main_menu_key = SWD_MENU_PREVIOUS_TAB; break;
+        case SDL_SCANCODE_RIGHT: main_menu_key = SWD_MENU_NEXT_TAB; break;
+        case SDL_SCANCODE_DOWN:
+        case SDL_SCANCODE_SPACE: main_menu_key = SWD_MENU_OPEN_TAB; break;
+        default: break;
+    }
+}
+
+extern "C" int swd_take_main_menu_key() {
+    return std::exchange(main_menu_key, 0);
+}
+
+extern "C" JNIEXPORT jint JNICALL Java_com_softstar_swd3e_GameRuntime_gameMode(JNIEnv*, jclass) {
+    return game_mode.load(std::memory_order_relaxed);
+}
+
+extern "C" JNIEXPORT jboolean JNICALL Java_com_softstar_swd3e_GameRuntime_fieldMovementActive(JNIEnv*, jclass) {
+    return field_movement_active();
+}
+
+extern "C" JNIEXPORT void JNICALL Java_com_softstar_swd3e_GameRuntime_setMovement(
+    JNIEnv*, jclass, jint x, jint y, jboolean clear) {
+    if (clear) {
+        movement.store(0, std::memory_order_relaxed);
+        return;
+    }
+    unsigned direction = 0;
+    for (const SwdMoveStep& step : kSteps) {
+        if (step.x == x && step.y == y) {
+            direction = step.facing + 1;
+            break;
+        }
+    }
+    unsigned previous = movement.load(std::memory_order_relaxed);
+    while ((previous & kHeldMask) != direction) {
+        const unsigned pending = field_movement_active()
+            ? (direction ? direction : previous >> kPendingShift) : 0;
+        const unsigned next = (pending << kPendingShift) | direction;
+        if (movement.compare_exchange_weak(previous, next, std::memory_order_relaxed)) {
+            break;
+        }
+    }
 }
 
 extern "C" JNIEXPORT void JNICALL Java_com_softstar_swd3e_GameRuntime_requestBack(JNIEnv*, jclass) {

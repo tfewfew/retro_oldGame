@@ -22,7 +22,10 @@ POLL_TITLE = {
     0xb9f24: "r2 = (uint32_t)event->motion.y;",
     0xb9f2c: "",
     0xb9f2e: "r0 = swd_poll_game_event();",
-    0xb9f82: "r3 = (uint32_t)event->key.keysym.scancode;",
+    0xb9f82: "switch (swd_root_menu_key(event->key.keysym.scancode, event->key.repeat)) {\n"
+    "case SWD_ROOT_LOAD_GAME: r8 = 0u; goto L_ba0d6;\n"
+    "case SWD_ROOT_NEW_GAME: ST32(r13 + 0xcu, 0u); goto L_ba100;\n"
+             "}\nr3 = (uint32_t)event->key.keysym.scancode;",
     **{pc: "r1 = event->button.button;"
        for pc in (0xb9fcc, 0xb9ff4, 0xba07a, 0xba09e, 0xba0ba, 0xba0d0)},
 }
@@ -83,6 +86,29 @@ KEYBOARD_STATE = {
     0x4b140: "r0 = r4 < (uint32_t)key_count ? keys[r4] : 0;",
 }
 
+MAIN_MENU_KEYS = {
+    0x9f588: """int key = swd_take_main_menu_key();
+if (key && LD32(LD32(r5 + 0xfffff7c0u)) == 1u) {
+  // Menu group 1 is the tab bar. Reuse mainArrowLeft, mainArrowRight and mainExecute.
+  uint32_t callback;
+  switch (key) {
+    case SWD_MENU_PREVIOUS_TAB: callback = B + 0xae6b5u; break;
+    case SWD_MENU_NEXT_TAB: callback = B + 0xae729u; break;
+    case SWD_MENU_OPEN_TAB: callback = B + 0xae7a5u; break;
+    default: callback = 0; break;
+  }
+  if (callback) {
+    r4 = LD32(r13);
+    r5 = LD32(r13 + 4u);
+    r6 = LD32(r13 + 8u);
+    r14 = LD32(r13 + 12u);
+    r13 += 16u;
+    EXIT(callback);
+  }
+}
+r3 = 0xffffebb8u;""",
+}
+
 # Direct C calls resume in their own stack frame. These ARM continuations
 # are no longer dispatch targets.
 EVENT_RESUME_POINTS = {
@@ -96,7 +122,7 @@ def port_event_source(source, offset):
     if offset in (0x52960, 0x53a50, 0xb9e94):
         source = source.replace("  RC_TICK();\n",
                                 "  RC_TICK();\n  const SDL_Event* event = swd_current_event();\n", 1)
-    changes = {0x52960: POLL_GAME, 0x53a50: PLAYER_EVENT, 0xb9e94: POLL_TITLE,
+    changes = {0x52960: POLL_GAME, 0x53a50: PLAYER_EVENT, 0xb9e94: POLL_TITLE, 0x9f570: MAIN_MENU_KEYS,
                0x4b120: KEYBOARD_STATE, 0xd1428: {0xd142c: "", 0xd1600: ""}}
     if offset not in changes:
         return source
