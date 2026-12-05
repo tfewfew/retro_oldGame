@@ -550,21 +550,46 @@ index d6b68b4..4282587 100644
 -  /*53c34*/ if (fz) { { RC_TICK(); goto L_53b08; } }
 +  /*53c34*/ if (fz && !swd_has_move_input()) { { RC_TICK(); goto L_53b08; } }
    /*53c38*/ /* =5461c */ r3 = 0xffffebc4u;
-@@ -9220,6 +9217,28 @@ L_54026: RC_BLOCK(0x54026u);
+@@ -9220,6 +9217,53 @@ L_54026: RC_BLOCK(0x54026u);
    /*54034*/ (void)ADDS(r3, 0xffffffffu, 1);
    /*54036*/ if (fz) { { RC_TICK(); goto L_53b08; } }
  L_5403a: RC_BLOCK(0x5403au);
-+  /* Feed the native movement and collision path before the touch/key register checks. */
++  /* Continue the collision-checked step to a grid position before switching direction or input. */
 +  {
 +    SwdMoveStep step;
 +    int scripted_movement = LD16((B + 0xf7670u) + 0x24u) != 0xffffu; /* TalkDummy */
++    uint32_t x = LD32(r4 + 4u);
++    uint32_t y = LD32(r4 + 8u);
++    uint32_t scroll_x = B + 0x108098u; /* Xd */
++    uint32_t scroll_y = B + 0x108094u; /* Yd */
++    uint32_t speed = LD32(B + 0x109384u); /* ScreenScrollSpeed */
++    int finish_tile = !scripted_movement && swd_has_move_input() &&
++        swd_finish_move_tile(x, y, speed * (LD32(r11) + LD32(scroll_x)),
++                            speed * (LD32(r11 + 4u) + LD32(scroll_y)));
++    if (finish_tile) goto L_53b08;
 +    SwdMoveInput input = swd_take_move_step(&step, scripted_movement);
 +    if (input != SWD_MOVE_NONE) {
++      if (!scripted_movement && ((x | y) & 15u)) {
++        /* Older saves may start between tiles. Use the already registered
++           collision cell when it is close enough to be the current step. */
++        uint32_t map = B + 0x107d98u; /* gMap */
++        uint32_t width = LD32(map);
++        uint32_t offset = LD32(r4 + 0xcu) - LD32(map + 0x18u);
++        uint32_t cell = offset / 4u;
++        if (width && LD32(map + 0x18u) && !(offset & 3u) && cell / width < LD32(map + 4u)) {
++          uint32_t tile_x = (cell % width) * 16u;
++          uint32_t tile_y = (cell / width) * 16u;
++          if (x - tile_x + 15u < 31u && y - tile_y + 15u < 31u) {
++            ST32(r4 + 4u, tile_x);
++            ST32(r4 + 8u, tile_y);
++          }
++        }
++      }
 +      /* Reset C_move and camera scroll requests (Xd/Yd) from the preceding tick. */
 +      ST32(r11, 0u);
 +      ST32(r11 + 4u, 0u);
-+      ST32(LD32(r5 + 0xffffecc4u), 0u);
-+      ST32(LD32(r5 + 0xffffecc8u), 0u);
++      ST32(scroll_x, 0u);
++      ST32(scroll_y, 0u);
 +      if (input != SWD_MOVE_YIELD) {
 +        ST32(r13 + 0x24u, 0u);
 +        ST32(r13 + 0x58u, (uint32_t)step.x);

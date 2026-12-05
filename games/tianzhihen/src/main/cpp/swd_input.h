@@ -25,6 +25,7 @@ typedef enum {
 } SwdMoveInput;
 
 int swd_has_move_input(void);
+int swd_finish_move_tile(uint32_t x, uint32_t y, uint32_t dx, uint32_t dy);
 SwdMoveInput swd_take_move_step(SwdMoveStep* step, int scripted_movement);
 
 enum {

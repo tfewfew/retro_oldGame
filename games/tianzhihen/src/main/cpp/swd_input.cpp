@@ -99,14 +99,35 @@ extern "C" int swd_has_move_input() {
         && (moving_with_controller || movement.load(std::memory_order_relaxed) != 0);
 }
 
+extern "C" int swd_finish_move_tile(uint32_t x, uint32_t y, uint32_t dx, uint32_t dy) {
+    constexpr uint32_t tile_mask = 15;
+    if (!moving_with_controller || ((x | y) & tile_mask) == 0) {
+        return 0;
+    }
+    // Keep the collision-checked displacement until both coordinates land on
+    // a tile. A tile-sized search also handles positions left by older builds.
+    for (unsigned tick = 1; tick <= tile_mask; ++tick) {
+        x += dx;
+        y += dy;
+        if (((x | y) & tile_mask) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 extern "C" SwdMoveInput swd_take_move_step(SwdMoveStep* step, int scripted_movement) {
     if (!swd_has_move_input()) {
         return SWD_MOVE_NONE;
     }
     const unsigned state = movement.fetch_and(kHeldMask, std::memory_order_relaxed);
-    if (scripted_movement || (state & kYieldMovement)) {
-        // A touch or an active event takes over movement on this same tick.
+    if (scripted_movement) {
+        // The active event owns movement as soon as the engine queues it.
         return std::exchange(moving_with_controller, false) ? SWD_MOVE_YIELD : SWD_MOVE_NONE;
+    }
+    if (state & kYieldMovement) {
+        moving_with_controller = false;
+        return SWD_MOVE_YIELD;
     }
     const unsigned held = state & kHeldMask;
     const unsigned direction = held ? held : state >> kPendingShift;
