@@ -98,7 +98,10 @@ def catalog(db, image_path=CPP / "static_images.cpp", lifted=CPP / "lifted"):
             module.imports[number(offset)] = symbol
             db.execute("INSERT INTO imports VALUES (?, ?, ?, ?, ?)",
                        (name, number(offset), number(addend), symbol, weak == "true"))
-        for symbol, address, is_function in EXPORT.findall(sections[name + "_exports"]):
+        export_data = sections.get(name + "_exports")
+        if export_data is None:
+            export_data = (lifted / f"{name}_static_symbols.txt").read_text(encoding="utf-8")
+        for symbol, address, is_function in EXPORT.findall(export_data):
             offset = number(address) - module.base
             db.execute("INSERT INTO exports VALUES (?, ?, ?, ?)",
                        (name, offset, symbol, is_function == "true"))

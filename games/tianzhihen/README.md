@@ -2,7 +2,7 @@
 
 [`src/main/cpp`](src/main/cpp) 包含游戏的静态转译源码、从原版库提取的 [静态数据](src/main/cpp/static_images.cpp)，以及 Android 接入源码。`:app:assembleDebug` 将游戏、SDL_image、SDL_ttf、SDL_mixer 和 SMPEG2 一并编译进 `libswd3e_aot.so`，并链接、打包预编译的 ARM64 [`libSDL2_tianzhihen.so`](src/main/jniLibs/arm64-v8a/libSDL2_tianzhihen.so)。
 
-静态数据保留原版的 32 位地址布局、全局变量初值和导出表。SDL 游戏线程按 C++ 源码指定的顺序初始化游戏对象。原导入槽已移除，Android 系统库和 SDL2 由 ARM64 源码直接链接。游戏执行由静态转译的 ARM64 代码完成，遇到缺失入口时会记录地址并停止该次调用。[初始化和线程接入](native-layout.md#初始化和线程接入)
+静态镜像保留部分原版地址布局、常量和全局变量初值。可确定的跳转表和只读地址读取已转为 C 源码，导出符号索引仅供开发工具读取。SDL 游戏线程按 C++ 源码指定的顺序初始化游戏对象。原导入槽已移除，Android 系统库和 SDL2 由 ARM64 源码直接链接。游戏执行由静态转译的 ARM64 代码完成，遇到缺失入口时会记录地址并停止该次调用。[数据结构迁移记录](native-layout.md)
 
 SDL2 使用上游 2.0.4，对应原版游戏的 SDL API。游戏循环和标题菜单直接读取原生输入事件，主画面由原生 SDL2 完成混合、纹理更新和呈现。SDL_mixer 直接调用 SDL2 打开设备、转换音频和混音。开场视频的解码、音轨和 SDL 帧回调都在 ARM64 源码中运行。SDL 的 Android 回调直接注册到 `com.softstar.swd3e` 的 Java 类。游戏归档和磁盘文件共用原生 SDL 文件流，OBB 流保存文件描述符、64 位范围和游标。
 

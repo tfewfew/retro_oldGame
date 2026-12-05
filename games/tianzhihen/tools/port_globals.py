@@ -26,8 +26,8 @@ GLOBALS = {
 # These tables are zero-initialized in the source image; only their GOT words
 # hold addresses. The native allocation is indexed with sizeof the record.
 ROLE_BUFFERS = {
-    0xdfaf0: ("msrole", 0x13812c, "swd_battle_participants->monsters", 175),
-    0xdfaf4: ("manrole", 0x1718dc, "swd_battle_participants->party", 200),
+    0xdfaf0: ("msrole", 0x13812c, "swd_battle_participants->monsters", 182),
+    0xdfaf4: ("manrole", 0x1718dc, "swd_battle_participants->party", 214),
 }
 ROLE_RECORD_TYPES = {"2dfc": "SwdBattleRole", "3218": "SwdBattlePartyMember"}
 ROLE_STRIDE = re.compile(r"(\br\d+ = )0x(2dfc|3218)u;")
@@ -87,6 +87,9 @@ GOT_AT_JOIN = {
     0x99950: 0xdf988, 0x99954: 0xdf984,
     0xc4816: 0xdf9b0, 0xc4ec8: 0xdf9b0, 0xcb334: 0xdf9b0, 0xcb3fa: 0xdf9b0,
     0xcb4b2: 0xdf9b0, 0xcb728: 0xdf9b0,
+    **dict.fromkeys((0x5b692, 0x5bbe2, 0x5f94e, 0x5fc68, 0x6955a, 0x69772, 0x697ba), 0xdfaf0),
+    **dict.fromkeys((0x5b840, 0x5b91e, 0x5bbb2, 0x5bda2, 0x5be16, 0x5f9f8, 0x68124,
+                     0x686da, 0x689e6, 0x68ab0, 0x68b30, 0x68b6a, 0x68eb8, 0x7e13c), 0xdfaf4),
 }
 
 # The remaining aliases were followed across calls and register spills.

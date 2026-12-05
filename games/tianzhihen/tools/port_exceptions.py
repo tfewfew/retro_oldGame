@@ -2,12 +2,12 @@
 NATIVE_EXCEPTIONS = (
     0xd2ee4, 0xd2ef4, 0xd34ac, 0xd3b90, 0xd3bb8,
 )
+LEGACY_EXCEPTION_CODE = range(0xd1a28, 0xd3bc0, 2)
+LEGACY_RTTI_DATA = range(0xded30, 0xdf32c)
+LEGACY_RTTI_SLOTS = (0xe0c7c, 0xe0c80, *range(0xe0c88, 0xe0cbc, 4), 0xe6718)
 REMOVED_EXCEPTIONS = (
-    0x2af24, 0x2af30, 0x2af3c, 0x2af54, 0x2b7e4, 0x2b814, 0xd1ac8, 0xd1aec, 0xd1b9c, 0xd1ba0,
-    0xd3418, 0xd342c, 0xd3450,
-    *range(0xd246c, 0xd2698, 2),  # Personality and cleanup ABI.
-    *range(0xd285c, 0xd2c0c, 2),  # Old exception TLS, throw, catch and exception_ptr.
-    *range(0xd2f50, 0xd3340, 2),  # Exception table and action decoding.
+    0x2af24, 0x2af30, 0x2af3c, 0x2af54, 0x2b7e4, 0x2b814,
+    *(address for address in LEGACY_EXCEPTION_CODE if address not in NATIVE_EXCEPTIONS),
     *range(0xd3d78, 0xd4b5c, 2),  # ARM EHABI unwinder.
 )
 EXCEPTION_IMPORTS = {

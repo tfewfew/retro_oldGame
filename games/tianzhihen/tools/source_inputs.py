@@ -5,6 +5,8 @@ import subprocess
 from zipfile import ZipFile
 
 HERE = Path(__file__).resolve().parents[1] / "src/main/cpp"
+SWD_GOT_START = 0xdf474
+SWD_GOT_END = 0xe1000
 
 
 LIBRARIES = {

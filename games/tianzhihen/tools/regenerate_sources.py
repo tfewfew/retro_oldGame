@@ -9,6 +9,7 @@ from bind_imports import finalize_imports
 from extract_static import BASES, generate_static
 from port_android import port_android
 from port_execution import port_execution
+from port_static_references import port_static_references
 
 DROIDLIFT = ("https://github.com/thedankest/droidlift.git", "71df8d4157b5ebb17cffc14230bff2dea5eb4a64")
 
@@ -89,6 +90,7 @@ def main():
         port_android(staged, args.static_output)
         finalize_imports(staged, args.static_output)
         port_execution(staged)
+        port_static_references(staged, args.static_output)
         copy_sources(staged, droidlift, args.output)
 
 

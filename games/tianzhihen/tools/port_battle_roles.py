@@ -5,6 +5,8 @@ from port_events import replace_instructions
 
 
 LIMIT_ACCESS = {
+    0x586a8: ("r3 = LD32((r6 + 0x8u));", ""),
+    0x586aa: ("r3 = LD32((r3 + 0x0u));", "r3 = ((const SwdBattleRole*)(m + r6))->party->man_data2->limit;"),
     0x58bde: ("r2 = LD32((r6 + 0x8u));", ""),
     0x58be4: ("r2 = LD32((r2 + 0x0u));", "r2 = ((const SwdBattleRole*)(m + r6))->party->man_data2->limit;"),
     0x5baf0: ("r4 = LD32((r4 + 0x8u));", "const SwdManData2* man_data2 = ((const SwdBattleRole*)(m + r4))->party->man_data2;"),

@@ -19,11 +19,13 @@
 #include "armbat/log.h"
 #include "swd_allocator.h"
 #include "swd_files.h"
+#include "swd_runtime.h"
 #include "static_images.h"
 
 extern "C" {
 extern const rc_module swd_module;
 std::uint8_t* g_mem = nullptr;
+std::uint32_t swd_stack_canary;
 }
 
 namespace {
@@ -33,7 +35,6 @@ constexpr Address kStackBase = 0x00800000;
 constexpr Address kStackSize = 1u << 20;
 constexpr std::size_t kStackEndPadding = 64;
 constexpr Address kReturnAddress = 0x00f00000;
-constexpr Address kStackGuard = 0xdf494;
 constexpr Address kHeapBase = 0x02000000;
 constexpr std::size_t kHeapSize = 64u << 20;
 constexpr Address kPixelsBase = 0x10000000;
@@ -104,8 +105,7 @@ void InitializeGameStorage() {
     for (const auto& content : image.contents) {
         std::memcpy(arena.Ptr(image.base + content.offset), content.data.data(), content.data.size());
     }
-    const std::uint32_t guard = arc4random();
-    std::memcpy(arena.Ptr(image.base + kStackGuard), &guard, sizeof(guard));
+    swd_stack_canary = arc4random();
     swd_base = image.base;
     g_mem = reinterpret_cast<std::uint8_t*>(arena.Base());
 }

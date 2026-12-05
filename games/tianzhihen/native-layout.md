@@ -2,7 +2,7 @@
 
 ## 静态扫描
 
-从仓库根目录运行以下命令。扫描输入是 `lifted/*_funcs_*.c`、对应的 `*_table.c` 和 `static_images.cpp`。可以传 `--cxxfilt <NDK 中的 llvm-cxxfilt>` 生成可读的 C++ 符号表。扫描、构建和运行均无需原版 ARM32 ELF。
+从仓库根目录运行以下命令。扫描输入是 `lifted/*_funcs_*.c`、对应的 `*_table.c`、`swd_static_symbols.txt` 和 `static_images.cpp`。可以传 `--cxxfilt <NDK 中的 llvm-cxxfilt>` 生成可读的 C++ 符号表。扫描、构建和运行均无需原版 ARM32 ELF。
 
 ```powershell
 python -B games/tianzhihen/tools/scan_layouts.py --output .local/tianzhihen/native-layout
@@ -66,9 +66,15 @@ ORDER BY offset;
 
 `StringDBmap` 和 `sFSlot_idx` 使用原生 C++ 映射，分别存储字符串指针和存档槽对象指针。字符串解析、存档预览、存读档选择和退出清理查询同一份原生索引。保存文件的字段宽度继续沿用原格式。 [字符串索引](src/main/cpp/swd_string_db.cpp) · [存档索引](src/main/cpp/swd_save_slots.cpp)
 
+## 静态镜像
+
+105 张跳转表已转为 C `switch`，原表字节已移除。另有一张随旧异常诊断函数 `OutputErrorText2File` 移除。样条基矩阵、装备类型和玻璃效果颜色使用带类型的数组。像素格式转换使用 ARM64 函数指针，游戏默认字体名使用原生字符串指针。旧 RTTI、存档日期模板和这些表或指针对应的静态字节已移除。[分支生成](tools/port_static_branches.py) · [像素转换](src/main/cpp/swd_display.cpp)
+
+11,732 处可确认的静态槽读取已替换成直接引用。镜像仍提供部分经转译栈和跨函数传递读取的 GOT 地址槽。生成期需要原版 ELF 核验槽位和跳转表。构建与运行读取仓库中的源码数据。[生成规则](tools/port_static_references.py) · [静态镜像](src/main/cpp/static_images.cpp)
+
 ## JNI 和系统 API
 
-静态镜像的导入槽已清零。最后九个表面 API 和一个日志 API 的 PLT 入口及相关 Thumb 跳板已移除，调用点直接进入 ARM64 源码。游戏栈保护直接读取模块内的随机 canary。[表面调用点](tools/port_surfaces.py) · [静态镜像处理](tools/bind_imports.py)
+静态镜像的导入槽已清零。最后九个表面 API 和一个日志 API 的 PLT 入口及相关 Thumb 跳板已移除，调用点直接进入 ARM64 源码。游戏栈保护使用独立的 ARM64 全局随机值，原槽已清除。[表面调用点](tools/port_surfaces.py) · [静态镜像处理](tools/port_static_references.py)
 
 `libswd3e_aot.so` 直接导出游戏启动、音量和输入状态等 Java JNI 方法。键盘、触摸、手柄、输入法和窗口生命周期直接注册到 ARM64 SDL2 的 Android 实现。OBB 文件描述符从 Java 移交给 C++，资源范围、读取位置和寻址均使用 64 位值。[JNI 实现](src/main/cpp/swd_jni.cpp) · [SDL2 接入](src/main/cpp/swd_native_sdl.cpp)
 

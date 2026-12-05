@@ -3,6 +3,7 @@
 #include "swd_game_state.h"
 #include "swd_input.h"
 #include "swd_random.h"
+#include "swd_runtime.h"
 
 #define SDL_MAIN_HANDLED
 #include <SDL.h>
@@ -16,6 +17,7 @@
 
 extern "C" {
 SwdGameState swd_game_state{};
+const char* swd_default_font_name = nullptr;
 }
 
 namespace swd {
@@ -72,7 +74,7 @@ enum class GameFunction : Address {
 
 // Locations in the pinned game data still accessed by translated callers.
 constexpr Address kFileIO = 0x194a08;
-constexpr Address kDefaultFont = 0xe1a48;
+constexpr Address kTraditionalFont = 0xd93b0;
 constexpr Address kBigFont = 0x11373c;
 constexpr Address kCgFont = 0x1136cc;
 constexpr Address kMenuFont = 0x11365c;
@@ -101,24 +103,14 @@ Argument StaticObjectArgument(Address offset) {
 }
 
 template<class T>
-std::byte* GameField(Address offset, bool writable) {
-    auto* bytes = Mapped(swd_base + offset, sizeof(T), writable);
+T ReadField(Address offset) {
+    const auto* bytes = Mapped(swd_base + offset, sizeof(T));
     if (!bytes) {
         throw std::runtime_error("Tianzhihen game field is unavailable");
     }
-    return bytes;
-}
-
-template<class T>
-T ReadField(Address offset) {
     T value{};
-    std::memcpy(&value, GameField<T>(offset, false), sizeof(value));
+    std::memcpy(&value, bytes, sizeof(value));
     return value;
-}
-
-template<class T>
-void WriteField(Address offset, T value) {
-    std::memcpy(GameField<T>(offset, true), &value, sizeof(value));
 }
 
 void Log(const char* category, const char* message) {
@@ -220,7 +212,7 @@ void RunRootDialog(GameCode& code) {
                 Call(code, GameFunction::GameExtensionInit);
             }
         }
-        if (Call(code, GameFunction::GameLoop) != 0) {
+        if (Call(code, GameFunction::GameLoop) != 0 || game.started) {
             break;
         }
     }
@@ -230,6 +222,7 @@ void RunRootDialog(GameCode& code) {
 int RunGame() {
     SDL_SetMainReady();
     InitializeGameStorage();
+    swd_default_font_name = reinterpret_cast<const char*>(ToNativePointer(swd_base + kTraditionalFont));
     GameCode code;
     GameResources resources{code};
     InitializeGameObjects();
@@ -243,7 +236,7 @@ int RunGame() {
     Call(code, GameFunction::FileInitPaths, {StaticObjectArgument(kFileIO)});
     Call(code, GameFunction::CheckSystemCopyFile);
     if (SWD_GAME_READ(use_gb_font) == 1) {
-        WriteField(kDefaultFont, swd_base + kChineseFont);
+        swd_default_font_name = reinterpret_cast<const char*>(ToNativePointer(swd_base + kChineseFont));
     }
     if (Call(code, GameFunction::MakeEnvFile, {StaticObjectArgument(kEnvironmentPath)}) != 0) {
         return 0;
@@ -270,8 +263,7 @@ int RunGame() {
     if (Call(code, GameFunction::HasSave) != 0) {
         Call(code, GameFunction::FlagOn, {18});
     }
-    const auto* default_font = ToNativePointer(ReadField<Address>(kDefaultFont));
-    Call(code, GameFunction::FontSetup, {StaticObjectArgument(kBigFont), 24, Argument::Pointer(default_font)});
+    Call(code, GameFunction::FontSetup, {StaticObjectArgument(kBigFont), 24, Argument::Pointer(swd_default_font_name)});
     const auto* music_path = CallPointer(code, GameFunction::GetMusicPath,
                                         {StaticObjectArgument(kFileIO), StaticObjectArgument(kTitleMusic)});
     Call(code, GameFunction::AddPlayList, {StaticObjectArgument(kMusic), Argument::Pointer(music_path), 10, 0, 1});

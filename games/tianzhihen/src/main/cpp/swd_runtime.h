@@ -8,6 +8,9 @@
 extern "C" {
 #endif
 
+extern uint32_t swd_stack_canary;
+extern const char* swd_default_font_name;
+
 void* swd_heap_allocate(size_t size);
 void* swd_heap_zero_allocate(size_t count, size_t size);
 void* swd_heap_resize(void* address, size_t size);

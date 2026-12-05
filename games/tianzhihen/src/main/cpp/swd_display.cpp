@@ -1,5 +1,7 @@
 #include "swd_display.h"
 
+#include <cstdint>
+#include <cstring>
 #include <memory>
 #include <new>
 
@@ -9,7 +11,54 @@ namespace {
 std::unique_ptr<SwdDisplayTarget[]> targets;
 std::size_t target_count;
 
+using PixelConversion = void (*)(void*, std::size_t);
+
+void KeepPixels(void*, std::size_t) {}
+
+template<unsigned ShiftedBits, unsigned RetainedBits, bool Undo = false>
+void ConvertPixels(void* pixels, std::size_t count) {
+    auto* bytes = static_cast<std::uint8_t*>(pixels);
+    for (std::size_t index = 0; index < count; ++index, bytes += sizeof(std::uint16_t)) {
+        std::uint16_t pixel;
+        std::memcpy(&pixel, bytes, sizeof(pixel));
+        const unsigned shifted = Undo ? (pixel >> 1) & ShiftedBits : (pixel & ShiftedBits) << 1;
+        pixel = static_cast<std::uint16_t>(shifted | (pixel & RetainedBits));
+        std::memcpy(bytes, &pixel, sizeof(pixel));
+    }
+}
+
+PixelConversion convert_pixels = KeepPixels;
+PixelConversion restore_pixels = KeepPixels;
+
 }  // namespace
+
+extern "C" void swd_select_pixel_format(SwdPixelFormat format) {
+    switch (format) {
+        case SWD_PIXEL_RGB555:
+            convert_pixels = KeepPixels;
+            restore_pixels = KeepPixels;
+            break;
+        case SWD_PIXEL_RGB565:
+            convert_pixels = ConvertPixels<0xffe0, 0x1f>;
+            restore_pixels = ConvertPixels<0xffe0, 0x1f, true>;
+            break;
+        // The original analyzer only resets the reverse conversion for 555 and 565.
+        case SWD_PIXEL_RGB556:
+            convert_pixels = ConvertPixels<0xffff, 0>;
+            break;
+        case SWD_PIXEL_RGB655:
+            convert_pixels = ConvertPixels<0x7c00, 0x3ff>;
+            break;
+    }
+}
+
+extern "C" void swd_convert_pixels(void* pixels, std::size_t count) {
+    convert_pixels(pixels, count);
+}
+
+extern "C" void swd_restore_pixels(void* pixels, std::size_t count) {
+    restore_pixels(pixels, count);
+}
 
 extern "C" int swd_create_display_targets(int count) {
     if (count <= 0) {

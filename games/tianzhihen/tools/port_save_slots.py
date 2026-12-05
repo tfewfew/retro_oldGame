@@ -3,6 +3,8 @@ from port_events import replace_instructions
 
 
 REMOVED_SAVE_SLOT_ENTRIES = (0x994fc, 0x9a3c4, 0x9a4c8, 0x9a500, 0x9a5d4, 0x9a68c, 0x9a864)
+TIMESTAMP_TEMPLATE_ADDRESS = 0xda9f0
+TIMESTAMP_TEMPLATE = b"____/__/__ __:__\0"
 
 
 def replace_between(source, first, last, code):
@@ -73,13 +75,10 @@ def port_save_slot_fields(source, address):
         play_time = field("r6", "play_time_text")
         return replace_instructions(source, {
             0x99110: f"{timestamp} = (char*)swd_allocate_zeroed_buffer((int32_t)r0);",
-            0x9911e: "",
+            **dict.fromkeys((0x99114, 0x9911c, 0x9911e, 0x99128, 0x9912c,
+                             0x99132, 0x99136, 0x9913a, 0x9913e), ""),
             0x99122: f"uint8_t* date = (uint8_t*){timestamp};",
-            0x9912c: "rc_st32(date, r0);",
-            0x99132: "rc_st32(date + 8u, r2);",
-            0x99136: "rc_st32(date + 12u, r3);",
-            0x9913a: "rc_st32(date + 4u, r1);",
-            0x9913e: "rc_st8(date + 16u, r12);",
+            0x99124: f'memcpy(date, "{TIMESTAMP_TEMPLATE[:-1].decode("ascii")}", {len(TIMESTAMP_TEMPLATE)}u);',
             0x99146: "rc_st32(date, r3);",
             0x9914c: "r3 = rc_ld8(date);",
             0x99150: "rc_st16(date + 5u, r2);",

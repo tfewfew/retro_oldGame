@@ -12,6 +12,12 @@ TABLES = (
     ("FSin360", 0xe1534, 0xe0c4c, "angle_sine", "int16_t", "360h"),
     ("g_cost_table", 0xe6230, 0xdf8c0, "path_cost", "double", "9d"),
     ("identitymtx", 0xe1108, 0xdf4a0, "identity_matrix", "float", "16f"),
+    ("bsplinebais", 0xe1048, 0xdf4a4, "spline_basis", "float", "16f"),
+    ("bsplinedrvt", 0xe1008, 0xdf4a8, "spline_derivative", "float", "16f"),
+    ("benzierbais", 0xe10c8, 0xdf4ac, "bezier_basis", "float", "16f"),
+    ("benzierdrvt", 0xe1088, 0xdf4b0, "bezier_derivative", "float", "16f"),
+    ("equipType", 0xe1804, 0xe0778, "equipment_types", "uint32_t", "11I"),
+    ("GlassColor", 0xe63ec, 0xe0204, "glass_colors", "uint32_t", "18I"),
     ("_lzo_crc32_table", 0xdc114, 0xdf490, None, None, "256I"),
 )
 
@@ -62,7 +68,15 @@ def extract_lookup_tables(image, exports, relocations, base, output):
     print(f"{len(TABLES)} lookup tables removed from the game image ({bytes_removed:,} bytes of table data)")
 
 
-LOOKUP_RESUMES = {0x2dd80: (0x2dd93,), 0x2dda4: (0x2ddbf,)}
+LOOKUP_RESUMES = {
+    0x2dd80: (0x2dd93,),
+    0x2dda4: (0x2ddbf,),
+    0x2dee4: (0x2df1d,),
+    0x2df3c: (0x2df75,),
+    0x2e1d8: (0x2e22d, 0x2e235, 0x2e241),
+    0x2e34c: (0x2e3b3, 0x2e3c1, 0x2e3f5, 0x2e3fd),
+    0x7a358: (0x7a41d,),
+}
 LOOKUP_CHANGES = {
     0x2dd80: {
         **dict.fromkeys((0x2dd84, 0x2dd88, 0x2dd8a, 0x2dd8c), ""),
@@ -71,6 +85,28 @@ LOOKUP_CHANGES = {
     0x2dda4: {
         **dict.fromkeys((0x2ddae, 0x2ddb4, 0x2ddb6, 0x2ddb8), ""),
         0x2ddba: "memcpy(m + r5, swd_lookup_identity_matrix, sizeof(swd_lookup_identity_matrix));",
+    },
+    0x2dee4: {
+        **dict.fromkeys((0x2df00, 0x2df06, 0x2df0c, 0x2df0e, 0x2df14), ""),
+        0x2df18: "swd_curve_weights(sp, swd_lookup_spline_basis, FS(15));",
+    },
+    0x2df3c: {
+        **dict.fromkeys((0x2df58, 0x2df5e, 0x2df64, 0x2df66, 0x2df6c), ""),
+        0x2df70: "swd_curve_weights(sp, swd_lookup_spline_derivative, FS(15));",
+    },
+    0x2e1d8: {
+        **dict.fromkeys((0x2e1f2, 0x2e1f8, 0x2e1fa, 0x2e202, 0x2e22c, 0x2e22e,
+                         0x2e230, 0x2e234), ""),
+        0x2e228: "swd_curve_multiply_row(m + r0, m + r1, swd_lookup_bezier_basis);",
+        0x2e23c: "swd_curve_multiply_column(m + r0, swd_lookup_bezier_basis, m + r2);",
+    },
+    0x2e34c: {
+        **dict.fromkeys((0x2e366, 0x2e370, 0x2e372, 0x2e376, 0x2e37e, 0x2e3b2, 0x2e3b4,
+                         0x2e3ba, 0x2e3ea, 0x2e3f6), ""),
+        0x2e3ae: "swd_curve_multiply_row(m + r0, m + r1, swd_lookup_bezier_derivative);",
+        0x2e3bc: "swd_curve_transpose(m + r0, swd_lookup_bezier_basis);",
+        0x2e3f0: "swd_curve_multiply_row(m + r0, m + r1, swd_lookup_bezier_basis);",
+        0x2e3f8: "swd_curve_transpose(m + r0, swd_lookup_bezier_derivative);",
     },
     0x46444: {
         **dict.fromkeys((0x46444, 0x4644a, 0x4644c), ""),
@@ -86,6 +122,44 @@ LOOKUP_CHANGES = {
         0x4ef22: "SFD(7, swd_lookup_path_cost[r5++]);",
         0x4ef60: "r5 = 0;",
         0x4ef7c: "SFD(6, swd_lookup_path_cost[r5++]);",
+    },
+    0x74e18: {
+        0x75024: "",
+        0x75034: "const uint32_t* glass_colors = swd_lookup_glass_colors + (r5 >> 2);",
+        0x7503a: "r3 = glass_colors[0];",
+        0x7503e: "",
+        0x75044: "r5 = glass_colors[1];",
+        0x7504a: "r5 = glass_colors[2];",
+    },
+    0x78708: {
+        0x787d4: "",
+        0x787e6: "const uint32_t* glass_colors = swd_lookup_glass_colors + (r10 >> 2);",
+        0x787ee: "r4 = glass_colors[0];",
+        0x787f2: "",
+        0x787f6: "r4 = glass_colors[1];",
+        0x787fc: "r4 = glass_colors[2];",
+    },
+    0x7a358: {
+        **dict.fromkeys((0x7a402, 0x7a410, 0x7a412, 0x7a414), ""),
+        0x7a418: "swd_curve_weights(m + r2, swd_lookup_spline_basis, FS(15));",
+    },
+    0xa67c0: {
+        **dict.fromkeys((0xa67d6, 0xa67dc, 0xa67de), ""),
+        0xa67e8: "r3 = swd_lookup_equipment_types[r8];",
+    },
+    0xa8870: {
+        **dict.fromkeys((0xa89b0, 0xa89b8), ""),
+        0xa89ba: "r3 = swd_lookup_equipment_types[r1];",
+    },
+    0xb7258: {
+        **dict.fromkeys((0xb7334, 0xb733a), ""),
+        0xb7342: "r3 = swd_lookup_equipment_types[r5 >> 2];",
+    },
+    0xb7c60: {
+        **dict.fromkeys((0xb7e18, 0xb7e1e), ""),
+        **{pc: f"r0 = swd_lookup_equipment_types[{index}];" for index, pc in enumerate(
+            (0xb7e20, 0xb7e32, 0xb7e44, 0xb7e56, 0xb7e68, 0xb7e7a, 0xb7e8c, 0xb7e9e, 0xb7eb0, 0xb7ec2))},
+        0xb7ec4: "r1 = swd_lookup_equipment_types[10];",
     },
     0xcf1bc: {
         0xcf226: "const int16_t* sine = swd_lookup_angle_sine + r5;",

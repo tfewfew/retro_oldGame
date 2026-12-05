@@ -4,7 +4,7 @@ import re
 import struct
 
 
-from source_inputs import LIBRARIES
+from source_inputs import LIBRARIES, SWD_GOT_END, SWD_GOT_START
 from elf_imports import content, entries, name, sections
 from port_lookup_tables import extract_lookup_tables
 
@@ -27,6 +27,10 @@ def extract(soname, base, elf, lifted):
     ph_size, ph_count, _, _, sh_strings = struct.unpack_from("<5H", elf, 42)
     assert ph_size == 32
     segments = list(entries(elf[ph_offset:ph_offset + ph_count * ph_size], "8I"))
+    if prefix == "swd" and not any(
+            s[0] == 0x6474e552 and s[2] <= SWD_GOT_START and SWD_GOT_END <= s[2] + s[5]
+            for s in segments):
+        raise ValueError("Tianzhihen address slots are no longer covered by GNU RELRO")
     image_size = max(s[2] + s[5] for s in segments if s[0] == 1)
     original = bytearray(image_size)
     for kind, offset, vaddr, _, file_size, mem_size, *_ in segments:
@@ -80,8 +84,6 @@ def extract(soname, base, elf, lifted):
     dynamic = next(header for header in headers if header[1] == 6)
     tags = list(entries(content(elf, dynamic), "II"))
     init, init_array, init_size = (dict(tags).get(tag, 0) for tag in (12, 25, 27))
-    needed = [name(strings, value) for tag, value in tags if tag == 1
-              and name(strings, value) not in {"libSDL2_mixer.so", "libsmpeg2.so"}]
     imports = []
     exports = {}
     relocations = {}
@@ -147,14 +149,14 @@ def extract(soname, base, elf, lifted):
         f"[[maybe_unused]] constexpr StaticImport {prefix}_imports[] = {{\n" +
         "\n".join(f"    {{{addr:#x}, {addend:#x}, {str_literal(label)}, {str(weak).lower()}}},"
                   for addr, addend, label, weak in imports) + "\n};",
-        f"constexpr StaticExport {prefix}_exports[] = {{\n" +
+        "// Symbol metadata for scan_layouts.py.\n"
+        f"[[maybe_unused]] constexpr StaticExport {prefix}_exports[] = {{\n" +
         "\n".join(f"    {{{str_literal(label)}, {address:#x}, {str(function).lower()}}},"
                   for label, (address, function) in sorted(exports.items())) + "\n};",
-        f"constexpr const char* {prefix}_needed[] = {{{', '.join(map(str_literal, needed))}}};",
     ])
     metadata = (f'    {{"{soname}", {base:#x}, {image_size:#x}, {init:#x}, {init_array:#x}, '
                 f'{init_size:#x}, {prefix}_contents, '
-                f'{prefix}_exports, {prefix}_needed}},')
+                '{}, {}},')
     return "\n\n".join(output), metadata, image_size
 
 

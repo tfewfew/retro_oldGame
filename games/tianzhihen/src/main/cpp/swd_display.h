@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stddef.h>
+
 #include <SDL_render.h>
 #include <SDL_video.h>
 
@@ -37,6 +39,17 @@ SDL_Surface* swd_title_image(unsigned index);
 void swd_load_title_image(unsigned index, const char* path);
 void swd_clear_title_images(void);
 void swd_log_renderer(const SDL_RendererInfo* info);
+
+enum SwdPixelFormat {
+    SWD_PIXEL_RGB555,
+    SWD_PIXEL_RGB565,
+    SWD_PIXEL_RGB556,
+    SWD_PIXEL_RGB655,
+};
+
+void swd_select_pixel_format(enum SwdPixelFormat format);
+void swd_convert_pixels(void* pixels, size_t count);
+void swd_restore_pixels(void* pixels, size_t count);
 
 #ifdef __cplusplus
 }

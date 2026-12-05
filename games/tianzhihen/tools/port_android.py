@@ -11,7 +11,8 @@ from port_battle_roles import port_battle_role_source
 from port_display import (DISPLAY_IMPORTS, DISPLAY_RESUME_POINTS, NATIVE_DISPLAY_ENTRIES,
                           REMOVED_DISPLAY_ENTRIES, port_display_source)
 from port_events import EVENT_RESUME_POINTS, port_event_source, replace_instructions
-from port_exceptions import EXCEPTION_DATA_WORDS, EXCEPTION_IMPORTS, NATIVE_EXCEPTIONS, REMOVED_EXCEPTIONS
+from port_exceptions import (EXCEPTION_DATA_WORDS, EXCEPTION_IMPORTS, LEGACY_RTTI_DATA,
+                             NATIVE_EXCEPTIONS, REMOVED_EXCEPTIONS)
 from port_file_streams import (BORROWED_FRAMES, RETIRED_STREAM_ENTRIES, RETIRED_STREAM_GLOBALS, RETIRED_STREAM_SLOTS,
                                port_standalone_streams)
 from port_files import FILE_IMPORTS, FILE_RESUME_POINTS, REMOVED_FILE_ENTRIES, port_file_source
@@ -247,6 +248,9 @@ def port_android(lifted, image_path):
             if "swd_lookup_" in updated:
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_lookup_tables.h"\n', 1)
+            if "swd_curve_" in updated:
+                updated = updated.replace('#include "swd_decls.h"\n',
+                                          '#include "swd_decls.h"\n#include "swd_curve_basis.h"\n', 1)
             if "crc32((uLong)" in updated:
                 updated = "#include <zlib.h>\n" + updated
             if re.search(r"\b(?:SwdWater|SwdEffect|SwdFont|SwdBattleField|SwdBattleRole|SwdBattlePartyMember|SwdRoleZoom|"
@@ -393,7 +397,7 @@ def port_android(lifted, image_path):
                 entry = (int(address, 16) - base) & ~1
                 removed = entry in REMOVED_ENTRIES[module] or (module == "swd" and entry in BORROWED_FRAMES)
             else:
-                removed = module == "swd" and name in RETIRED_DATA
+                removed = module == "swd" and (name in RETIRED_DATA or int(address, 16) - base in LEGACY_RTTI_DATA)
             return "" if removed else match[0]
 
         exports = re.sub(r'^    \{"([^"]+)", (0x[0-9a-f]+), (true|false)\},\n',
