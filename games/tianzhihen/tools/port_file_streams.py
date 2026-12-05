@@ -71,7 +71,6 @@ SHARED_STREAMS = {
 }
 ARRAY_ARGUMENTS = {
     0x5073e: "swd_resource_stream(swd_tsw_streams, r7)",
-    0x507f0: "swd_resource_stream(swd_tsw_streams, r6)",
     0x5137e: "swd_resource_stream(swd_act_streams, r1)",
     0x5146e: "swd_resource_stream(swd_act_streams, r1)",
 }
@@ -95,7 +94,6 @@ STREAM_CHANGES = {
         0x506c0: "r10 += 1u;",
     },
     0x50718: dict.fromkeys((0x5072e, 0x50738), ""),
-    0x5075c: dict.fromkeys((0x507e0, 0x507ec), ""),
     0x50b4c: {
         **dict.fromkeys((0x50b50, 0x50b52, 0x50b56, 0x50b58, 0x50b5a, 0x50b5c,
                          0x50b5e, 0x50b62, 0x50b66, 0x50b68, 0x50b6c), ""),

@@ -4,6 +4,8 @@ from collections import defaultdict
 
 from bind_imports import clear_image_slots
 from extract_static import BASES
+from port_animation_cache import (NATIVE_ANIMATION_ENTRIES, RETIRED_ANIMATION_ENTRIES,
+                                  RETIRED_ANIMATION_GLOBALS, RETIRED_ANIMATION_SLOTS, port_animation_cache)
 from port_battle_items import BATTLE_ITEM_READS, BATTLE_ITEM_RELEASES, port_battle_item_data
 from port_battle_roles import port_battle_role_source
 from port_display import (DISPLAY_IMPORTS, DISPLAY_RESUME_POINTS, NATIVE_DISPLAY_ENTRIES,
@@ -75,7 +77,7 @@ NATIVE_ENTRIES = {
         0x2e49c, 0x2e500, 0x2e580, 0x2e5e8, 0x2e60c, 0x2e61c, 0x45fb8, 0x4605c, 0x497ec, 0x4cec0,
         *NATIVE_MEDIA, *NATIVE_RUNTIME["swd"], *NATIVE_EXCEPTIONS, *NATIVE_DISPLAY_ENTRIES,
         *NATIVE_SURFACE_ENTRIES,
-        *NATIVE_STRING_ENTRIES,
+        *NATIVE_STRING_ENTRIES, *NATIVE_ANIMATION_ENTRIES,
     ),
 }
 
@@ -107,7 +109,7 @@ REMOVED_ENTRIES = {
         0x6abd8, 0x7e65c, 0x868dc,
         0x89658, 0x9ccf4, 0x9ec4c,
         *RETIRED_STREAM_ENTRIES, *RETIRED_HEAP_ENTRIES, *NATIVE_CALLS, *STATIC_INITIALIZERS,
-        *REMOVED_STRING_ENTRIES, *REMOVED_SAVE_SLOT_ENTRIES,
+        *REMOVED_STRING_ENTRIES, *REMOVED_SAVE_SLOT_ENTRIES, *RETIRED_ANIMATION_ENTRIES,
     ),
 }
 
@@ -150,14 +152,14 @@ RETIRED_IMPORTS = {
 
 RETIRED_DATA = {"APKXs", "cMS3", "pBink", "seed", "r250_buffer", "r250_index", "StringDBmap", "sFSlot_idx",
                 "HeadWater", "effect",
-                *RETIRED_STREAM_GLOBALS}
+                *RETIRED_STREAM_GLOBALS, *RETIRED_ANIMATION_GLOBALS}
 RETIRED_DATA_WORDS = {
     ("swd", offset) for offset in (
         0xdf4b4, 0xdf4b8, 0xdf4bc, 0xdf4d8, 0xdf808, 0xdf80c, 0xdf894, 0xdfa2c, 0xdfb14,
         0xe03bc, 0xe0c5c, 0xe0c64,
         *EXCEPTION_DATA_WORDS,
         *range(0xe1148, 0xe1534, 4),
-        *MEDIA_GLOBALS, *RETIRED_STREAM_SLOTS, *HEAP_DATA_WORDS,
+        *MEDIA_GLOBALS, *RETIRED_STREAM_SLOTS, *HEAP_DATA_WORDS, *RETIRED_ANIMATION_SLOTS,
         *range(STATIC_INIT_ARRAY, STATIC_INIT_ARRAY + STATIC_INIT_SIZE, 4),
     )
 }
@@ -191,6 +193,7 @@ def prune_body(source, module, address, audio_resumes, stream_resumes, native_re
         source = port_surface_source(source, address)
         source = port_file_source(source, address)
         source = port_standalone_streams(source, address, stream_resumes)
+        source = port_animation_cache(source, address)
         source = port_font_source(source, address)
         source = port_game_object_source(source, address)
         source = port_surface_owner_source(source, address)
@@ -235,6 +238,9 @@ def port_android(lifted, image_path):
             if re.search(r"\bswd_font_\w+\(", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_font.h"\n', 1)
+            if "swd_find_cached_animation(" in updated:
+                updated = updated.replace('#include "swd_decls.h"\n',
+                                          '#include "swd_decls.h"\n#include "swd_animation_cache.h"\n', 1)
             if re.search(r"\b(?:SwdWater|SwdEffect|SwdFont|SwdBattleField|SwdBattleRole|SwdBattlePartyMember|SwdRoleZoom|"
                          r"SwdParticle(?:Effect)?|SwdBattleItemData|SwdSaveSlot|swd_(?:insert|set)_string|swd_read_battle_item_data|"
                          r"swd_(?:set_|discard_)?save_slot|"

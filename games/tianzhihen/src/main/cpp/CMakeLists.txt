@@ -99,6 +99,7 @@ add_library(swd3e_aot SHARED
     swd_game.cpp
     swd_map_scale.cpp
     swd_initialization.cpp
+    swd_animation_cache.cpp
     swd_random.cpp
     swd_runtime.cpp
     swd_string_db.cpp
