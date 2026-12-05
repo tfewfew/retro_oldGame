@@ -22,7 +22,15 @@
     <string name="handkerchief">手绢2000</string>
     <string name="tianzhihen_ready">ARM64 运行器</string>
     <string name="library_import_button">导入游戏库</string>
-    <string name="library_first_import">首次使用，请选择游戏库 ZIP。导入后可直接从游戏库启动游戏。</string>
+    <string name="library_first_import">选择游戏库 ZIP 导入，或指定已有游戏文件的目录。</string>
+    <string name="library_directory">游戏目录</string>
+    <string name="library_directory_help">填写设备上的目录。解压后的游戏库目录可以直接使用。</string>
+    <string name="library_directory_use_downloads">使用 Download 下的游戏库目录</string>
+    <string name="library_directory_save">保存</string>
+    <string name="library_directory_default">使用默认目录</string>
+    <string name="library_directory_absolute">请输入设备上的绝对目录路径。</string>
+    <string name="library_directory_invalid">找不到此目录，或此路径指向文件。</string>
+    <string name="library_directory_permission">应用无法读取或写入此目录，请检查存储权限。</string>
     <string name="library_choose_zip">选择 ZIP</string>
     <string name="library_importing">正在导入游戏库…</string>
     <string name="library_cancel_import">取消本次导入？</string>

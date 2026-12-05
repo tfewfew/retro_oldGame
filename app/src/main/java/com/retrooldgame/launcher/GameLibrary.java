@@ -1,7 +1,9 @@
 package com.retrooldgame.launcher;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.Environment;
 import android.os.ParcelFileDescriptor;
 import android.system.ErrnoException;
 import android.system.Os;
@@ -15,6 +17,7 @@ import java.io.InputStream;
 import java.io.InterruptedIOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -41,6 +44,8 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 final class GameLibrary {
+    private static final String SETTINGS = "game_library";
+    private static final String DIRECTORY = "directory";
     private static final String MANIFEST = "manifest.json";
     private static final String GAMES = "games";
     private static final String INITIALIZED = ".initialized";
@@ -51,7 +56,9 @@ final class GameLibrary {
 
     private final Context context;
     private final JSONObject catalog;
+    private final SharedPreferences settings;
     private final File root;
+    private final File gamesDirectory;
 
     GameLibrary(Context context) {
         this.context = context.getApplicationContext();
@@ -60,19 +67,96 @@ final class GameLibrary {
         } catch (IOException | JSONException error) {
             throw new IllegalStateException("Could not read the APK game library catalog", error);
         }
+        settings = context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE);
+        String directory = settings.getString(DIRECTORY, null);
         File storage = context.getExternalFilesDir(null);
-        root = storage == null ? null : new File(storage, "game-library/v" + catalog.optInt("libraryVersion"));
+        root = directory != null ? new File(directory)
+                : storage == null ? null : new File(storage, "game-library/v" + catalog.optInt("libraryVersion"));
+        gamesDirectory = root == null ? null : gameDirectories(root);
+    }
+
+    String directoryPath() {
+        return root == null ? "" : root.getAbsolutePath();
+    }
+
+    String downloadDirectoryPath() {
+        File downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+        return new File(downloads, "RetroOldGame-Library-v" + catalog.optInt("libraryVersion")).getPath();
+    }
+
+    void configureDirectory(String selection) throws IOException, JSONException {
+        File requested = new File(selection);
+        if (!requested.isAbsolute()) {
+            throw new ImportException(R.string.library_directory_absolute);
+        }
+        File directory = requested.getCanonicalFile();
+        Path target = directory.toPath();
+        if (Files.notExists(target) && Files.isDirectory(target.getParent())) {
+            Files.createDirectory(target);
+        }
+        probeDirectory(target);
+        File games = gameDirectories(directory);
+        if (!directory.equals(games) && !Files.notExists(games.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            probeDirectory(games.toPath());
+        }
+        File manifest = new File(directory, MANIFEST);
+        if (manifest.isFile()) {
+            try (InputStream input = Files.newInputStream(manifest.toPath())) {
+                checkCompatibility(readManifest(input));
+            }
+        }
+        if (!settings.edit().putString(DIRECTORY, directory.getAbsolutePath()).commit()) {
+            throw new IOException("Could not save the game library directory");
+        }
+    }
+
+    void resetDirectory() {
+        settings.edit().remove(DIRECTORY).apply();
+    }
+
+    private static void probeDirectory(Path path) throws IOException {
+        if (!Files.readAttributes(path, BasicFileAttributes.class).isDirectory()) {
+            throw new ImportException(R.string.library_directory_invalid);
+        }
+        try (DirectoryStream<Path> entries = Files.newDirectoryStream(path)) {
+            entries.iterator().hasNext();
+        }
+        Path probe = Files.createTempFile(path, ".retro-access-", null);
+        Files.delete(probe);
+    }
+
+    private File gameDirectories(File directory) {
+        File nested = new File(directory, GAMES);
+        if (!Files.exists(nested.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            for (Iterator<String> ids = catalog.optJSONObject(GAMES).keys(); ids.hasNext(); ) {
+                if (new File(directory, ids.next()).isDirectory()) {
+                    return directory;
+                }
+            }
+        }
+        return nested;
     }
 
     boolean isInitialized() {
-        return root != null && new File(root, INITIALIZED).isFile();
+        if (root == null) {
+            return false;
+        }
+        if (new File(root, INITIALIZED).isFile()) {
+            return true;
+        }
+        for (Iterator<String> ids = catalog.optJSONObject(GAMES).keys(); ids.hasNext(); ) {
+            if (directory(ids.next()) != null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     File directory(String game) {
-        if (root == null) {
+        if (gamesDirectory == null) {
             return null;
         }
-        File directory = new File(new File(root, GAMES), game);
+        File directory = new File(gamesDirectory, game);
         return hasData(directory, game) ? directory : null;
     }
 
@@ -117,7 +201,7 @@ final class GameLibrary {
             if (root == null) {
                 throw new ImportException(R.string.library_storage_unavailable);
             }
-            Path games = Files.createDirectories(new File(root, GAMES).toPath());
+            Path games = Files.createDirectories(gamesDirectory.toPath());
             Path initialized = new File(root, INITIALIZED).toPath();
             Path stage = new File(root, STAGING).toPath();
             finishStaging(stage, games);
@@ -308,10 +392,7 @@ final class GameLibrary {
         try (InputStream input = zip.getInputStream(header)) {
             manifest = readManifest(input);
         }
-        if (!catalog.get("formatVersion").equals(manifest.get("formatVersion"))
-                || !catalog.get("libraryVersion").equals(manifest.get("libraryVersion"))) {
-            throw new ImportException(R.string.library_incompatible);
-        }
+        checkCompatibility(manifest);
         JSONObject declared = manifest.getJSONObject(GAMES);
         if (declared.length() == 0) {
             throw new ImportException(R.string.library_manifest_missing);
@@ -374,6 +455,13 @@ final class GameLibrary {
             }
         }
         return packs;
+    }
+
+    private void checkCompatibility(JSONObject manifest) throws IOException, JSONException {
+        if (!catalog.get("formatVersion").equals(manifest.get("formatVersion"))
+                || !catalog.get("libraryVersion").equals(manifest.get("libraryVersion"))) {
+            throw new ImportException(R.string.library_incompatible);
+        }
     }
 
     private static JSONObject readManifest(InputStream input) throws IOException, JSONException {

@@ -2,27 +2,38 @@ package com.retrooldgame.launcher;
 
 import static android.view.KeyEvent.*;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Typeface;
 import android.os.Bundle;
+import android.text.InputType;
 import android.view.Gravity;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 import com.retrooldgame.engines.androidruntimes.GameInput;
+import java.io.IOException;
+import java.nio.file.NoSuchFileException;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.json.JSONException;
 
 public final class InputSettingsActivity extends Activity {
+    static final String EXTRA_LIBRARY_DIRECTORY = "retro.openLibraryDirectory";
+    private static final int LIBRARY_STORAGE_PERMISSION = 1;
+    private AlertDialog directoryDialog;
+    private EditText directoryInput;
     private boolean showGameList;
     private GameControls game;
     private final Map<GameControls.Action, TextView> bindingLabels = new LinkedHashMap<>();
@@ -35,6 +46,9 @@ public final class InputSettingsActivity extends Activity {
             game = GameControls.get(state.getString("game"));
         }
         showPage();
+        if (state == null && getIntent().getBooleanExtra(EXTRA_LIBRARY_DIRECTORY, false)) {
+            showLibraryDirectory();
+        }
     }
 
     @Override
@@ -86,6 +100,8 @@ public final class InputSettingsActivity extends Activity {
                 }));
             }
         } else {
+            String path = new GameLibrary(this).directoryPath();
+            addRow(rows, button(getString(R.string.library_directory) + "\n" + path, this::showLibraryDirectory));
             addRow(rows, button(getString(R.string.library_import_button),
                     () -> startActivity(new Intent(this, LibraryImportActivity.class))));
             addRow(rows, button("操作设置", () -> {
@@ -95,6 +111,72 @@ public final class InputSettingsActivity extends Activity {
         }
         if (!screen.isInTouchMode() && rows.getChildCount() > 0) {
             rows.getChildAt(0).requestFocus();
+        }
+    }
+
+    private void showLibraryDirectory() {
+        GameLibrary library = new GameLibrary(this);
+        LinearLayout content = vertical();
+        content.setPadding(dp(20), dp(6), dp(20), 0);
+        directoryInput = new EditText(this);
+        directoryInput.setSingleLine(true);
+        directoryInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        directoryInput.setText(library.directoryPath());
+        content.addView(directoryInput);
+        addRow(content, button(getString(R.string.library_directory_use_downloads),
+                () -> directoryInput.setText(library.downloadDirectoryPath())));
+
+        directoryDialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.library_directory)
+                .setMessage(R.string.library_directory_help)
+                .setView(content)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setNeutralButton(R.string.library_directory_default, (dialog, which) -> {
+                    library.resetDirectory();
+                    showPage();
+                })
+                .setPositiveButton(R.string.library_directory_save, null)
+                .create();
+        directoryDialog.setOnDismissListener(dialog -> {
+            directoryDialog = null;
+            directoryInput = null;
+        });
+        directoryDialog.show();
+        directoryDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> saveLibraryDirectory(true));
+    }
+
+    private void saveLibraryDirectory(boolean requestStorage) {
+        try {
+            new GameLibrary(this).configureDirectory(directoryInput.getText().toString().trim());
+        } catch (GameLibrary.ImportException error) {
+            directoryInput.setError(getString(error.message, error.arguments));
+            return;
+        } catch (JSONException error) {
+            directoryInput.setError(getString(R.string.library_manifest_missing));
+            return;
+        } catch (IOException | SecurityException error) {
+            if (requestStorage && (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
+                    != PackageManager.PERMISSION_GRANTED
+                    || checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    != PackageManager.PERMISSION_GRANTED)) {
+                requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE,
+                        Manifest.permission.WRITE_EXTERNAL_STORAGE}, LIBRARY_STORAGE_PERMISSION);
+            } else {
+                int message = error instanceof NoSuchFileException
+                        ? R.string.library_directory_invalid : R.string.library_directory_permission;
+                directoryInput.setError(getString(message));
+            }
+            return;
+        }
+        directoryDialog.dismiss();
+        showPage();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grants) {
+        super.onRequestPermissionsResult(requestCode, permissions, grants);
+        if (requestCode == LIBRARY_STORAGE_PERMISSION && directoryDialog != null) {
+            saveLibraryDirectory(false);
         }
     }
 

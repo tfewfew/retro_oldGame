@@ -107,6 +107,9 @@ public class LibraryActivity extends Activity {
                     .setMessage(R.string.library_first_import)
                     .setPositiveButton(R.string.library_choose_zip, (dialog, which) ->
                             startActivity(new Intent(this, LibraryImportActivity.class)))
+                    .setNeutralButton(R.string.library_directory, (dialog, which) ->
+                            startActivity(new Intent(this, InputSettingsActivity.class)
+                                    .putExtra(InputSettingsActivity.EXTRA_LIBRARY_DIRECTORY, true)))
                     .setNegativeButton(android.R.string.cancel, null)
                     .show();
         }
@@ -118,6 +121,10 @@ public class LibraryActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (library == null) {
+            return;
+        }
+        library = new GameLibrary(this);
         for (Runnable refresh : statuses) {
             refresh.run();
         }
