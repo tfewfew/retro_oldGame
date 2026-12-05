@@ -70,7 +70,7 @@ ORDER BY offset;
 
 105 张跳转表已转为 C `switch`，原表字节已移除。另有一张随旧异常诊断函数 `OutputErrorText2File` 移除。样条基矩阵、装备类型和玻璃效果颜色使用带类型的数组。像素格式转换使用 ARM64 函数指针，游戏默认字体名使用原生字符串指针。旧 RTTI、存档日期模板和这些表或指针对应的静态字节已移除。[分支生成](tools/port_static_branches.py) · [像素转换](src/main/cpp/swd_display.cpp)
 
-11,732 处可确认的静态槽读取已替换成直接引用。镜像仍提供部分经转译栈和跨函数传递读取的 GOT 地址槽。生成期需要原版 ELF 核验槽位和跳转表。构建与运行读取仓库中的源码数据。[生成规则](tools/port_static_references.py) · [静态镜像](src/main/cpp/static_images.cpp)
+11,888 处可确认的静态槽读取已替换成直接引用。渲染路径的追踪保留未传出当前栈帧的槽位，并按临时队列构造函数的写入范围处理调用。生成器按原版 `DT_PLTGOT` 基址核对仍能被寻址的字，移除了 28 个未引用槽位。镜像仍保留 1,458 个非零 GOT 字。生成期需要原版 ELF 核验槽位和跳转表。构建与运行读取仓库中的源码数据。[生成规则](tools/port_static_references.py) · [静态镜像](src/main/cpp/static_images.cpp)
 
 ## JNI 和系统 API
 

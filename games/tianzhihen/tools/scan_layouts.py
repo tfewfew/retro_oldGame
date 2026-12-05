@@ -11,6 +11,7 @@ import subprocess
 
 from layout_ir import (Address, OPERATION, REGISTER_REFERENCE, State, apply_instruction,
                        evaluate, expression, instructions, trace)
+from port_got_frames import private_frame
 
 
 CPP = Path(__file__).resolve().parents[1] / "src/main/cpp"
@@ -176,9 +177,12 @@ def target_details(module, op, args, state):
     return raw, display(target), callee, symbol, binding, resume
 
 
-def scan_function(db, module, name, body):
+def scan_function(db, module, name, body, frame=None):
     code, labels = instructions(body)
-    blocks = trace(code, labels, module.imports)
+    if frame is not None:
+        entries, entry = frame
+        frame = private_frame(code, labels, body, entries, entry)
+    blocks = trace(code, labels, module.imports, frame=frame)
     memory = []
     control = []
     seen = Counter()
@@ -217,14 +221,19 @@ def scan_function(db, module, name, body):
                                     *(display(registers.get(f"r{i}")) for i in range(4)),
                                     display(registers.get("r13")), stack))
 
-            state = apply_instruction(step, state, module.imports, emit)
+            state = apply_instruction(step, state, module.imports, emit, frame)
     db.executemany("INSERT INTO memory VALUES (" + ",".join("?" * 18) + ")", memory)
     db.executemany("INSERT INTO control VALUES (" + ",".join("?" * 17) + ")", control)
     return seen
 
 
-def scan(db, image_path=CPP / "static_images.cpp", lifted=CPP / "lifted"):
+def scan(db, image_path=CPP / "static_images.cpp", lifted=CPP / "lifted", *, trace_got_frames=False):
     modules = catalog(db, image_path, lifted)
+    entries_by_function = defaultdict(set)
+    if trace_got_frames:
+        for module in modules.values():
+            for offset, (function, _) in module.entries.items():
+                entries_by_function[function].add(offset & ~1)
     counts = defaultdict(Counter)
     for path in sorted([*lifted.glob("*_funcs_*.c"), *lifted.glob("*_funcs_*.cpp")]):
         module = modules[path.name.split("_funcs_")[0]]
@@ -236,7 +245,8 @@ def scan(db, image_path=CPP / "static_images.cpp", lifted=CPP / "lifted"):
             symbol = next((label for function, label in targets if function == name and label), None)
             db.execute("INSERT INTO functions VALUES (?, ?, ?, ?, ?, ?)",
                        (name, module.name, offset, symbol, path.name, line))
-            seen.update(scan_function(db, module, name, body))
+            frame = (entries_by_function[name], offset) if trace_got_frames else None
+            seen.update(scan_function(db, module, name, body, frame))
         if expected != seen:
             raise ValueError(f"{path.name} does not reconcile: source {expected}, indexed {seen}")
         counts[module.name].update(seen)

@@ -226,7 +226,18 @@ def stack_offset(address):
     return address.offset if address is not None and address.terms == (("sp", 1),) else None
 
 
-def apply_instruction(instruction, state, imports, emit=None):
+def forget_aliased_words(state, frame, write_start=None, write_size=0):
+    top = stack_offset(state.registers.get("r13")) if frame else None
+    if top is None:
+        state.stack.clear()
+        return
+    state.stack = {offset: value for offset, value in state.stack.items()
+                   if top <= offset and offset + 4 <= 0
+                   and (write_start is None or offset + 4 <= write_start
+                        or offset >= write_start + write_size)}
+
+
+def apply_instruction(instruction, state, imports, emit=None, frame=None):
     before = state.copy() if instruction.text.startswith("if ") else None
 
     def read_address(address):
@@ -258,12 +269,17 @@ def apply_instruction(instruction, state, imports, emit=None):
         if operation in ("CALL", "CALLX", "SVC"):
             if emit is not None:
                 emit("call", operation, args, state)
+            call = frame.get(args[0]) if frame is not None and operation == "CALL" else None
+            location = stack_offset(state.registers.get("r0")) if call else None
+            if call and location is not None:
+                forget_aliased_words(state, True, location, call)
+            else:
+                # Unknown callees can also write the caller's outgoing stack arguments.
+                state.stack.clear()
             for register in VOLATILE:
                 state.registers.pop(register, None)
             site = f"{instruction.pc:x}" if instruction.pc is not None else f"line{instruction.line}"
             state.registers["r0"] = Address.root(f"return@{site}")
-            # A callee can write caller locals through an escaped pointer.
-            state.stack.clear()
             continue
         if operation in ("EXIT", "UNSUP"):
             if emit is not None:
@@ -278,7 +294,7 @@ def apply_instruction(instruction, state, imports, emit=None):
             offset = stack_offset(address)
             if offset is None:
                 if address is None or address.terms != (("module", 1),):
-                    state.stack.clear()
+                    forget_aliased_words(state, frame is not None)
             else:
                 for remembered in tuple(state.stack):
                     if remembered < offset + width and offset < remembered + 4:
@@ -290,7 +306,7 @@ def apply_instruction(instruction, state, imports, emit=None):
     return state if before is None else state.meet(before)
 
 
-def trace(code, labels, imports):
+def trace(code, labels, imports, frame=None):
     """Infer entry states per basic block, joining conflicting paths as unknown."""
     if not code:
         return {}
@@ -309,7 +325,7 @@ def trace(code, labels, imports):
         head = work.popleft()
         state = incoming[head].copy()
         for step in code[head:end[head]]:
-            state = apply_instruction(step, state, imports)
+            state = apply_instruction(step, state, imports, frame=frame)
         last = code[end[head] - 1]
         targets = {labels[branch] for branch in last.branches
                    if branch in labels and labels[branch] < len(code)}

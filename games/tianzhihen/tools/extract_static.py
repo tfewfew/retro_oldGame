@@ -4,7 +4,7 @@ import re
 import struct
 
 
-from source_inputs import LIBRARIES, SWD_GOT_END, SWD_GOT_START
+from source_inputs import LIBRARIES, SWD_GOT_BASE, SWD_GOT_END, SWD_GOT_START
 from elf_imports import content, entries, name, sections
 from port_lookup_tables import extract_lookup_tables
 
@@ -31,6 +31,11 @@ def extract(soname, base, elf, lifted):
             s[0] == 0x6474e552 and s[2] <= SWD_GOT_START and SWD_GOT_END <= s[2] + s[5]
             for s in segments):
         raise ValueError("Tianzhihen address slots are no longer covered by GNU RELRO")
+    if prefix == "swd":
+        dynamic = next(s for s in segments if s[0] == 2)
+        offset, size = dynamic[1], dynamic[4]
+        if (3, SWD_GOT_BASE) not in entries(elf[offset:offset + size], "II"):
+            raise ValueError("Unexpected Tianzhihen DT_PLTGOT address")
     image_size = max(s[2] + s[5] for s in segments if s[0] == 1)
     original = bytearray(image_size)
     for kind, offset, vaddr, _, file_size, mem_size, *_ in segments:
