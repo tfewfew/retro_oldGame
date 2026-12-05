@@ -5,6 +5,7 @@
 #include "rc_runtime.h"
 #include "swd_display.h"
 #include "swd_input.h"
+#include "swd_runtime.h"
 
 #include <algorithm>
 #include <bit>
@@ -93,6 +94,78 @@ Address AdoptSurface(SDL_Surface* native, bool borrowed_pixels) {
 
 using namespace swd::sdl;
 
+static_assert(sizeof(SwdSurfaceOwner) == 0x14 && offsetof(SwdSurfaceOwner, surface) == 0xc &&
+              offsetof(SwdSurfaceOwner, pixels_offset) == 4 && offsetof(SwdSurfaceOwner, legacy_flags) == 8);
+
+namespace {
+SDL_Surface* CreateSurfaceFromPixels(void* pixels, int width, int height, int depth, int pitch,
+                                     Uint32 red, Uint32 green, Uint32 blue, Uint32 alpha) {
+    const auto bytes = height > 0 && pitch > 0
+        ? std::uint64_t{static_cast<unsigned>(height)} * pitch : 0;
+    auto* mapped = bytes && bytes <= UINT32_MAX && pixels ? swd::MappedBuffer(pixels, bytes, true) : nullptr;
+    return mapped ? SDL_CreateRGBSurfaceFrom(mapped, width, height, depth, pitch,
+                                             red, green, blue, alpha) : nullptr;
+}
+}  // namespace
+
+void swd_surface_init_owner(SwdSurfaceOwner* owner) {
+    *owner = {};
+}
+
+void swd_surface_release_owner(SwdSurfaceOwner* owner) {
+    if (owner->owns_surface) {
+        SDL_FreeSurface(owner->surface);
+    }
+    if (owner->pixels_offset) {
+        swd_heap_release(swd::ToNativePointer(owner->pixels_offset));
+    }
+    owner->surface = nullptr;
+    owner->pixels_offset = 0;
+    owner->owns_surface = 0;
+}
+
+void swd_surface_create_offscreen(SwdSurfaceOwner* owner, Uint32 pixels_offset, int width, int height,
+                                  int depth, int pitch, Uint32 red, Uint32 green, Uint32 blue, Uint32 alpha,
+                                  int use_color_key, Uint32 color_key) {
+    auto* pixels = swd::ToNativePointer(pixels_offset);
+    SurfacePtr surface(CreateSurfaceFromPixels(pixels, width, height, depth, pitch, red, green, blue, alpha),
+                       SDL_FreeSurface);
+    if (!surface || (use_color_key && SDL_SetColorKey(surface.get(), SDL_RLEACCEL, color_key) < 0)) {
+        surface.reset();
+        swd_heap_release(pixels);
+        return;
+    }
+    owner->pixels_offset = pixels_offset;
+    owner->owns_surface = 1;
+    owner->surface = surface.release();
+}
+
+int swd_surface_create_back_buffer(void* pixels, int width, int height, int depth,
+                                   Uint32 red, Uint32 green, Uint32 blue, Uint32 alpha) {
+    auto* target = swd_display_targets();
+    const auto pitch = std::int64_t{width} * (depth / 8);
+    if (!target || pitch <= 0 || pitch > INT32_MAX) {
+        return 0;
+    }
+    auto* surface = CreateSurfaceFromPixels(pixels, width, height, depth, static_cast<int>(pitch),
+                                            red, green, blue, alpha);
+    if (!surface) {
+        return 0;
+    }
+    SDL_FreeSurface(target->back_surface);
+    target->back_surface = surface;
+    return 1;
+}
+
+SDL_Surface* swd_surface_back_buffer() {
+    const auto* target = swd_display_targets();
+    return target ? target->back_surface : nullptr;
+}
+
+Uint32 swd_surface_pixel_offset(const SDL_Surface* surface) {
+    return surface ? swd::ToGameOffset(surface->pixels) : 0;
+}
+
 SDL_Surface* swd_surface_native(Uint32 address) {
     const auto* surface = Find(address);
     return surface ? surface->native.get() : nullptr;
@@ -104,8 +177,7 @@ Uint8 swd_surface_bpp(Uint32 address) {
 }
 
 Uint32 swd_surface_pixels(Uint32 address) {
-    const auto* surface = swd_surface_native(address);
-    return surface ? swd::ToGameOffset(surface->pixels) : 0;
+    return swd_surface_pixel_offset(swd_surface_native(address));
 }
 
 Uint32 swd_surface_glyph_data(Uint32 address) {
@@ -120,24 +192,14 @@ void swd_surface_set_glyph_data(Uint32 address, Uint32 glyph) {
     }
 }
 
-Uint32 swd_surface_from_pixels(Uint32 base, int width, int height, int depth, int pitch,
-                              Uint32 red, Uint32 green, Uint32 blue, Uint32 alpha) {
-    const auto bytes = height > 0 && pitch > 0
-        ? std::uint64_t{static_cast<unsigned>(pitch)} * height : 0;
-    auto* pixels = bytes && bytes <= UINT32_MAX ? swd::Mapped(base, bytes, true) : nullptr;
-    if (!pixels) {
-        return 0;
-    }
-    return AdoptSurface(SDL_CreateRGBSurfaceFrom(pixels, width, height, depth, pitch,
-                                                  red, green, blue, alpha), true);
+int swd_surface_blit(Uint32 source, Uint32 source_rect, Uint32 target, Uint32 target_rect) {
+    return swd_surface_blit_native(swd_surface_native(source), Memory<const SDL_Rect>(source_rect),
+                                   swd_surface_native(target), Memory<SDL_Rect>(target_rect));
 }
 
-int swd_surface_blit(Uint32 source, Uint32 source_rect, Uint32 target, Uint32 target_rect) {
-    auto* input = swd_surface_native(source);
-    auto* output = swd_surface_native(target);
-    return input && output
-        ? SDL_UpperBlit(input, Memory<const SDL_Rect>(source_rect),
-                        output, Memory<SDL_Rect>(target_rect)) : -1;
+int swd_surface_blit_native(SDL_Surface* source, const SDL_Rect* source_rect,
+                            SDL_Surface* target, SDL_Rect* target_rect) {
+    return source && target ? SDL_UpperBlit(source, source_rect, target, target_rect) : -1;
 }
 
 int swd_surface_set_color_key(Uint32 address, int enabled, Uint32 key) {
@@ -167,18 +229,16 @@ void swd_surface_free(Uint32 address) {
 }
 
 extern "C" void swd_f_00035574(rc_state* state) {
-    swd::Address address = 0;
-    Read(state->r[0], address);
-    auto* surface = swd_surface_native(address);
+    const auto* owner = Memory<const SwdSurfaceOwner>(state->r[0]);
+    auto* surface = owner ? owner->surface : nullptr;
     state->r[0] = surface && (!SDL_MUSTLOCK(surface) || SDL_LockSurface(surface) == 0)
         ? swd::ToGameOffset(surface->pixels) : 0;
     rc_return(state);
 }
 
 extern "C" void swd_f_00035598(rc_state* state) {
-    swd::Address address = 0;
-    Read(state->r[0], address);
-    if (auto* surface = swd_surface_native(address); surface && SDL_MUSTLOCK(surface)) {
+    const auto* owner = Memory<const SwdSurfaceOwner>(state->r[0]);
+    if (auto* surface = owner ? owner->surface : nullptr; surface && SDL_MUSTLOCK(surface)) {
         SDL_UnlockSurface(surface);
     }
     rc_return(state);
@@ -309,13 +369,11 @@ extern "C" void swd_f_0004ccf4(rc_state* state) {
 
 namespace {
 constexpr swd::Address kDisplayGlobalSlot = 0xdf4e0;
-constexpr swd::Address kBackBuffer = 0x04;
 constexpr swd::Address kUpdateBackBuffer = 0x4cf29;
 
 SDL_Surface* WrappedSurface(swd::Address owner) {
-    swd::Address address = 0;
-    Read(owner, address);
-    return swd_surface_native(address);
+    const auto* object = Memory<const SwdSurfaceOwner>(owner);
+    return object ? object->surface : nullptr;
 }
 
 struct BlitRectangle {
@@ -340,22 +398,20 @@ void Upload(SDL_Texture* texture, const SDL_Surface& surface) {
 
 void UpdateSurface(rc_state* state, bool draw_rectangles) {
     using namespace swd::sdl;
-    const auto display = state->r[0];
     const auto source = state->r[1];
     rc_jump_offset(state, draw_rectangles ? state->link : swd_base + kUpdateBackBuffer);
 
     auto* target = swd_display_targets();
-    swd::Address back_buffer;
     auto* surface = swd_surface_native(source);
-    if (!target || !target->renderer || !surface || !Read(display + kBackBuffer, back_buffer)) {
+    if (!target || !target->renderer || !surface) {
         return;
     }
 
     std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)> temporary(nullptr, SDL_DestroyTexture);
-    if (source != back_buffer) {
+    if (surface != target->back_surface) {
         temporary.reset(SDL_CreateTextureFromSurface(target->renderer, surface));
     }
-    auto* texture = source == back_buffer ? target->frame_texture : temporary.get();
+    auto* texture = surface == target->back_surface ? target->frame_texture : temporary.get();
     Upload(texture, *surface);
     if (draw_rectangles && texture) {
         SDL_RenderClear(target->renderer);
@@ -366,16 +422,100 @@ void UpdateSurface(rc_state* state, bool draw_rectangles) {
 }
 }  // namespace
 
+extern "C" void swd_f_0004b398(rc_state* state) {
+    if (auto* owner = Memory<SwdSurfaceOwner>(state->r[0])) {
+        swd_surface_release_owner(owner);
+    }
+    state->r[0] = 0;
+    rc_return(state);
+}
+
+extern "C" void swd_f_0004b470(rc_state* state) {
+    auto* surface = WrappedSurface(state->r[2]);
+    if (!surface) {
+        surface = swd_surface_back_buffer();
+    }
+    state->r[0] = surface ? static_cast<Uint32>(SDL_LockSurface(surface)) : UINT32_MAX;
+    rc_return(state);
+}
+
+extern "C" void swd_f_0004b488(rc_state* state) {
+    auto* surface = WrappedSurface(state->r[0]);
+    if (!surface) {
+        surface = swd_surface_back_buffer();
+    }
+    if (surface) {
+        SDL_UnlockSurface(surface);
+    }
+    state->r[0] = 0;
+    rc_return(state);
+}
+
+extern "C" void swd_f_0004cd2c(rc_state* state) {
+    auto* surface = swd_surface_back_buffer();
+    state->r[0] = surface ? static_cast<Uint32>(SDL_LockSurface(surface)) : UINT32_MAX;
+    rc_return(state);
+}
+
+extern "C" void swd_f_0004cd34(rc_state* state) {
+    if (auto* surface = swd_surface_back_buffer()) {
+        SDL_UnlockSurface(surface);
+    }
+    state->r[0] = 0;
+    rc_return(state);
+}
+
+extern "C" void swd_f_00030be4(rc_state* state) {
+    auto* source = WrappedSurface(state->r[1]);
+    auto* target = swd_surface_back_buffer();
+    const auto* stack = swd::MappedBuffer(state->stack, 2 * sizeof(Uint32));
+    if (!source || !target || !stack) {
+        state->r[0] = UINT32_MAX;
+    } else {
+        const auto* words = reinterpret_cast<const Uint8*>(stack);
+        SDL_Rect rect{Int(state->r[2]), Int(state->r[3]), Int(rc_ld32(words)), Int(rc_ld32(words + 4))};
+        if (source->format->BytesPerPixel == target->format->BytesPerPixel) {
+            CopySurfaceRows(source, nullptr, target, &rect);
+            state->r[0] = 0;
+        } else {
+            state->r[0] = static_cast<Uint32>(SDL_UpperBlit(source, nullptr, target, &rect));
+        }
+    }
+    rc_return(state);
+}
+
+extern "C" void swd_f_00030c28(rc_state* state) {
+    auto* surface = WrappedSurface(state->r[1]);
+    Uint32 color = 0;
+    Read(state->r[0] + 0x68, color);
+    if (surface) {
+        SDL_SetColorKey(surface, SDL_RLEACCEL, color);
+    }
+    state->r[0] = surface ? static_cast<Uint32>(SDL_FillRect(surface, nullptr, color)) : UINT32_MAX;
+    rc_return(state);
+}
+
+extern "C" void swd_f_00030c48(rc_state* state) {
+    auto* surface = WrappedSurface(state->r[1]);
+    state->r[0] = surface ? static_cast<Uint32>(SDL_FillRect(surface, nullptr, 0)) : UINT32_MAX;
+    rc_return(state);
+}
+
 extern "C" void swd_f_0004c884(rc_state* state) {
     auto* source = swd_surface_native(state->r[3]);
     if (source) {
-        auto* target = WrappedSurface(state->r[0] + kBackBuffer);
-        SDL_Rect destination{Int(state->r[1]), Int(state->r[2]),
-                             Int(state->r[1] + static_cast<Uint32>(source->w)),
-                             Int(state->r[2] + static_cast<Uint32>(source->h))};
-        state->r[0] = target ? static_cast<Uint32>(SDL_UpperBlit(source, nullptr, target, &destination))
-                             : UINT32_MAX;
+        state->r[0] = static_cast<Uint32>(swd_surface_draw_at(source, Int(state->r[1]), Int(state->r[2])));
     }
+    rc_return(state);
+}
+
+extern "C" int swd_surface_draw_at(SDL_Surface* source, int x, int y) {
+    SDL_Rect destination{x, y, 0, 0};
+    return swd_surface_blit_native(source, nullptr, swd_surface_back_buffer(), &destination);
+}
+
+extern "C" void swd_f_0004d7bc(rc_state* state) {
+    swd_clear_display_banners();
     rc_return(state);
 }
 
@@ -387,7 +527,7 @@ extern "C" void swd_f_0004cf3c(rc_state* state) {
     }
     swd::Address display = 0;
     Read(swd_base + kDisplayGlobalSlot, display);
-    auto* back = display ? WrappedSurface(display + kBackBuffer) : nullptr;
+    auto* back = swd_surface_back_buffer();
     auto* target = WrappedSurface(state->r[0]);
     if (!target || !target->pixels) {
         target = back;
@@ -442,13 +582,11 @@ extern "C" void swd_f_0004cec0(rc_state* state) {
     }
     *pending = 0;
 
-    Address back_buffer;
     const auto* target = swd_display_targets();
-    if (!target || !target->renderer || !target->frame_texture ||
-        !Read(display + kBackBuffer, back_buffer)) {
+    if (!target || !target->renderer || !target->frame_texture) {
         return;
     }
-    auto* back = swd_surface_native(back_buffer);
+    auto* back = target->back_surface;
     auto* upload = target->upload_surface;
     if (!back || !back->pixels || !upload || !upload->pixels) {
         return;

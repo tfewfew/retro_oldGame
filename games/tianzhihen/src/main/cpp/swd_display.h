@@ -7,16 +7,35 @@
 extern "C" {
 #endif
 
+enum {
+    SWD_DISPLAY_ANIMATION_FRAMES = 10,
+    SWD_DISPLAY_ICON_COUNT = 41,
+    SWD_DISPLAY_BANNER_COUNT = 7,
+    SWD_TITLE_IMAGE_COUNT = 2,
+};
+
 typedef struct {
     SDL_Window* window;
     SDL_Renderer* renderer;
     SDL_Texture* frame_texture;
+    SDL_Surface* back_surface;
     SDL_Surface* upload_surface;
+    SDL_Surface* icons[SWD_DISPLAY_ICON_COUNT];
+    SDL_Surface* banners[SWD_DISPLAY_BANNER_COUNT];
+    SDL_Surface* title_images[SWD_TITLE_IMAGE_COUNT];
 } SwdDisplayTarget;
 
 int swd_create_display_targets(int count);
 void swd_destroy_display_targets(void);
 SwdDisplayTarget* swd_display_targets(void);
+SDL_Surface* swd_display_icon(unsigned index);
+void swd_load_display_icon(unsigned index, const char* path);
+SDL_Surface* swd_display_banner(unsigned index);
+void swd_load_display_banner(unsigned index, const char* path);
+void swd_clear_display_banners(void);
+SDL_Surface* swd_title_image(unsigned index);
+void swd_load_title_image(unsigned index, const char* path);
+void swd_clear_title_images(void);
 void swd_log_renderer(const SDL_RendererInfo* info);
 
 #ifdef __cplusplus

@@ -29,8 +29,14 @@ extern "C" int swd_create_display_targets(int count) {
 }
 
 extern "C" void swd_destroy_display_targets() {
+    swd_clear_display_banners();
+    swd_clear_title_images();
     while (target_count > 0) {
         auto& target = targets[--target_count];
+        for (auto* icon : target.icons) {
+            SDL_FreeSurface(icon);
+        }
+        SDL_FreeSurface(target.back_surface);
         SDL_FreeSurface(target.upload_surface);
         if (target.frame_texture) {
             SDL_DestroyTexture(target.frame_texture);
@@ -47,4 +53,34 @@ extern "C" void swd_destroy_display_targets() {
 
 extern "C" SwdDisplayTarget* swd_display_targets() {
     return targets.get();
+}
+
+extern "C" SDL_Surface* swd_display_icon(unsigned index) {
+    return targets && index < SWD_DISPLAY_ICON_COUNT ? targets[0].icons[index] : nullptr;
+}
+
+extern "C" SDL_Surface* swd_display_banner(unsigned index) {
+    return targets && index < SWD_DISPLAY_BANNER_COUNT ? targets[0].banners[index] : nullptr;
+}
+
+extern "C" void swd_clear_display_banners() {
+    if (targets) {
+        for (auto& banner : targets[0].banners) {
+            SDL_FreeSurface(banner);
+            banner = nullptr;
+        }
+    }
+}
+
+extern "C" SDL_Surface* swd_title_image(unsigned index) {
+    return targets && index < SWD_TITLE_IMAGE_COUNT ? targets[0].title_images[index] : nullptr;
+}
+
+extern "C" void swd_clear_title_images() {
+    if (targets) {
+        for (auto& image : targets[0].title_images) {
+            SDL_FreeSurface(image);
+            image = nullptr;
+        }
+    }
 }

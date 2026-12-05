@@ -420,7 +420,6 @@ void swd_f_0004b538(rc_state *s);
 void swd_f_0004b53c(rc_state *s);
 void swd_f_0004b548(rc_state *s);
 void swd_f_0004b6e0(rc_state *s);
-void swd_f_0004b6e4(rc_state *s);
 void swd_f_0004b7d0(rc_state *s);
 void swd_f_0004b86c(rc_state *s);
 void swd_f_0004b8e4(rc_state *s);

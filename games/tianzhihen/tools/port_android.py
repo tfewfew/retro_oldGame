@@ -23,6 +23,7 @@ from port_save_slots import REMOVED_SAVE_SLOT_ENTRIES, port_save_slot_source
 from port_runtime import (NATIVE_RUNTIME, REMOVED_RUNTIME, RUNTIME_IMPORTS, port_runtime_source,
                           replace_direct_calls)
 from port_stdio import REMOVED_STDIO, STDIO_IMPORTS, port_stdio_source
+from port_surface_owners import OWNER_RESUME_POINTS, port_surface_owner_source
 from port_surfaces import (NATIVE_SURFACE_ENTRIES, RETIRED_SURFACE_ENTRIES, SURFACE_IMPORTS,
                            SURFACE_RESUME_POINTS, port_surface_source)
 from source_inputs import LIBRARIES, write_changed
@@ -188,6 +189,7 @@ def prune_body(source, module, address, audio_resumes, stream_resumes, native_re
         source = port_standalone_streams(source, address, stream_resumes)
         source = port_font_source(source, address)
         source = port_game_object_source(source, address)
+        source = port_surface_owner_source(source, address)
         source = port_battle_role_source(source)
         source = port_media_source(source, address, audio_resumes)
     return port_stdio_source(source, module)
@@ -270,7 +272,9 @@ def port_android(lifted, image_path):
                          r"swd_\w*sound_\w+|SDL_AudioInit|SDL_AudioQuit)\(", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_media.h"\n', 1)
-            if re.search(r"\bswd_(?:display_info|display_targets|create_display_targets|"
+            if re.search(r"\bswd_(?:display_info|display_targets|display_icon|load_display_icon|"
+                         r"display_banner|load_display_banner|clear_display_banners|create_display_targets|"
+                         r"title_image|load_title_image|clear_title_images|"
                          r"destroy_display_targets|primary_display_target)\(", updated):
                 updated = updated.replace('#include "swd_decls.h"\n',
                                           '#include "swd_decls.h"\n#include "swd_display.h"\n', 1)
@@ -308,6 +312,8 @@ def port_android(lifted, image_path):
             if module == "swd" and int(offset, 16) in DISPLAY_RESUME_POINTS.get(address, ()):
                 return ""
             if module == "swd" and int(offset, 16) in SURFACE_RESUME_POINTS.get(address, ()):
+                return ""
+            if module == "swd" and int(offset, 16) in OWNER_RESUME_POINTS.get(address, ()):
                 return ""
             if module == "swd" and int(offset, 16) in FILE_RESUME_POINTS.get(address, ()):
                 return ""

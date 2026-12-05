@@ -629,9 +629,7 @@ void swd_f_0004b388(rc_state *s) {
   RC_TICK();
 L_4b388: RC_BLOCK(0x4b388u);
   /*4b388*/ { uint32_t r_ = 0x0u; NZ(r_); r2 = r_; }
-  /*4b38a*/ ST32((r0 + 0x0u), r2);
-  /*4b38c*/ ST32((r0 + 0x4u), r2);
-  /*4b38e*/ ST8((r0 + 0x8u), r2);
+  /*4b38a*/ swd_surface_init_owner(((SwdSurfaceOwner*)(m + r0)));
   /*4b390*/ EXIT(r14);
 L_exit:
   RC_SYNC_OUT();
@@ -645,99 +643,6 @@ void swd_f_0004b394(rc_state *s) {
   RC_TICK();
 L_4b394: RC_BLOCK(0x4b394u);
   /*4b394*/ EXIT(r14);
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
-/* _ZN11ISDLSurface7ReleaseEv */
-void swd_f_0004b398(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-  if (rc_entry_offset(s, B) != 0x4b398u) switch (rc_entry_offset(s, B)) {
-    case 0x4b3c0u: goto L_4b3c0;
-    default: rc_bad_entry(s); return;
-  }
-L_4b398: RC_BLOCK(0x4b398u);
-  /*4b398*/ { uint8_t *a_ = (sp - 8u); uint8_t *w_ = (sp - 8u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r14); sp = w_; }
-  /*4b39a*/ r4 = r0;
-  /*4b39c*/ r0 = LD32((r0 + 0x0u));
-  /*4b39e*/ if (r0 == 0) goto L_4b3c4;
-  /*4b3a0*/ r2 = LD32((r4 + 0x4u));
-  /*4b3a2*/ if (r2 == 0) goto L_4b3bc;
-  /*4b3a4*/ /* =4b3c8 */ r3 = 0x94136u;
-  /*4b3a6*/ r3 = r3 + (B + 0x4b3aau);
-  /*4b3a8*/ r3 = LD32((r3 + 0x0u));
-  /*4b3aa*/ r3 = LD32((r3 + 0x10u));
-  /*4b3ac*/ (void)ADDS(r2, ~r3, 1);
-  /*4b3ae*/ if (fz) { goto L_4b3b8; }
-  /*4b3b0*/ r0 = swd_surface_pixels(r0);
-  /*4b3b2*/ { r14 = B + 0x4b3b7u; swd_heap_release(swd_game_pointer(m, r0)); r0 = 0; }
-L_4b3b6: RC_BLOCK(0x4b3b6u);
-  /*4b3b6*/ r0 = LD32((r4 + 0x0u));
-L_4b3b8: RC_BLOCK(0x4b3b8u);
-  /*4b3b8*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
-  /*4b3ba*/ ST32((r4 + 0x4u), r3);
-L_4b3bc: RC_BLOCK(0x4b3bcu);
-  /*4b3bc*/ { r14 = B + 0x4b3c1u; swd_surface_free(r0); r0 = 0; }
-L_4b3c0: RC_BLOCK(0x4b3c0u);
-  /*4b3c0*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
-  /*4b3c2*/ ST32((r4 + 0x0u), r3);
-L_4b3c4: RC_BLOCK(0x4b3c4u);
-  /*4b3c4*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 8u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); sp = w_; r4 = v4_; EXIT(v15_); }
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
-/* _ZN11ISDLSurface4LockEP7tagRECTPS_jPv */
-void swd_f_0004b470(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-L_4b470: RC_BLOCK(0x4b470u);
-  /*4b470*/ r0 = LD32((r2 + 0x0u));
-  /*4b472*/ if (r0 == 0) goto L_4b478;
-  /*4b474*/ { r0 = (uint32_t)swd_surface_lock(r0); EXIT(r14); }
-L_4b478: RC_BLOCK(0x4b478u);
-  /*4b478*/ /* =4b484 */ r3 = 0x94062u;
-  /*4b47a*/ r3 = r3 + (B + 0x4b47eu);
-  /*4b47c*/ r3 = LD32((r3 + 0x0u));
-  /*4b47e*/ r0 = LD32((r3 + 0x4u));
-  /*4b480*/ { r0 = (uint32_t)swd_surface_lock(r0); EXIT(r14); }
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
-/* _ZN11ISDLSurface6UnlockEP7tagRECT */
-void swd_f_0004b488(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-  if (rc_entry_offset(s, B) != 0x4b488u) switch (rc_entry_offset(s, B)) {
-    case 0x4b492u: goto L_4b492;
-    case 0x4b4a2u: goto L_4b4a2;
-    default: rc_bad_entry(s); return;
-  }
-L_4b488: RC_BLOCK(0x4b488u);
-  /*4b488*/ { uint8_t *a_ = (sp - 8u); uint8_t *w_ = (sp - 8u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r14); sp = w_; }
-  /*4b48a*/ r0 = LD32((r0 + 0x0u));
-  /*4b48c*/ if (r0 == 0) goto L_4b496;
-  /*4b48e*/ { r14 = B + 0x4b493u; swd_surface_unlock(r0); r0 = 0; }
-L_4b492: RC_BLOCK(0x4b492u);
-  /*4b492*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
-  /*4b494*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 8u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); sp = w_; r3 = v3_; EXIT(v15_); }
-L_4b496: RC_BLOCK(0x4b496u);
-  /*4b496*/ /* =4b4a8 */ r3 = 0x94044u;
-  /*4b498*/ r3 = r3 + (B + 0x4b49cu);
-  /*4b49a*/ r3 = LD32((r3 + 0x0u));
-  /*4b49c*/ r0 = LD32((r3 + 0x4u));
-  /*4b49e*/ { r14 = B + 0x4b4a3u; swd_surface_unlock(r0); r0 = 0; }
-L_4b4a2: RC_BLOCK(0x4b4a2u);
-  /*4b4a2*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
-  /*4b4a4*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 8u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v15_ = LD32(a_ + 4u); sp = w_; r3 = v3_; EXIT(v15_); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -936,38 +841,6 @@ void swd_f_0004b548(rc_state *s) {
   RC_TICK();
   if (rc_entry_offset(s, B) != 0x4b548u) switch (rc_entry_offset(s, B)) {
     case 0x4b55eu: goto L_4b55e;
-    case 0x4b5ceu: goto L_4b5ce;
-    case 0x4b5d6u: goto L_4b5d6;
-    case 0x4b5dcu: goto L_4b5dc;
-    case 0x4b5e4u: goto L_4b5e4;
-    case 0x4b5ecu: goto L_4b5ec;
-    case 0x4b5f4u: goto L_4b5f4;
-    case 0x4b5fcu: goto L_4b5fc;
-    case 0x4b604u: goto L_4b604;
-    case 0x4b60cu: goto L_4b60c;
-    case 0x4b614u: goto L_4b614;
-    case 0x4b61cu: goto L_4b61c;
-    case 0x4b624u: goto L_4b624;
-    case 0x4b62cu: goto L_4b62c;
-    case 0x4b634u: goto L_4b634;
-    case 0x4b63cu: goto L_4b63c;
-    case 0x4b644u: goto L_4b644;
-    case 0x4b64cu: goto L_4b64c;
-    case 0x4b654u: goto L_4b654;
-    case 0x4b65cu: goto L_4b65c;
-    case 0x4b664u: goto L_4b664;
-    case 0x4b66cu: goto L_4b66c;
-    case 0x4b674u: goto L_4b674;
-    case 0x4b67cu: goto L_4b67c;
-    case 0x4b684u: goto L_4b684;
-    case 0x4b68cu: goto L_4b68c;
-    case 0x4b694u: goto L_4b694;
-    case 0x4b69cu: goto L_4b69c;
-    case 0x4b6a4u: goto L_4b6a4;
-    case 0x4b6acu: goto L_4b6ac;
-    case 0x4b6b4u: goto L_4b6b4;
-    case 0x4b6bcu: goto L_4b6bc;
-    case 0x4b6d2u: goto L_4b6d2;
     default: rc_bad_entry(s); return;
   }
 L_4b548: RC_BLOCK(0x4b548u);
@@ -992,119 +865,17 @@ L_4b56a: RC_BLOCK(0x4b56au);
   /*4b56c*/ if (!fz) { { RC_TICK(); goto L_4b560; } }
   /*4b56e*/ r2 = LD32((r4 + 0x0u));
   /*4b570*/ swd_destroy_display_targets();
-L_4b5c6: RC_BLOCK(0x4b5c6u);
-  /*4b5c6*/ r0 = LD32((r4 + 0x1e4u));
-  /*4b5ca*/ { r14 = B + 0x4b5cfu; swd_surface_free(r0); r0 = 0; }
-L_4b5ce: RC_BLOCK(0x4b5ceu);
-  /*4b5ce*/ r0 = LD32((r4 + 0x1e8u));
-  /*4b5d2*/ { r14 = B + 0x4b5d7u; swd_surface_free(r0); r0 = 0; }
-L_4b5d6: RC_BLOCK(0x4b5d6u);
-  /*4b5d6*/ r0 = LD32((r4 + 0x64u));
-  /*4b5d8*/ { r14 = B + 0x4b5ddu; swd_surface_free(r0); r0 = 0; }
-L_4b5dc: RC_BLOCK(0x4b5dcu);
-  /*4b5dc*/ r0 = LD32((r4 + 0x1ecu));
-  /*4b5e0*/ { r14 = B + 0x4b5e5u; swd_surface_free(r0); r0 = 0; }
-L_4b5e4: RC_BLOCK(0x4b5e4u);
-  /*4b5e4*/ r0 = LD32((r4 + 0x1f0u));
-  /*4b5e8*/ { r14 = B + 0x4b5edu; swd_surface_free(r0); r0 = 0; }
-L_4b5ec: RC_BLOCK(0x4b5ecu);
-  /*4b5ec*/ r0 = LD32((r4 + 0x20cu));
-  /*4b5f0*/ { r14 = B + 0x4b5f5u; swd_surface_free(r0); r0 = 0; }
-L_4b5f4: RC_BLOCK(0x4b5f4u);
-  /*4b5f4*/ r0 = LD32((r4 + 0x210u));
-  /*4b5f8*/ { r14 = B + 0x4b5fdu; swd_surface_free(r0); r0 = 0; }
-L_4b5fc: RC_BLOCK(0x4b5fcu);
-  /*4b5fc*/ r0 = LD32((r4 + 0x214u));
-  /*4b600*/ { r14 = B + 0x4b605u; swd_surface_free(r0); r0 = 0; }
-L_4b604: RC_BLOCK(0x4b604u);
-  /*4b604*/ r0 = LD32((r4 + 0x218u));
-  /*4b608*/ { r14 = B + 0x4b60du; swd_surface_free(r0); r0 = 0; }
-L_4b60c: RC_BLOCK(0x4b60cu);
-  /*4b60c*/ r0 = LD32((r4 + 0x21cu));
-  /*4b610*/ { r14 = B + 0x4b615u; swd_surface_free(r0); r0 = 0; }
-L_4b614: RC_BLOCK(0x4b614u);
-  /*4b614*/ r0 = LD32((r4 + 0x220u));
-  /*4b618*/ { r14 = B + 0x4b61du; swd_surface_free(r0); r0 = 0; }
-L_4b61c: RC_BLOCK(0x4b61cu);
-  /*4b61c*/ r0 = LD32((r4 + 0x224u));
-  /*4b620*/ { r14 = B + 0x4b625u; swd_surface_free(r0); r0 = 0; }
-L_4b624: RC_BLOCK(0x4b624u);
-  /*4b624*/ r0 = LD32((r4 + 0x228u));
-  /*4b628*/ { r14 = B + 0x4b62du; swd_surface_free(r0); r0 = 0; }
-L_4b62c: RC_BLOCK(0x4b62cu);
-  /*4b62c*/ r0 = LD32((r4 + 0x25cu));
-  /*4b630*/ { r14 = B + 0x4b635u; swd_surface_free(r0); r0 = 0; }
-L_4b634: RC_BLOCK(0x4b634u);
-  /*4b634*/ r0 = LD32((r4 + 0x260u));
-  /*4b638*/ { r14 = B + 0x4b63du; swd_surface_free(r0); r0 = 0; }
-L_4b63c: RC_BLOCK(0x4b63cu);
-  /*4b63c*/ r0 = LD32((r4 + 0x26cu));
-  /*4b640*/ { r14 = B + 0x4b645u; swd_surface_free(r0); r0 = 0; }
-L_4b644: RC_BLOCK(0x4b644u);
-  /*4b644*/ r0 = LD32((r4 + 0x270u));
-  /*4b648*/ { r14 = B + 0x4b64du; swd_surface_free(r0); r0 = 0; }
-L_4b64c: RC_BLOCK(0x4b64cu);
-  /*4b64c*/ r0 = LD32((r4 + 0x27cu));
-  /*4b650*/ { r14 = B + 0x4b655u; swd_surface_free(r0); r0 = 0; }
-L_4b654: RC_BLOCK(0x4b654u);
-  /*4b654*/ r0 = LD32((r4 + 0x280u));
-  /*4b658*/ { r14 = B + 0x4b65du; swd_surface_free(r0); r0 = 0; }
-L_4b65c: RC_BLOCK(0x4b65cu);
-  /*4b65c*/ r0 = LD32((r4 + 0x238u));
-  /*4b660*/ { r14 = B + 0x4b665u; swd_surface_free(r0); r0 = 0; }
-L_4b664: RC_BLOCK(0x4b664u);
-  /*4b664*/ r0 = LD32((r4 + 0x23cu));
-  /*4b668*/ { r14 = B + 0x4b66du; swd_surface_free(r0); r0 = 0; }
-L_4b66c: RC_BLOCK(0x4b66cu);
-  /*4b66c*/ r0 = LD32((r4 + 0x24cu));
-  /*4b670*/ { r14 = B + 0x4b675u; swd_surface_free(r0); r0 = 0; }
-L_4b674: RC_BLOCK(0x4b674u);
-  /*4b674*/ r0 = LD32((r4 + 0x250u));
-  /*4b678*/ { r14 = B + 0x4b67du; swd_surface_free(r0); r0 = 0; }
-L_4b67c: RC_BLOCK(0x4b67cu);
-  /*4b67c*/ r0 = LD32((r4 + 0x290u));
-  /*4b680*/ { r14 = B + 0x4b685u; swd_surface_free(r0); r0 = 0; }
-L_4b684: RC_BLOCK(0x4b684u);
-  /*4b684*/ r0 = LD32((r4 + 0x294u));
-  /*4b688*/ { r14 = B + 0x4b68du; swd_surface_free(r0); r0 = 0; }
-L_4b68c: RC_BLOCK(0x4b68cu);
-  /*4b68c*/ r0 = LD32((r4 + 0x2a4u));
-  /*4b690*/ { r14 = B + 0x4b695u; swd_surface_free(r0); r0 = 0; }
-L_4b694: RC_BLOCK(0x4b694u);
-  /*4b694*/ r0 = LD32((r4 + 0x2a8u));
-  /*4b698*/ { r14 = B + 0x4b69du; swd_surface_free(r0); r0 = 0; }
-L_4b69c: RC_BLOCK(0x4b69cu);
-  /*4b69c*/ r0 = LD32((r4 + 0x2b8u));
-  /*4b6a0*/ { r14 = B + 0x4b6a5u; swd_surface_free(r0); r0 = 0; }
-L_4b6a4: RC_BLOCK(0x4b6a4u);
-  /*4b6a4*/ r0 = LD32((r4 + 0x2bcu));
-  /*4b6a8*/ { r14 = B + 0x4b6adu; swd_surface_free(r0); r0 = 0; }
-L_4b6ac: RC_BLOCK(0x4b6acu);
-  /*4b6ac*/ r0 = LD32((r4 + 0x2ccu));
-  /*4b6b0*/ { r14 = B + 0x4b6b5u; swd_surface_free(r0); r0 = 0; }
-L_4b6b4: RC_BLOCK(0x4b6b4u);
-  /*4b6b4*/ r0 = LD32((r4 + 0x2d0u));
-  /*4b6b8*/ { r14 = B + 0x4b6bdu; swd_surface_free(r0); r0 = 0; }
 L_4b6bc: RC_BLOCK(0x4b6bcu);
   /*4b6bc*/ r3 = LD32((r4 + 0x0u));
   /*4b6be*/ r3 = LD32((r3 + 0x0u));
   /*4b6c0*/ { uint32_t c_ = ((r3 >> 5) & 1); uint32_t r_ = (r3 << 27); NZ(r_); fc = c_; r3 = r_; }
-  /*4b6c2*/ if (fn) { goto L_4b6d8; }
-L_4b6c4: RC_BLOCK(0x4b6c4u);
-  /*4b6c4*/ { uint32_t r_ = 0x0u; NZ(r_); r5 = r_; }
-L_4b6c6: RC_BLOCK(0x4b6c6u);
-  /*4b6c6*/ r3 = ADDS(r4, r5, 0);
-  /*4b6c8*/ r5 = ADDS(r5, 0x4u, 0);
-  /*4b6ca*/ r0 = LD32((r3 + 0x1acu));
-  /*4b6ce*/ { r14 = B + 0x4b6d3u; swd_surface_free(r0); r0 = 0; }
-L_4b6d2: RC_BLOCK(0x4b6d2u);
-  /*4b6d2*/ (void)ADDS(r5, 0xffffffd7u, 1);
-  /*4b6d4*/ if (!fz) { { RC_TICK(); goto L_4b6c6; } }
+  /*4b6c2*/ if (fn) goto L_4b6d8;
+L_4b6d6: RC_BLOCK(0x4b6d6u);
   /*4b6d6*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
 L_4b6d8: RC_BLOCK(0x4b6d8u);
   /*4b6d8*/ SDL_AudioQuit(); r0 = 0;
 L_4b6dc: RC_BLOCK(0x4b6dcu);
-  /*4b6dc*/ { RC_TICK(); goto L_4b6c4; }
+  /*4b6dc*/ goto L_4b6d6;
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -1118,90 +889,6 @@ void swd_f_0004b6e0(rc_state *s) {
 L_4b6e0: RC_BLOCK(0x4b6e0u);
   /*4b6e0*/ ST32((r0 + 0x10u), r1);
   /*4b6e2*/ EXIT(r14);
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
-/* _ZN8SDL_SS2D13CreateSurfaceEiiPKvi */
-void swd_f_0004b6e4(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-  if (rc_entry_offset(s, B) != 0x4b6e4u) switch (rc_entry_offset(s, B)) {
-    case 0x4b718u: goto L_4b718;
-    case 0x4b732u: goto L_4b732;
-    case 0x4b744u: goto L_4b744;
-    case 0x4b74au: goto L_4b74a;
-    case 0x4b752u: goto L_4b752;
-    case 0x4b762u: goto L_4b762;
-    default: rc_bad_entry(s); return;
-  }
-L_4b6e4: RC_BLOCK(0x4b6e4u);
-  /*4b6e4*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r14); sp = w_; }
-  /*4b6e6*/ sp = sp - 0x18u;
-  /*4b6e8*/ r4 = LD32((r0 + 0x0u));
-  /*4b6ea*/ r0 = r3;
-  /*4b6ec*/ /* =4b768 */ r5 = 0x955e4u;
-  /*4b6ee*/ r3 = LD32((r4 + 0x48u));
-  /*4b6f0*/ r5 = r5 + (B + 0x4b6f4u);
-  /*4b6f2*/ r6 = ADDS(r3, 0x7u, 0);
-  /*4b6f4*/ { uint32_t c_ = ((r3 >> 31) & 1); uint32_t r_ = r6 & (uint32_t)((int32_t)r3 >> 31); NZ(r_); fc = c_; r6 = r_; }
-  /*4b6f8*/ ;
-  /*4b6fa*/ if (!fc) { r6 = r3; }
-  /*4b6fc*/ { uint32_t c_ = ((r6 >> 2) & 1); uint32_t r_ = (uint32_t)((int32_t)r6 >> 3); NZ(r_); fc = c_; r6 = r_; }
-  /*4b6fe*/ r6 = r1 * r6;
-  /*4b702*/ ST32((sp + 0x0u), r6);
-  /*4b704*/ r6 = LD32((r4 + 0x64u));
-  /*4b706*/ ST32((sp + 0x4u), r6);
-  /*4b708*/ r6 = LD32((r4 + 0x68u));
-  /*4b70a*/ ST32((sp + 0x8u), r6);
-  /*4b70c*/ r6 = LD32((r4 + 0x6cu));
-  /*4b70e*/ ST32((sp + 0xcu), r6);
-  /*4b710*/ r4 = LD32((r4 + 0x70u));
-  /*4b712*/ ST32((sp + 0x10u), r4);
-  /*4b714*/ { r14 = B + 0x4b719u; r0 = swd_surface_from_pixels(r0, (int32_t)r1, (int32_t)r2, (int32_t)r3, (int32_t)LD32(sp), LD32(sp + 4u), LD32(sp + 8u), LD32(sp + 12u), LD32(sp + 16u)); }
-L_4b718: RC_BLOCK(0x4b718u);
-  /*4b718*/ r4 = r0;
-  /*4b71a*/ if (r0 == 0) goto L_4b74e;
-  /*4b71c*/ r3 = LD32((sp + 0x28u));
-  /*4b71e*/ if (r3 != 0) goto L_4b726;
-L_4b720: RC_BLOCK(0x4b720u);
-  /*4b720*/ r0 = r4;
-L_4b722: RC_BLOCK(0x4b722u);
-  /*4b722*/ sp = sp + 0x18u;
-  /*4b724*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
-L_4b726: RC_BLOCK(0x4b726u);
-  /*4b726*/ /* =4b76c */ r3 = 0xffffe80cu;
-  /*4b728*/ { uint32_t r_ = 0x2u; NZ(r_); r1 = r_; }
-  /*4b72a*/ r3 = LD32((r5 + r3));
-  /*4b72c*/ r2 = LD32((r3 + 0x0u));
-  /*4b72e*/ { r14 = B + 0x4b733u; r0 = (uint32_t)swd_surface_set_color_key(r0, (int32_t)r1, r2); }
-L_4b732: RC_BLOCK(0x4b732u);
-  /*4b732*/ (void)ADDS(r0, 0xffffffffu, 1);
-  /*4b734*/ if ((fn == fv)) { { RC_TICK(); goto L_4b720; } }
-  /*4b736*/ /* =4b770 */ r3 = 0xffffeb44u;
-  /*4b738*/ /* =4b774 */ r1 = 0x8de64u;
-  /*4b73c*/ r1 = r1 + (B + 0x4b740u);
-  /*4b73e*/ r0 = 0;
-  /*4b740*/ r14 = B + 0x4b745u; __android_log_print(ANDROID_LOG_DEBUG, "DebugLog", "Unable to set color key.\r\n"); r0 = 0;
-L_4b744: RC_BLOCK(0x4b744u);
-  /*4b744*/ r0 = r4;
-  /*4b746*/ { r14 = B + 0x4b74bu; swd_surface_free(r0); r0 = 0; }
-L_4b74a: RC_BLOCK(0x4b74au);
-  /*4b74a*/ { uint32_t r_ = 0x0u; NZ(r_); r0 = r_; }
-  /*4b74c*/ { RC_TICK(); goto L_4b722; }
-L_4b74e: RC_BLOCK(0x4b74eu);
-L_4b752: RC_BLOCK(0x4b752u);
-  /*4b752*/ /* =4b770 */ r3 = 0xffffeb44u;
-  /*4b754*/ /* =4b778 */ r1 = 0x8de2au;
-  /*4b756*/ r1 = r1 + (B + 0x4b75au);
-  /*4b758*/ r2 = r0;
-  /*4b75c*/ r0 = 0;
-  /*4b75e*/ r14 = B + 0x4b763u; __android_log_print(ANDROID_LOG_DEBUG, "DebugLog", "Unable to create surface: %s.\r\n", SDL_GetError()); r0 = 0;
-L_4b762: RC_BLOCK(0x4b762u);
-  /*4b762*/ r0 = r4;
-  /*4b764*/ { RC_TICK(); goto L_4b722; }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -1236,13 +923,13 @@ L_4b7d0: RC_BLOCK(0x4b7d0u);
   /*4b7fe*/ r6 = LD32((r0 + 0x1f8u));
   /*4b802*/ (void)ADDS(r5, ~r6, 1);
   /*4b804*/ if ((fn != fv)) { goto L_4b824; }
-  /*4b806*/ r0 = LD32((r0 + 0x1e4u));
-  /*4b80a*/ if (r0 == 0) goto L_4b81c;
-  /*4b80c*/ r7 = swd_surface_width(r0);
+  /*4b806*/ const SDL_Surface* icon = swd_display_icon(10u);
+  /*4b80a*/ if (!icon) goto L_4b81c;
+  /*4b80c*/ r7 = icon ? (uint32_t)icon->w : 0;
   /*4b80e*/ r2 = r2 + r7;
   /*4b810*/ (void)ADDS(r3, ~r2, 1);
   /*4b812*/ if ((!fz && fn == fv)) { goto L_4b824; }
-  /*4b814*/ r3 = swd_surface_height(r0);
+  /*4b814*/ r3 = icon ? (uint32_t)icon->h : 0;
   /*4b816*/ r6 = r6 + r3;
   /*4b818*/ (void)ADDS(r5, ~r6, 1);
   /*4b81a*/ if ((!fz && fn == fv)) { goto L_4b824; }
@@ -1308,12 +995,12 @@ L_4b86c: RC_BLOCK(0x4b86cu);
   /*4b88e*/ r6 = LD32((r0 + 0x2e0u));
   /*4b892*/ (void)ADDS(r1, ~r6, 1);
   /*4b894*/ if ((fn != fv)) { goto L_4b8ba; }
-  /*4b896*/ r12 = LD32((r0 + 0x21cu));
-  /*4b89a*/ r7 = swd_surface_width(r12);
+  /*4b896*/ const SDL_Surface* icon = swd_display_icon(19u);
+  /*4b89a*/ r7 = icon ? (uint32_t)icon->w : 0;
   /*4b89e*/ r3 = r3 + r7;
   /*4b8a0*/ (void)ADDS(r2, ~r3, 1);
   /*4b8a2*/ if ((!fz && fn == fv)) { goto L_4b8ba; }
-  /*4b8a4*/ r3 = swd_surface_height(r12);
+  /*4b8a4*/ r3 = icon ? (uint32_t)icon->h : 0;
   /*4b8a8*/ r6 = r6 + r3;
   /*4b8aa*/ (void)ADDS(r1, ~r6, 1);
   /*4b8ac*/ if ((!fz && fn == fv)) { goto L_4b8ba; }
@@ -1371,12 +1058,12 @@ L_4b8e4: RC_BLOCK(0x4b8e4u);
   /*4b906*/ r6 = LD32((r0 + 0x2e8u));
   /*4b90a*/ (void)ADDS(r1, ~r6, 1);
   /*4b90c*/ if ((fn != fv)) { goto L_4b932; }
-  /*4b90e*/ r12 = LD32((r0 + 0x224u));
-  /*4b912*/ r7 = swd_surface_width(r12);
+  /*4b90e*/ const SDL_Surface* icon = swd_display_icon(21u);
+  /*4b912*/ r7 = icon ? (uint32_t)icon->w : 0;
   /*4b916*/ r3 = r3 + r7;
   /*4b918*/ (void)ADDS(r2, ~r3, 1);
   /*4b91a*/ if ((!fz && fn == fv)) { goto L_4b932; }
-  /*4b91c*/ r3 = swd_surface_height(r12);
+  /*4b91c*/ r3 = icon ? (uint32_t)icon->h : 0;
   /*4b920*/ r6 = r6 + r3;
   /*4b922*/ (void)ADDS(r1, ~r6, 1);
   /*4b924*/ if ((!fz && fn == fv)) { goto L_4b932; }
@@ -1434,12 +1121,12 @@ L_4b95c: RC_BLOCK(0x4b95cu);
   /*4b97e*/ r6 = LD32((r0 + 0x200u));
   /*4b982*/ (void)ADDS(r1, ~r6, 1);
   /*4b984*/ if ((fn != fv)) { goto L_4b9aa; }
-  /*4b986*/ r12 = LD32((r0 + 0x1ecu));
-  /*4b98a*/ r7 = swd_surface_width(r12);
+  /*4b986*/ const SDL_Surface* icon = swd_display_icon(13u);
+  /*4b98a*/ r7 = icon ? (uint32_t)icon->w : 0;
   /*4b98e*/ r3 = r3 + r7;
   /*4b990*/ (void)ADDS(r2, ~r3, 1);
   /*4b992*/ if ((!fz && fn == fv)) { goto L_4b9aa; }
-  /*4b994*/ r3 = swd_surface_height(r12);
+  /*4b994*/ r3 = icon ? (uint32_t)icon->h : 0;
   /*4b998*/ r6 = r6 + r3;
   /*4b99a*/ (void)ADDS(r1, ~r6, 1);
   /*4b99c*/ if ((!fz && fn == fv)) { goto L_4b9aa; }
@@ -1498,12 +1185,12 @@ L_4b9d4: RC_BLOCK(0x4b9d4u);
   /*4b9f8*/ r0 = LD32((r0 + 0x208u));
   /*4b9fc*/ (void)ADDS(r1, ~r0, 1);
   /*4b9fe*/ if ((fn != fv)) { goto L_4ba28; }
-  /*4ba00*/ r6 = LD32((r5 + 0x20cu));
-  /*4ba04*/ r7 = swd_surface_width(r6);
+  /*4ba00*/ const SDL_Surface* icon = swd_display_icon(15u);
+  /*4ba04*/ r7 = icon ? (uint32_t)icon->w : 0;
   /*4ba06*/ r3 = r3 + r7;
   /*4ba08*/ (void)ADDS(r2, ~r3, 1);
   /*4ba0a*/ if ((!fz && fn == fv)) { goto L_4ba28; }
-  /*4ba0c*/ r3 = swd_surface_height(r6);
+  /*4ba0c*/ r3 = icon ? (uint32_t)icon->h : 0;
   /*4ba0e*/ r0 = r0 + r3;
   /*4ba10*/ (void)ADDS(r1, ~r0, 1);
   /*4ba12*/ if ((!fz && fn == fv)) { goto L_4ba28; }
@@ -1563,12 +1250,12 @@ L_4ba58: RC_BLOCK(0x4ba58u);
   /*4ba7a*/ r6 = LD32((r0 + 0x2d8u));
   /*4ba7e*/ (void)ADDS(r1, ~r6, 1);
   /*4ba80*/ if ((fn != fv)) { goto L_4baa6; }
-  /*4ba82*/ r12 = LD32((r0 + 0x214u));
-  /*4ba86*/ r7 = swd_surface_width(r12);
+  /*4ba82*/ const SDL_Surface* icon = swd_display_icon(17u);
+  /*4ba86*/ r7 = icon ? (uint32_t)icon->w : 0;
   /*4ba8a*/ r3 = r3 + r7;
   /*4ba8c*/ (void)ADDS(r2, ~r3, 1);
   /*4ba8e*/ if ((!fz && fn == fv)) { goto L_4baa6; }
-  /*4ba90*/ r3 = swd_surface_height(r12);
+  /*4ba90*/ r3 = icon ? (uint32_t)icon->h : 0;
   /*4ba94*/ r6 = r6 + r3;
   /*4ba96*/ (void)ADDS(r1, ~r6, 1);
   /*4ba98*/ if ((!fz && fn == fv)) { goto L_4baa6; }
@@ -1626,12 +1313,12 @@ L_4bad0: RC_BLOCK(0x4bad0u);
   /*4baf2*/ r6 = LD32((r0 + 0x230u));
   /*4baf6*/ (void)ADDS(r1, ~r6, 1);
   /*4baf8*/ if ((fn != fv)) { goto L_4bb1e; }
-  /*4bafa*/ r12 = LD32((r0 + 0x238u));
-  /*4bafe*/ r7 = swd_surface_width(r12);
+  /*4bafa*/ const SDL_Surface* icon = swd_display_icon(29u);
+  /*4bafe*/ r7 = icon ? (uint32_t)icon->w : 0;
   /*4bb02*/ r3 = r3 + r7;
   /*4bb04*/ (void)ADDS(r2, ~r3, 1);
   /*4bb06*/ if ((!fz && fn == fv)) { goto L_4bb1e; }
-  /*4bb08*/ r3 = swd_surface_height(r12);
+  /*4bb08*/ r3 = icon ? (uint32_t)icon->h : 0;
   /*4bb0c*/ r6 = r6 + r3;
   /*4bb0e*/ (void)ADDS(r1, ~r6, 1);
   /*4bb10*/ if ((!fz && fn == fv)) { goto L_4bb1e; }
@@ -1689,12 +1376,12 @@ L_4bb48: RC_BLOCK(0x4bb48u);
   /*4bb6a*/ r6 = LD32((r0 + 0x244u));
   /*4bb6e*/ (void)ADDS(r1, ~r6, 1);
   /*4bb70*/ if ((fn != fv)) { goto L_4bb96; }
-  /*4bb72*/ r12 = LD32((r0 + 0x24cu));
-  /*4bb76*/ r7 = swd_surface_width(r12);
+  /*4bb72*/ const SDL_Surface* icon = swd_display_icon(31u);
+  /*4bb76*/ r7 = icon ? (uint32_t)icon->w : 0;
   /*4bb7a*/ r3 = r3 + r7;
   /*4bb7c*/ (void)ADDS(r2, ~r3, 1);
   /*4bb7e*/ if ((!fz && fn == fv)) { goto L_4bb96; }
-  /*4bb80*/ r3 = swd_surface_height(r12);
+  /*4bb80*/ r3 = icon ? (uint32_t)icon->h : 0;
   /*4bb84*/ r6 = r6 + r3;
   /*4bb86*/ (void)ADDS(r1, ~r6, 1);
   /*4bb88*/ if ((!fz && fn == fv)) { goto L_4bb96; }
@@ -1752,12 +1439,12 @@ L_4bbc0: RC_BLOCK(0x4bbc0u);
   /*4bbe2*/ r6 = LD32((r0 + 0x28cu));
   /*4bbe6*/ (void)ADDS(r1, ~r6, 1);
   /*4bbe8*/ if ((fn != fv)) { goto L_4bc0e; }
-  /*4bbea*/ r12 = LD32((r0 + 0x290u));
-  /*4bbee*/ r7 = swd_surface_width(r12);
+  /*4bbea*/ const SDL_Surface* icon = swd_display_icon(33u);
+  /*4bbee*/ r7 = icon ? (uint32_t)icon->w : 0;
   /*4bbf2*/ r3 = r3 + r7;
   /*4bbf4*/ (void)ADDS(r2, ~r3, 1);
   /*4bbf6*/ if ((!fz && fn == fv)) { goto L_4bc0e; }
-  /*4bbf8*/ r3 = swd_surface_height(r12);
+  /*4bbf8*/ r3 = icon ? (uint32_t)icon->h : 0;
   /*4bbfc*/ r6 = r6 + r3;
   /*4bbfe*/ (void)ADDS(r1, ~r6, 1);
   /*4bc00*/ if ((!fz && fn == fv)) { goto L_4bc0e; }
@@ -1815,12 +1502,12 @@ L_4bc38: RC_BLOCK(0x4bc38u);
   /*4bc5a*/ r6 = LD32((r0 + 0x29cu));
   /*4bc5e*/ (void)ADDS(r1, ~r6, 1);
   /*4bc60*/ if ((fn != fv)) { goto L_4bc86; }
-  /*4bc62*/ r12 = LD32((r0 + 0x2a4u));
-  /*4bc66*/ r7 = swd_surface_width(r12);
+  /*4bc62*/ const SDL_Surface* icon = swd_display_icon(35u);
+  /*4bc66*/ r7 = icon ? (uint32_t)icon->w : 0;
   /*4bc6a*/ r3 = r3 + r7;
   /*4bc6c*/ (void)ADDS(r2, ~r3, 1);
   /*4bc6e*/ if ((!fz && fn == fv)) { goto L_4bc86; }
-  /*4bc70*/ r3 = swd_surface_height(r12);
+  /*4bc70*/ r3 = icon ? (uint32_t)icon->h : 0;
   /*4bc74*/ r6 = r6 + r3;
   /*4bc76*/ (void)ADDS(r1, ~r6, 1);
   /*4bc78*/ if ((!fz && fn == fv)) { goto L_4bc86; }
@@ -1878,12 +1565,12 @@ L_4bcb0: RC_BLOCK(0x4bcb0u);
   /*4bcd2*/ r6 = LD32((r0 + 0x2b0u));
   /*4bcd6*/ (void)ADDS(r1, ~r6, 1);
   /*4bcd8*/ if ((fn != fv)) { goto L_4bcfe; }
-  /*4bcda*/ r12 = LD32((r0 + 0x2b8u));
-  /*4bcde*/ r7 = swd_surface_width(r12);
+  /*4bcda*/ const SDL_Surface* icon = swd_display_icon(37u);
+  /*4bcde*/ r7 = icon ? (uint32_t)icon->w : 0;
   /*4bce2*/ r3 = r3 + r7;
   /*4bce4*/ (void)ADDS(r2, ~r3, 1);
   /*4bce6*/ if ((!fz && fn == fv)) { goto L_4bcfe; }
-  /*4bce8*/ r3 = swd_surface_height(r12);
+  /*4bce8*/ r3 = icon ? (uint32_t)icon->h : 0;
   /*4bcec*/ r6 = r6 + r3;
   /*4bcee*/ (void)ADDS(r1, ~r6, 1);
   /*4bcf0*/ if ((!fz && fn == fv)) { goto L_4bcfe; }
@@ -1941,12 +1628,12 @@ L_4bd28: RC_BLOCK(0x4bd28u);
   /*4bd4a*/ r6 = LD32((r0 + 0x2c4u));
   /*4bd4e*/ (void)ADDS(r1, ~r6, 1);
   /*4bd50*/ if ((fn != fv)) { goto L_4bd76; }
-  /*4bd52*/ r12 = LD32((r0 + 0x2ccu));
-  /*4bd56*/ r7 = swd_surface_width(r12);
+  /*4bd52*/ const SDL_Surface* icon = swd_display_icon(39u);
+  /*4bd56*/ r7 = icon ? (uint32_t)icon->w : 0;
   /*4bd5a*/ r3 = r3 + r7;
   /*4bd5c*/ (void)ADDS(r2, ~r3, 1);
   /*4bd5e*/ if ((!fz && fn == fv)) { goto L_4bd76; }
-  /*4bd60*/ r3 = swd_surface_height(r12);
+  /*4bd60*/ r3 = icon ? (uint32_t)icon->h : 0;
   /*4bd64*/ r6 = r6 + r3;
   /*4bd66*/ (void)ADDS(r1, ~r6, 1);
   /*4bd68*/ if ((!fz && fn == fv)) { goto L_4bd76; }
@@ -2002,12 +1689,12 @@ L_4bda0: RC_BLOCK(0x4bda0u);
   /*4bdbc*/ r5 = LD32((r0 + 0x258u));
   /*4bdc0*/ (void)ADDS(r1, ~r5, 1);
   /*4bdc2*/ if ((fn != fv)) { goto L_4bde0; }
-  /*4bdc4*/ r0 = LD32((r0 + 0x25cu));
-  /*4bdc8*/ r6 = swd_surface_width(r0);
+  /*4bdc4*/ const SDL_Surface* icon = swd_display_icon(23u);
+  /*4bdc8*/ r6 = icon ? (uint32_t)icon->w : 0;
   /*4bdca*/ r3 = r3 + r6;
   /*4bdcc*/ (void)ADDS(r2, ~r3, 1);
   /*4bdce*/ if ((!fz && fn == fv)) { goto L_4bde0; }
-  /*4bdd0*/ r3 = swd_surface_height(r0);
+  /*4bdd0*/ r3 = icon ? (uint32_t)icon->h : 0;
   /*4bdd2*/ r5 = r5 + r3;
   /*4bdd4*/ (void)ADDS(r1, ~r5, 1);
   /*4bdd6*/ if ((!fz && fn == fv)) { goto L_4bde0; }
@@ -2058,12 +1745,12 @@ L_4be04: RC_BLOCK(0x4be04u);
   /*4be20*/ r5 = LD32((r0 + 0x268u));
   /*4be24*/ (void)ADDS(r1, ~r5, 1);
   /*4be26*/ if ((fn != fv)) { goto L_4be44; }
-  /*4be28*/ r0 = LD32((r0 + 0x26cu));
-  /*4be2c*/ r6 = swd_surface_width(r0);
+  /*4be28*/ const SDL_Surface* icon = swd_display_icon(25u);
+  /*4be2c*/ r6 = icon ? (uint32_t)icon->w : 0;
   /*4be2e*/ r3 = r3 + r6;
   /*4be30*/ (void)ADDS(r2, ~r3, 1);
   /*4be32*/ if ((!fz && fn == fv)) { goto L_4be44; }
-  /*4be34*/ r3 = swd_surface_height(r0);
+  /*4be34*/ r3 = icon ? (uint32_t)icon->h : 0;
   /*4be36*/ r5 = r5 + r3;
   /*4be38*/ (void)ADDS(r1, ~r5, 1);
   /*4be3a*/ if ((!fz && fn == fv)) { goto L_4be44; }
@@ -2114,12 +1801,12 @@ L_4be68: RC_BLOCK(0x4be68u);
   /*4be84*/ r5 = LD32((r0 + 0x278u));
   /*4be88*/ (void)ADDS(r1, ~r5, 1);
   /*4be8a*/ if ((fn != fv)) { goto L_4bea8; }
-  /*4be8c*/ r0 = LD32((r0 + 0x27cu));
-  /*4be90*/ r6 = swd_surface_width(r0);
+  /*4be8c*/ const SDL_Surface* icon = swd_display_icon(27u);
+  /*4be90*/ r6 = icon ? (uint32_t)icon->w : 0;
   /*4be92*/ r3 = r3 + r6;
   /*4be94*/ (void)ADDS(r2, ~r3, 1);
   /*4be96*/ if ((!fz && fn == fv)) { goto L_4bea8; }
-  /*4be98*/ r3 = swd_surface_height(r0);
+  /*4be98*/ r3 = icon ? (uint32_t)icon->h : 0;
   /*4be9a*/ r5 = r5 + r3;
   /*4be9c*/ (void)ADDS(r1, ~r5, 1);
   /*4be9e*/ if ((!fz && fn == fv)) { goto L_4bea8; }
@@ -2244,13 +1931,12 @@ L_4c8e0: RC_BLOCK(0x4c8e0u);
   /*4c8e0*/ { uint32_t r_ = 0x5u; NZ(r_); r3 = r_; }
   /*4c8e2*/ ST32((r4 + 0x1d8u), r3);
 L_4c8e6: RC_BLOCK(0x4c8e6u);
-  /*4c8e6*/ r3 = r4 + (r3 << 2);
+  /*4c8e6*/ SDL_Surface* icon = r3 < SWD_DISPLAY_ANIMATION_FRAMES ? swd_display_icon(r3) : NULL;
   /*4c8ea*/ r0 = r4;
   /*4c8ec*/ r1 = r7;
   /*4c8ee*/ r2 = r6;
-  /*4c8f0*/ r3 = LD32((r3 + 0x1acu));
   /*4c8f4*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v14_ = LD32(a_ + 20u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r14 = v14_; }
-  /*4c8f8*/ EXIT((B + 0x4c885u));
+  /*4c8f8*/ { if (icon) r0 = (uint32_t)swd_surface_draw_at(icon, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4c8fc: RC_BLOCK(0x4c8fcu);
   /*4c8fc*/ r3 = LD32((r4 + 0x1d8u));
   /*4c900*/ (void)ADDS(r3, 0xfffffffbu, 1);
@@ -2374,24 +2060,24 @@ L_4c9c4: RC_BLOCK(0x4c9c4u);
   /*4c9f6*/ if ((!fz && fn == fv)) { goto L_4ca1c; }
   /*4c9f8*/ r0 = r4;
   /*4c9fa*/ r1 = r5;
-  /*4c9fc*/ r3 = LD32((r4 + 0x1acu));
+  /*4c9fc*/ SDL_Surface* icon_4c9fc = swd_display_icon(0u);
   /*4ca00*/ { uint32_t r_ = 0x0u; NZ(r_); r2 = r_; }
   /*4ca02*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v14_ = LD32(a_ + 12u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r14 = v14_; }
-  /*4ca06*/ EXIT((B + 0x4c885u));
+  /*4ca06*/ { if (icon_4c9fc) r0 = (uint32_t)swd_surface_draw_at(icon_4c9fc, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4ca0a: RC_BLOCK(0x4ca0au);
   /*4ca0a*/ r0 = r4;
   /*4ca0c*/ r1 = r5;
-  /*4ca0e*/ r3 = LD32((r4 + 0x1b8u));
+  /*4ca0e*/ SDL_Surface* icon_4ca0e = swd_display_icon(3u);
   /*4ca12*/ { uint32_t r_ = 0x0u; NZ(r_); r2 = r_; }
   /*4ca14*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v14_ = LD32(a_ + 12u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r14 = v14_; }
-  /*4ca18*/ EXIT((B + 0x4c885u));
+  /*4ca18*/ { if (icon_4ca0e) r0 = (uint32_t)swd_surface_draw_at(icon_4ca0e, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4ca1c: RC_BLOCK(0x4ca1cu);
   /*4ca1c*/ r0 = r4;
   /*4ca1e*/ r1 = r5;
-  /*4ca20*/ r3 = LD32((r4 + 0x1b0u));
+  /*4ca20*/ SDL_Surface* icon_4ca20 = swd_display_icon(1u);
   /*4ca24*/ { uint32_t r_ = 0x0u; NZ(r_); r2 = r_; }
   /*4ca26*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v14_ = LD32(a_ + 12u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r14 = v14_; }
-  /*4ca2a*/ EXIT((B + 0x4c885u));
+  /*4ca2a*/ { if (icon_4ca20) r0 = (uint32_t)swd_surface_draw_at(icon_4ca20, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4ca2e: RC_BLOCK(0x4ca2eu);
   /*4ca2e*/ { r14 = B + 0x4ca33u; r0 = SDL_GetTicks(); }
 L_4ca32: RC_BLOCK(0x4ca32u);
@@ -2400,17 +2086,17 @@ L_4ca32: RC_BLOCK(0x4ca32u);
 L_4ca38: RC_BLOCK(0x4ca38u);
   /*4ca38*/ r0 = r4;
   /*4ca3a*/ r1 = r5;
-  /*4ca3c*/ r3 = LD32((r4 + 0x1b4u));
+  /*4ca3c*/ SDL_Surface* icon_4ca3c = swd_display_icon(2u);
   /*4ca40*/ { uint32_t r_ = 0x0u; NZ(r_); r2 = r_; }
   /*4ca42*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v14_ = LD32(a_ + 12u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r14 = v14_; }
-  /*4ca46*/ EXIT((B + 0x4c885u));
+  /*4ca46*/ { if (icon_4ca3c) r0 = (uint32_t)swd_surface_draw_at(icon_4ca3c, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4ca4a: RC_BLOCK(0x4ca4au);
   /*4ca4a*/ r0 = r4;
   /*4ca4c*/ r1 = r5;
-  /*4ca4e*/ r3 = LD32((r4 + 0x1bcu));
+  /*4ca4e*/ SDL_Surface* icon_4ca4e = swd_display_icon(4u);
   /*4ca52*/ { uint32_t r_ = 0x0u; NZ(r_); r2 = r_; }
   /*4ca54*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v14_ = LD32(a_ + 12u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r14 = v14_; }
-  /*4ca58*/ EXIT((B + 0x4c885u));
+  /*4ca58*/ { if (icon_4ca4e) r0 = (uint32_t)swd_surface_draw_at(icon_4ca4e, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2422,7 +2108,6 @@ void swd_f_0004ca5c(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
   if (rc_entry_offset(s, B) != 0x4ca5cu) switch (rc_entry_offset(s, B)) {
-    case 0x4ca74u: goto L_4ca74;
     default: rc_bad_entry(s); return;
   }
 L_4ca5c: RC_BLOCK(0x4ca5cu);
@@ -2431,9 +2116,9 @@ L_4ca5c: RC_BLOCK(0x4ca5cu);
   /*4ca62*/ (void)ADDS(r1, 0xffffffffu, 1);
   /*4ca64*/ r4 = r0;
   /*4ca66*/ if ((fn != fv)) { goto L_4ca7c; }
-  /*4ca68*/ r3 = LD32((r0 + 0x1e4u));
+  /*4ca68*/ SDL_Surface* icon_4ca68 = swd_display_icon(10u);
   /*4ca6c*/ r2 = LD32((r0 + 0x1f8u));
-  /*4ca70*/ r14 = B + 0x4ca75u; CALL(swd_f_0004c884, B + 0x4c885u, B + 0x4ca75u);
+  /*4ca70*/ r14 = B + 0x4ca75u; if (icon_4ca68) r0 = (uint32_t)swd_surface_draw_at(icon_4ca68, (int32_t)r1, (int32_t)r2);
 L_4ca74: RC_BLOCK(0x4ca74u);
   /*4ca74*/ r3 = 0xffffffffu;
   /*4ca78*/ ST32((r4 + 0x1f4u), r3);
@@ -2452,8 +2137,8 @@ void swd_f_0004ca80(rc_state *s) {
 L_4ca80: RC_BLOCK(0x4ca80u);
   /*4ca80*/ ST32((r0 + 0x1f4u), r1);
   /*4ca84*/ ST32((r0 + 0x1f8u), r2);
-  /*4ca88*/ r3 = LD32((r0 + 0x1e4u));
-  /*4ca8c*/ EXIT((B + 0x4c885u));
+  /*4ca88*/ SDL_Surface* icon_4ca88 = swd_display_icon(10u);
+  /*4ca8c*/ { if (icon_4ca88) r0 = (uint32_t)swd_surface_draw_at(icon_4ca88, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2465,7 +2150,6 @@ void swd_f_0004ca90(rc_state *s) {
   RC_SYNC_IN();
   RC_TICK();
   if (rc_entry_offset(s, B) != 0x4ca90u) switch (rc_entry_offset(s, B)) {
-    case 0x4caa8u: goto L_4caa8;
     default: rc_bad_entry(s); return;
   }
 L_4ca90: RC_BLOCK(0x4ca90u);
@@ -2474,9 +2158,9 @@ L_4ca90: RC_BLOCK(0x4ca90u);
   /*4ca96*/ (void)ADDS(r1, 0xffffffffu, 1);
   /*4ca98*/ r4 = r0;
   /*4ca9a*/ if ((fn != fv)) { goto L_4cab0; }
-  /*4ca9c*/ r3 = LD32((r0 + 0x1e8u));
+  /*4ca9c*/ SDL_Surface* icon_4ca9c = swd_display_icon(11u);
   /*4caa0*/ r2 = LD32((r0 + 0x1f8u));
-  /*4caa4*/ r14 = B + 0x4caa9u; CALL(swd_f_0004c884, B + 0x4c885u, B + 0x4caa9u);
+  /*4caa4*/ r14 = B + 0x4caa9u; if (icon_4ca9c) r0 = (uint32_t)swd_surface_draw_at(icon_4ca9c, (int32_t)r1, (int32_t)r2);
 L_4caa8: RC_BLOCK(0x4caa8u);
   /*4caa8*/ r3 = 0xffffffffu;
   /*4caac*/ ST32((r4 + 0x1f4u), r3);
@@ -2495,8 +2179,8 @@ void swd_f_0004cab4(rc_state *s) {
 L_4cab4: RC_BLOCK(0x4cab4u);
   /*4cab4*/ ST32((r0 + 0x1f4u), r1);
   /*4cab8*/ ST32((r0 + 0x1f8u), r2);
-  /*4cabc*/ r3 = LD32((r0 + 0x1e8u));
-  /*4cac0*/ EXIT((B + 0x4c885u));
+  /*4cabc*/ SDL_Surface* icon_4cabc = swd_display_icon(11u);
+  /*4cac0*/ { if (icon_4cabc) r0 = (uint32_t)swd_surface_draw_at(icon_4cabc, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2513,13 +2197,13 @@ L_4cac4: RC_BLOCK(0x4cac4u);
   /*4caca*/ ST32((r0 + 0x2dcu), r1);
   /*4cace*/ ST32((r0 + 0x2e0u), r2);
   /*4cad2*/ if (r4 != 0) goto L_4cae0;
-  /*4cad4*/ r3 = LD32((r0 + 0x21cu));
+  /*4cad4*/ SDL_Surface* icon_4cad4 = swd_display_icon(19u);
   /*4cad8*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cadc*/ EXIT((B + 0x4c885u));
+  /*4cadc*/ { if (icon_4cad4) r0 = (uint32_t)swd_surface_draw_at(icon_4cad4, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4cae0: RC_BLOCK(0x4cae0u);
-  /*4cae0*/ r3 = LD32((r0 + 0x220u));
+  /*4cae0*/ SDL_Surface* icon_4cae0 = swd_display_icon(20u);
   /*4cae4*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cae8*/ EXIT((B + 0x4c885u));
+  /*4cae8*/ { if (icon_4cae0) r0 = (uint32_t)swd_surface_draw_at(icon_4cae0, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2536,13 +2220,13 @@ L_4caec: RC_BLOCK(0x4caecu);
   /*4caf2*/ ST32((r0 + 0x2e4u), r1);
   /*4caf6*/ ST32((r0 + 0x2e8u), r2);
   /*4cafa*/ if (r4 != 0) goto L_4cb08;
-  /*4cafc*/ r3 = LD32((r0 + 0x224u));
+  /*4cafc*/ SDL_Surface* icon_4cafc = swd_display_icon(21u);
   /*4cb00*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cb04*/ EXIT((B + 0x4c885u));
+  /*4cb04*/ { if (icon_4cafc) r0 = (uint32_t)swd_surface_draw_at(icon_4cafc, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4cb08: RC_BLOCK(0x4cb08u);
-  /*4cb08*/ r3 = LD32((r0 + 0x228u));
+  /*4cb08*/ SDL_Surface* icon_4cb08 = swd_display_icon(22u);
   /*4cb0c*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cb10*/ EXIT((B + 0x4c885u));
+  /*4cb10*/ { if (icon_4cb08) r0 = (uint32_t)swd_surface_draw_at(icon_4cb08, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2559,13 +2243,13 @@ L_4cb14: RC_BLOCK(0x4cb14u);
   /*4cb1a*/ ST32((r0 + 0x1fcu), r1);
   /*4cb1e*/ ST32((r0 + 0x200u), r2);
   /*4cb22*/ if (r4 != 0) goto L_4cb30;
-  /*4cb24*/ r3 = LD32((r0 + 0x1ecu));
+  /*4cb24*/ SDL_Surface* icon_4cb24 = swd_display_icon(13u);
   /*4cb28*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cb2c*/ EXIT((B + 0x4c885u));
+  /*4cb2c*/ { if (icon_4cb24) r0 = (uint32_t)swd_surface_draw_at(icon_4cb24, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4cb30: RC_BLOCK(0x4cb30u);
-  /*4cb30*/ r3 = LD32((r0 + 0x1f0u));
+  /*4cb30*/ SDL_Surface* icon_4cb30 = swd_display_icon(14u);
   /*4cb34*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cb38*/ EXIT((B + 0x4c885u));
+  /*4cb38*/ { if (icon_4cb30) r0 = (uint32_t)swd_surface_draw_at(icon_4cb30, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2582,13 +2266,13 @@ L_4cb3c: RC_BLOCK(0x4cb3cu);
   /*4cb42*/ ST32((r0 + 0x204u), r1);
   /*4cb46*/ ST32((r0 + 0x208u), r2);
   /*4cb4a*/ if (r4 != 0) goto L_4cb58;
-  /*4cb4c*/ r3 = LD32((r0 + 0x20cu));
+  /*4cb4c*/ SDL_Surface* icon_4cb4c = swd_display_icon(15u);
   /*4cb50*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cb54*/ EXIT((B + 0x4c885u));
+  /*4cb54*/ { if (icon_4cb4c) r0 = (uint32_t)swd_surface_draw_at(icon_4cb4c, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4cb58: RC_BLOCK(0x4cb58u);
-  /*4cb58*/ r3 = LD32((r0 + 0x210u));
+  /*4cb58*/ SDL_Surface* icon_4cb58 = swd_display_icon(16u);
   /*4cb5c*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cb60*/ EXIT((B + 0x4c885u));
+  /*4cb60*/ { if (icon_4cb58) r0 = (uint32_t)swd_surface_draw_at(icon_4cb58, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2605,13 +2289,13 @@ L_4cb64: RC_BLOCK(0x4cb64u);
   /*4cb6a*/ ST32((r0 + 0x2d4u), r1);
   /*4cb6e*/ ST32((r0 + 0x2d8u), r2);
   /*4cb72*/ if (r4 != 0) goto L_4cb80;
-  /*4cb74*/ r3 = LD32((r0 + 0x214u));
+  /*4cb74*/ SDL_Surface* icon_4cb74 = swd_display_icon(17u);
   /*4cb78*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cb7c*/ EXIT((B + 0x4c885u));
+  /*4cb7c*/ { if (icon_4cb74) r0 = (uint32_t)swd_surface_draw_at(icon_4cb74, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4cb80: RC_BLOCK(0x4cb80u);
-  /*4cb80*/ r3 = LD32((r0 + 0x218u));
+  /*4cb80*/ SDL_Surface* icon_4cb80 = swd_display_icon(18u);
   /*4cb84*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cb88*/ EXIT((B + 0x4c885u));
+  /*4cb88*/ { if (icon_4cb80) r0 = (uint32_t)swd_surface_draw_at(icon_4cb80, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2628,13 +2312,13 @@ L_4cb8c: RC_BLOCK(0x4cb8cu);
   /*4cb92*/ ST32((r0 + 0x22cu), r1);
   /*4cb96*/ ST32((r0 + 0x230u), r2);
   /*4cb9a*/ if (r4 != 0) goto L_4cba8;
-  /*4cb9c*/ r3 = LD32((r0 + 0x238u));
+  /*4cb9c*/ SDL_Surface* icon_4cb9c = swd_display_icon(29u);
   /*4cba0*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cba4*/ EXIT((B + 0x4c885u));
+  /*4cba4*/ { if (icon_4cb9c) r0 = (uint32_t)swd_surface_draw_at(icon_4cb9c, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4cba8: RC_BLOCK(0x4cba8u);
-  /*4cba8*/ r3 = LD32((r0 + 0x23cu));
+  /*4cba8*/ SDL_Surface* icon_4cba8 = swd_display_icon(30u);
   /*4cbac*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cbb0*/ EXIT((B + 0x4c885u));
+  /*4cbb0*/ { if (icon_4cba8) r0 = (uint32_t)swd_surface_draw_at(icon_4cba8, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2651,13 +2335,13 @@ L_4cbb4: RC_BLOCK(0x4cbb4u);
   /*4cbba*/ ST32((r0 + 0x240u), r1);
   /*4cbbe*/ ST32((r0 + 0x244u), r2);
   /*4cbc2*/ if (r4 != 0) goto L_4cbd0;
-  /*4cbc4*/ r3 = LD32((r0 + 0x24cu));
+  /*4cbc4*/ SDL_Surface* icon_4cbc4 = swd_display_icon(31u);
   /*4cbc8*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cbcc*/ EXIT((B + 0x4c885u));
+  /*4cbcc*/ { if (icon_4cbc4) r0 = (uint32_t)swd_surface_draw_at(icon_4cbc4, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4cbd0: RC_BLOCK(0x4cbd0u);
-  /*4cbd0*/ r3 = LD32((r0 + 0x250u));
+  /*4cbd0*/ SDL_Surface* icon_4cbd0 = swd_display_icon(32u);
   /*4cbd4*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cbd8*/ EXIT((B + 0x4c885u));
+  /*4cbd8*/ { if (icon_4cbd0) r0 = (uint32_t)swd_surface_draw_at(icon_4cbd0, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2674,13 +2358,13 @@ L_4cbdc: RC_BLOCK(0x4cbdcu);
   /*4cbe2*/ ST32((r0 + 0x288u), r1);
   /*4cbe6*/ ST32((r0 + 0x28cu), r2);
   /*4cbea*/ if (r4 != 0) goto L_4cbf8;
-  /*4cbec*/ r3 = LD32((r0 + 0x290u));
+  /*4cbec*/ SDL_Surface* icon_4cbec = swd_display_icon(33u);
   /*4cbf0*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cbf4*/ EXIT((B + 0x4c885u));
+  /*4cbf4*/ { if (icon_4cbec) r0 = (uint32_t)swd_surface_draw_at(icon_4cbec, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4cbf8: RC_BLOCK(0x4cbf8u);
-  /*4cbf8*/ r3 = LD32((r0 + 0x294u));
+  /*4cbf8*/ SDL_Surface* icon_4cbf8 = swd_display_icon(34u);
   /*4cbfc*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cc00*/ EXIT((B + 0x4c885u));
+  /*4cc00*/ { if (icon_4cbf8) r0 = (uint32_t)swd_surface_draw_at(icon_4cbf8, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2697,13 +2381,13 @@ L_4cc04: RC_BLOCK(0x4cc04u);
   /*4cc0a*/ ST32((r0 + 0x298u), r1);
   /*4cc0e*/ ST32((r0 + 0x29cu), r2);
   /*4cc12*/ if (r4 != 0) goto L_4cc20;
-  /*4cc14*/ r3 = LD32((r0 + 0x2a4u));
+  /*4cc14*/ SDL_Surface* icon_4cc14 = swd_display_icon(35u);
   /*4cc18*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cc1c*/ EXIT((B + 0x4c885u));
+  /*4cc1c*/ { if (icon_4cc14) r0 = (uint32_t)swd_surface_draw_at(icon_4cc14, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4cc20: RC_BLOCK(0x4cc20u);
-  /*4cc20*/ r3 = LD32((r0 + 0x2a8u));
+  /*4cc20*/ SDL_Surface* icon_4cc20 = swd_display_icon(36u);
   /*4cc24*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cc28*/ EXIT((B + 0x4c885u));
+  /*4cc28*/ { if (icon_4cc20) r0 = (uint32_t)swd_surface_draw_at(icon_4cc20, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2720,13 +2404,13 @@ L_4cc2c: RC_BLOCK(0x4cc2cu);
   /*4cc32*/ ST32((r0 + 0x2acu), r1);
   /*4cc36*/ ST32((r0 + 0x2b0u), r2);
   /*4cc3a*/ if (r4 != 0) goto L_4cc48;
-  /*4cc3c*/ r3 = LD32((r0 + 0x2b8u));
+  /*4cc3c*/ SDL_Surface* icon_4cc3c = swd_display_icon(37u);
   /*4cc40*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cc44*/ EXIT((B + 0x4c885u));
+  /*4cc44*/ { if (icon_4cc3c) r0 = (uint32_t)swd_surface_draw_at(icon_4cc3c, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4cc48: RC_BLOCK(0x4cc48u);
-  /*4cc48*/ r3 = LD32((r0 + 0x2bcu));
+  /*4cc48*/ SDL_Surface* icon_4cc48 = swd_display_icon(38u);
   /*4cc4c*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cc50*/ EXIT((B + 0x4c885u));
+  /*4cc50*/ { if (icon_4cc48) r0 = (uint32_t)swd_surface_draw_at(icon_4cc48, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2743,13 +2427,13 @@ L_4cc54: RC_BLOCK(0x4cc54u);
   /*4cc5a*/ ST32((r0 + 0x2c0u), r1);
   /*4cc5e*/ ST32((r0 + 0x2c4u), r2);
   /*4cc62*/ if (r4 != 0) goto L_4cc70;
-  /*4cc64*/ r3 = LD32((r0 + 0x2ccu));
+  /*4cc64*/ SDL_Surface* icon_4cc64 = swd_display_icon(39u);
   /*4cc68*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cc6c*/ EXIT((B + 0x4c885u));
+  /*4cc6c*/ { if (icon_4cc64) r0 = (uint32_t)swd_surface_draw_at(icon_4cc64, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4cc70: RC_BLOCK(0x4cc70u);
-  /*4cc70*/ r3 = LD32((r0 + 0x2d0u));
+  /*4cc70*/ SDL_Surface* icon_4cc70 = swd_display_icon(40u);
   /*4cc74*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cc78*/ EXIT((B + 0x4c885u));
+  /*4cc78*/ { if (icon_4cc70) r0 = (uint32_t)swd_surface_draw_at(icon_4cc70, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2766,13 +2450,13 @@ L_4cc7c: RC_BLOCK(0x4cc7cu);
   /*4cc82*/ ST32((r0 + 0x254u), r1);
   /*4cc86*/ ST32((r0 + 0x258u), r2);
   /*4cc8a*/ if (r4 == 0) goto L_4cc98;
-  /*4cc8c*/ r3 = LD32((r0 + 0x25cu));
+  /*4cc8c*/ SDL_Surface* icon_4cc8c = swd_display_icon(23u);
   /*4cc90*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cc94*/ EXIT((B + 0x4c885u));
+  /*4cc94*/ { if (icon_4cc8c) r0 = (uint32_t)swd_surface_draw_at(icon_4cc8c, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4cc98: RC_BLOCK(0x4cc98u);
-  /*4cc98*/ r3 = LD32((r0 + 0x260u));
+  /*4cc98*/ SDL_Surface* icon_4cc98 = swd_display_icon(24u);
   /*4cc9c*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cca0*/ EXIT((B + 0x4c885u));
+  /*4cca0*/ { if (icon_4cc98) r0 = (uint32_t)swd_surface_draw_at(icon_4cc98, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2789,13 +2473,13 @@ L_4cca4: RC_BLOCK(0x4cca4u);
   /*4ccaa*/ ST32((r0 + 0x264u), r1);
   /*4ccae*/ ST32((r0 + 0x268u), r2);
   /*4ccb2*/ if (r4 == 0) goto L_4ccc0;
-  /*4ccb4*/ r3 = LD32((r0 + 0x26cu));
+  /*4ccb4*/ SDL_Surface* icon_4ccb4 = swd_display_icon(25u);
   /*4ccb8*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4ccbc*/ EXIT((B + 0x4c885u));
+  /*4ccbc*/ { if (icon_4ccb4) r0 = (uint32_t)swd_surface_draw_at(icon_4ccb4, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4ccc0: RC_BLOCK(0x4ccc0u);
-  /*4ccc0*/ r3 = LD32((r0 + 0x270u));
+  /*4ccc0*/ SDL_Surface* icon_4ccc0 = swd_display_icon(26u);
   /*4ccc4*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4ccc8*/ EXIT((B + 0x4c885u));
+  /*4ccc8*/ { if (icon_4ccc0) r0 = (uint32_t)swd_surface_draw_at(icon_4ccc0, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -2812,39 +2496,13 @@ L_4cccc: RC_BLOCK(0x4ccccu);
   /*4ccd2*/ ST32((r0 + 0x274u), r1);
   /*4ccd6*/ ST32((r0 + 0x278u), r2);
   /*4ccda*/ if (r4 == 0) goto L_4cce8;
-  /*4ccdc*/ r3 = LD32((r0 + 0x27cu));
+  /*4ccdc*/ SDL_Surface* icon_4ccdc = swd_display_icon(27u);
   /*4cce0*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4cce4*/ EXIT((B + 0x4c885u));
+  /*4cce4*/ { if (icon_4ccdc) r0 = (uint32_t)swd_surface_draw_at(icon_4ccdc, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4cce8: RC_BLOCK(0x4cce8u);
-  /*4cce8*/ r3 = LD32((r0 + 0x280u));
+  /*4cce8*/ SDL_Surface* icon_4cce8 = swd_display_icon(28u);
   /*4ccec*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 0x4u); uint32_t v_ = LD32(a_); sp = w_; r4 = v_; }
-  /*4ccf0*/ EXIT((B + 0x4c885u));
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
-/* _ZN8SDL_SS2D11LockSurfaceEv */
-void swd_f_0004cd2c(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-L_4cd2c: RC_BLOCK(0x4cd2cu);
-  /*4cd2c*/ r0 = LD32((r0 + 0x4u));
-  /*4cd2e*/ { r0 = (uint32_t)swd_surface_lock(r0); EXIT(r14); }
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
-/* _ZN8SDL_SS2D13UnlockSurfaceEv */
-void swd_f_0004cd34(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-L_4cd34: RC_BLOCK(0x4cd34u);
-  /*4cd34*/ r0 = LD32((r0 + 0x4u));
-  /*4cd36*/ { swd_surface_unlock(r0); r0 = 0; EXIT(r14); }
+  /*4ccf0*/ { if (icon_4cce8) r0 = (uint32_t)swd_surface_draw_at(icon_4cce8, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -3492,38 +3150,6 @@ L_exit:
   rc_set_pc(s, npc);
 }
 
-/* _ZN11BannerClassD1Ev */
-void swd_f_0004d7bc(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-  if (rc_entry_offset(s, B) != 0x4d7bcu) switch (rc_entry_offset(s, B)) {
-    case 0x4d7d2u: goto L_4d7d2;
-    default: rc_bad_entry(s); return;
-  }
-L_4d7bc: RC_BLOCK(0x4d7bcu);
-  /*4d7bc*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); sp = w_; }
-  /*4d7be*/ r5 = r0;
-  /*4d7c0*/ r3 = LD32((r0 + 0x2cu));
-  /*4d7c2*/ (void)ADDS(r3, 0xffffffffu, 1);
-  /*4d7c4*/ if ((fz || fn != fv)) { goto L_4d7d6; }
-  /*4d7c6*/ { uint32_t r_ = 0x0u; NZ(r_); r4 = r_; }
-L_4d7c8: RC_BLOCK(0x4d7c8u);
-  /*4d7c8*/ r0 = LD32((r5 + r4));
-  /*4d7ca*/ r4 = ADDS(r4, 0x4u, 0);
-  /*4d7cc*/ if (r0 == 0) goto L_4d7d2;
-  /*4d7ce*/ { r14 = B + 0x4d7d3u; swd_surface_free(r0); r0 = 0; }
-L_4d7d2: RC_BLOCK(0x4d7d2u);
-  /*4d7d2*/ (void)ADDS(r4, 0xffffffe3u, 1);
-  /*4d7d4*/ if (!fz) { { RC_TICK(); goto L_4d7c8; } }
-L_4d7d6: RC_BLOCK(0x4d7d6u);
-  /*4d7d6*/ r0 = r5;
-  /*4d7d8*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
 /* _ZN8SDL_SS2DD1Ev */
 void swd_f_0004d7dc(rc_state *s) {
   RC_LOCALS(swd_base);
@@ -3574,25 +3200,24 @@ void swd_f_0004d814(rc_state *s) {
   RC_TICK();
   if (rc_entry_offset(s, B) != 0x4d814u) switch (rc_entry_offset(s, B)) {
     case 0x4d842u: goto L_4d842;
-    case 0x4d850u: goto L_4d850;
     default: rc_bad_entry(s); return;
   }
 L_4d814: RC_BLOCK(0x4d814u);
   /*4d814*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); sp = w_; }
   /*4d816*/ r4 = r0;
-  /*4d818*/ r3 = LD32((r0 + 0x0u));
+  /*4d818*/ r3 = swd_display_banner(0u) != NULL;
   /*4d81a*/ if (r3 == 0) goto L_4d836;
-  /*4d81c*/ r3 = LD32((r0 + 0x4u));
+  /*4d81c*/ r3 = swd_display_banner(1u) != NULL;
   /*4d81e*/ if (r3 == 0) goto L_4d872;
-  /*4d820*/ r3 = LD32((r0 + 0x8u));
+  /*4d820*/ r3 = swd_display_banner(2u) != NULL;
   /*4d822*/ if (r3 == 0) goto L_4d876;
-  /*4d824*/ r3 = LD32((r0 + 0xcu));
+  /*4d824*/ r3 = swd_display_banner(3u) != NULL;
   /*4d826*/ if (r3 == 0) goto L_4d87a;
-  /*4d828*/ r3 = LD32((r0 + 0x10u));
+  /*4d828*/ r3 = swd_display_banner(4u) != NULL;
   /*4d82a*/ if (r3 == 0) goto L_4d87e;
-  /*4d82c*/ r3 = LD32((r0 + 0x14u));
+  /*4d82c*/ r3 = swd_display_banner(5u) != NULL;
   /*4d82e*/ if (r3 == 0) goto L_4d882;
-  /*4d830*/ r3 = LD32((r0 + 0x18u));
+  /*4d830*/ r3 = swd_display_banner(6u) != NULL;
   /*4d832*/ if (r3 == 0) goto L_4d886;
 L_4d834: RC_BLOCK(0x4d834u);
   /*4d834*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
@@ -3609,10 +3234,9 @@ L_4d842: RC_BLOCK(0x4d842u);
   /*4d846*/ r0 = r3;
   /*4d848*/ r0 = r0 + (B + 0x4d84cu);
   /*4d84a*/ r0 = LD32((r0 + 0x0u));
-  /*4d84c*/ r14 = B + 0x4d851u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4d851u);
+  /*4d84c*/ r14 = B + 0x4d851u; swd_load_display_banner(r5, (const char*)swd_game_pointer(m, r1));
 L_4d850: RC_BLOCK(0x4d850u);
   /*4d850*/ { uint32_t r_ = 0x1u; NZ(r_); r1 = r_; }
-  /*4d852*/ ST32((r4 + (r5 << 2)), r0);
   /*4d856*/ r2 = LD32((r4 + 0x2cu));
   /*4d858*/ r3 = LD32((r4 + 0x38u));
   /*4d85a*/ r2 = r2 + r1;
@@ -3676,70 +3300,38 @@ void swd_f_0004d898(rc_state *s) {
     case 0x4d9e0u: goto L_4d9e0;
     case 0x4dac2u: goto L_4dac2;
     case 0x4daf6u: goto L_4daf6;
-    case 0x4db2au: goto L_4db2a;
     case 0x4db8au: goto L_4db8a;
     case 0x4dc6au: goto L_4dc6a;
-    case 0x4dc72u: goto L_4dc72;
     case 0x4dc82u: goto L_4dc82;
-    case 0x4dc8au: goto L_4dc8a;
     case 0x4dc9au: goto L_4dc9a;
-    case 0x4dca2u: goto L_4dca2;
     case 0x4dcb2u: goto L_4dcb2;
-    case 0x4dcbau: goto L_4dcba;
     case 0x4dccau: goto L_4dcca;
-    case 0x4dcd2u: goto L_4dcd2;
     case 0x4dce2u: goto L_4dce2;
-    case 0x4dceau: goto L_4dcea;
     case 0x4dcfau: goto L_4dcfa;
-    case 0x4dd02u: goto L_4dd02;
     case 0x4dd12u: goto L_4dd12;
-    case 0x4dd1au: goto L_4dd1a;
     case 0x4dd2au: goto L_4dd2a;
-    case 0x4dd32u: goto L_4dd32;
     case 0x4dd42u: goto L_4dd42;
-    case 0x4dd4au: goto L_4dd4a;
     case 0x4dd5au: goto L_4dd5a;
-    case 0x4dd62u: goto L_4dd62;
     case 0x4dd72u: goto L_4dd72;
-    case 0x4dd7au: goto L_4dd7a;
     case 0x4dd8au: goto L_4dd8a;
-    case 0x4dd92u: goto L_4dd92;
     case 0x4dda2u: goto L_4dda2;
-    case 0x4ddaau: goto L_4ddaa;
     case 0x4ddbau: goto L_4ddba;
-    case 0x4ddc2u: goto L_4ddc2;
     case 0x4ddd2u: goto L_4ddd2;
-    case 0x4dddau: goto L_4ddda;
     case 0x4ddeau: goto L_4ddea;
-    case 0x4ddf2u: goto L_4ddf2;
     case 0x4de02u: goto L_4de02;
-    case 0x4de0au: goto L_4de0a;
     case 0x4de1au: goto L_4de1a;
-    case 0x4de22u: goto L_4de22;
     case 0x4de32u: goto L_4de32;
-    case 0x4de3au: goto L_4de3a;
     case 0x4de4au: goto L_4de4a;
-    case 0x4de52u: goto L_4de52;
     case 0x4de62u: goto L_4de62;
-    case 0x4de6au: goto L_4de6a;
     case 0x4de7au: goto L_4de7a;
-    case 0x4de82u: goto L_4de82;
     case 0x4de92u: goto L_4de92;
-    case 0x4de9au: goto L_4de9a;
     case 0x4deaau: goto L_4deaa;
-    case 0x4deb2u: goto L_4deb2;
     case 0x4dec2u: goto L_4dec2;
-    case 0x4decau: goto L_4deca;
     case 0x4dedau: goto L_4deda;
-    case 0x4dee2u: goto L_4dee2;
     case 0x4def2u: goto L_4def2;
-    case 0x4defau: goto L_4defa;
     case 0x4df0au: goto L_4df0a;
-    case 0x4df12u: goto L_4df12;
     case 0x4df22u: goto L_4df22;
-    case 0x4df2au: goto L_4df2a;
     case 0x4df3au: goto L_4df3a;
-    case 0x4df42u: goto L_4df42;
     case 0x4df66u: goto L_4df66;
     case 0x4df86u: goto L_4df86;
     case 0x4dfa6u: goto L_4dfa6;
@@ -3747,25 +3339,15 @@ void swd_f_0004d898(rc_state *s) {
     case 0x4dfe6u: goto L_4dfe6;
     case 0x4dfeau: goto L_4dfea;
     case 0x4dffau: goto L_4dffa;
-    case 0x4e002u: goto L_4e002;
     case 0x4e012u: goto L_4e012;
-    case 0x4e01au: goto L_4e01a;
     case 0x4e02au: goto L_4e02a;
-    case 0x4e032u: goto L_4e032;
     case 0x4e042u: goto L_4e042;
-    case 0x4e04au: goto L_4e04a;
     case 0x4e05au: goto L_4e05a;
-    case 0x4e062u: goto L_4e062;
     case 0x4e072u: goto L_4e072;
-    case 0x4e07au: goto L_4e07a;
     case 0x4e08au: goto L_4e08a;
-    case 0x4e092u: goto L_4e092;
     case 0x4e0a2u: goto L_4e0a2;
-    case 0x4e0aau: goto L_4e0aa;
     case 0x4e0bau: goto L_4e0ba;
-    case 0x4e0c2u: goto L_4e0c2;
     case 0x4e0d2u: goto L_4e0d2;
-    case 0x4e0dau: goto L_4e0da;
     case 0x4e0e2u: goto L_4e0e2;
     case 0x4e0fau: goto L_4e0fa;
     case 0x4e106u: goto L_4e106;
@@ -4059,14 +3641,14 @@ L_4daf6: RC_BLOCK(0x4daf6u);
   /*4db1e*/ r2 = LD32((r4 + 0x28u));
   /*4db20*/ r4 = 0xff0000u;
   /*4db24*/ ST32((sp + 0x0u), r5);
-  /*4db26*/ r14 = B + 0x4db2bu; CALL(swd_f_0004b6e4, B + 0x4b6e5u, B + 0x4db2bu);
+  /*4db26*/ r14 = B + 0x4db2bu; uint32_t surface_config = LD32(r0);
+  if (!swd_surface_create_back_buffer(swd_game_pointer(m, r3), (int32_t)r1, (int32_t)r2, (int32_t)LD32(surface_config + 0x48u), LD32(surface_config + 0x64u), LD32(surface_config + 0x68u), LD32(surface_config + 0x6cu), LD32(surface_config + 0x70u))) goto L_4e34c;
 L_4db2a: RC_BLOCK(0x4db2au);
   /*4db2a*/ r12 = 0xff00u;
   /*4db2e*/ r3 = 0xff000000u;
   /*4db32*/ { uint32_t r_ = 0x1u; NZ(r_); r2 = r_; }
   /*4db34*/ r1 = 0x2004u;
   /*4db38*/ r1 = (r1 & 0xffffu) | 0x16760000u;
-  /*4db3c*/ ST32((r11 + 0x4u), r0);
   /*4db40*/ r0 = LD32((r11 + 0x0u));
   /*4db44*/ ST32((r0 + 0x60u), r6);
   /*4db46*/ r6 = rc_memory_offset(s, sp) + 0x94u;
@@ -4164,307 +3746,277 @@ L_4dc4c: RC_BLOCK(0x4dc4cu);
 L_4dc6a: RC_BLOCK(0x4dc6au);
   /*4dc6a*/ r1 = r0;
   /*4dc6c*/ r0 = r11;
-  /*4dc6e*/ r14 = B + 0x4dc73u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4dc73u);
+  /*4dc6e*/ r14 = B + 0x4dc73u; swd_load_display_icon(10u, (const char*)swd_game_pointer(m, r1));
 L_4dc72: RC_BLOCK(0x4dc72u);
   /*4dc72*/ /* =4e4a0 */ r1 = 0x8c1f6u;
   /*4dc76*/ r1 = r1 + (B + 0x4dc7au);
-  /*4dc78*/ ST32((r11 + 0x1e4u), r0);
   /*4dc7c*/ r0 = r4;
   /*4dc7e*/ r14 = B + 0x4dc83u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4dc83u);
 L_4dc82: RC_BLOCK(0x4dc82u);
   /*4dc82*/ r1 = r0;
   /*4dc84*/ r0 = r11;
-  /*4dc86*/ r14 = B + 0x4dc8bu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4dc8bu);
+  /*4dc86*/ r14 = B + 0x4dc8bu; swd_load_display_icon(11u, (const char*)swd_game_pointer(m, r1));
 L_4dc8a: RC_BLOCK(0x4dc8au);
   /*4dc8a*/ /* =4e4a4 */ r1 = 0x8c1f2u;
   /*4dc8e*/ r1 = r1 + (B + 0x4dc92u);
-  /*4dc90*/ ST32((r11 + 0x1e8u), r0);
   /*4dc94*/ r0 = r4;
   /*4dc96*/ r14 = B + 0x4dc9bu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4dc9bu);
 L_4dc9a: RC_BLOCK(0x4dc9au);
   /*4dc9a*/ r1 = r0;
   /*4dc9c*/ r0 = r11;
-  /*4dc9e*/ r14 = B + 0x4dca3u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4dca3u);
+  /*4dc9e*/ r14 = B + 0x4dca3u; swd_load_display_icon(12u, (const char*)swd_game_pointer(m, r1));
 L_4dca2: RC_BLOCK(0x4dca2u);
   /*4dca2*/ /* =4e4a8 */ r1 = 0x8c1eeu;
   /*4dca6*/ r1 = r1 + (B + 0x4dcaau);
-  /*4dca8*/ ST32((r11 + 0x64u), r0);
   /*4dcac*/ r0 = r4;
   /*4dcae*/ r14 = B + 0x4dcb3u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4dcb3u);
 L_4dcb2: RC_BLOCK(0x4dcb2u);
   /*4dcb2*/ r1 = r0;
   /*4dcb4*/ r0 = r11;
-  /*4dcb6*/ r14 = B + 0x4dcbbu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4dcbbu);
+  /*4dcb6*/ r14 = B + 0x4dcbbu; swd_load_display_icon(13u, (const char*)swd_game_pointer(m, r1));
 L_4dcba: RC_BLOCK(0x4dcbau);
   /*4dcba*/ /* =4e4ac */ r1 = 0x8c1e6u;
   /*4dcbe*/ r1 = r1 + (B + 0x4dcc2u);
-  /*4dcc0*/ ST32((r11 + 0x1ecu), r0);
   /*4dcc4*/ r0 = r4;
   /*4dcc6*/ r14 = B + 0x4dccbu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4dccbu);
 L_4dcca: RC_BLOCK(0x4dccau);
   /*4dcca*/ r1 = r0;
   /*4dccc*/ r0 = r11;
-  /*4dcce*/ r14 = B + 0x4dcd3u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4dcd3u);
+  /*4dcce*/ r14 = B + 0x4dcd3u; swd_load_display_icon(14u, (const char*)swd_game_pointer(m, r1));
 L_4dcd2: RC_BLOCK(0x4dcd2u);
   /*4dcd2*/ /* =4e4b0 */ r1 = 0x8c1e2u;
   /*4dcd6*/ r1 = r1 + (B + 0x4dcdau);
-  /*4dcd8*/ ST32((r11 + 0x1f0u), r0);
   /*4dcdc*/ r0 = r4;
   /*4dcde*/ r14 = B + 0x4dce3u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4dce3u);
 L_4dce2: RC_BLOCK(0x4dce2u);
   /*4dce2*/ r1 = r0;
   /*4dce4*/ r0 = r11;
-  /*4dce6*/ r14 = B + 0x4dcebu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4dcebu);
+  /*4dce6*/ r14 = B + 0x4dcebu; swd_load_display_icon(15u, (const char*)swd_game_pointer(m, r1));
 L_4dcea: RC_BLOCK(0x4dceau);
   /*4dcea*/ /* =4e4b4 */ r1 = 0x8c1d6u;
   /*4dcee*/ r1 = r1 + (B + 0x4dcf2u);
-  /*4dcf0*/ ST32((r11 + 0x20cu), r0);
   /*4dcf4*/ r0 = r4;
   /*4dcf6*/ r14 = B + 0x4dcfbu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4dcfbu);
 L_4dcfa: RC_BLOCK(0x4dcfau);
   /*4dcfa*/ r1 = r0;
   /*4dcfc*/ r0 = r11;
-  /*4dcfe*/ r14 = B + 0x4dd03u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4dd03u);
+  /*4dcfe*/ r14 = B + 0x4dd03u; swd_load_display_icon(16u, (const char*)swd_game_pointer(m, r1));
 L_4dd02: RC_BLOCK(0x4dd02u);
   /*4dd02*/ /* =4e4b8 */ r1 = 0x8c1cau;
   /*4dd06*/ r1 = r1 + (B + 0x4dd0au);
-  /*4dd08*/ ST32((r11 + 0x210u), r0);
   /*4dd0c*/ r0 = r4;
   /*4dd0e*/ r14 = B + 0x4dd13u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4dd13u);
 L_4dd12: RC_BLOCK(0x4dd12u);
   /*4dd12*/ r1 = r0;
   /*4dd14*/ r0 = r11;
-  /*4dd16*/ r14 = B + 0x4dd1bu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4dd1bu);
+  /*4dd16*/ r14 = B + 0x4dd1bu; swd_load_display_icon(17u, (const char*)swd_game_pointer(m, r1));
 L_4dd1a: RC_BLOCK(0x4dd1au);
   /*4dd1a*/ /* =4e4bc */ r1 = 0x8c1beu;
   /*4dd1e*/ r1 = r1 + (B + 0x4dd22u);
-  /*4dd20*/ ST32((r11 + 0x214u), r0);
   /*4dd24*/ r0 = r4;
   /*4dd26*/ r14 = B + 0x4dd2bu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4dd2bu);
 L_4dd2a: RC_BLOCK(0x4dd2au);
   /*4dd2a*/ r1 = r0;
   /*4dd2c*/ r0 = r11;
-  /*4dd2e*/ r14 = B + 0x4dd33u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4dd33u);
+  /*4dd2e*/ r14 = B + 0x4dd33u; swd_load_display_icon(18u, (const char*)swd_game_pointer(m, r1));
 L_4dd32: RC_BLOCK(0x4dd32u);
   /*4dd32*/ /* =4e4c0 */ r1 = 0x8c1bau;
   /*4dd36*/ r1 = r1 + (B + 0x4dd3au);
-  /*4dd38*/ ST32((r11 + 0x218u), r0);
   /*4dd3c*/ r0 = r4;
   /*4dd3e*/ r14 = B + 0x4dd43u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4dd43u);
 L_4dd42: RC_BLOCK(0x4dd42u);
   /*4dd42*/ r1 = r0;
   /*4dd44*/ r0 = r11;
-  /*4dd46*/ r14 = B + 0x4dd4bu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4dd4bu);
+  /*4dd46*/ r14 = B + 0x4dd4bu; swd_load_display_icon(19u, (const char*)swd_game_pointer(m, r1));
 L_4dd4a: RC_BLOCK(0x4dd4au);
   /*4dd4a*/ /* =4e4c4 */ r1 = 0x8c1b2u;
   /*4dd4e*/ r1 = r1 + (B + 0x4dd52u);
-  /*4dd50*/ ST32((r11 + 0x21cu), r0);
   /*4dd54*/ r0 = r4;
   /*4dd56*/ r14 = B + 0x4dd5bu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4dd5bu);
 L_4dd5a: RC_BLOCK(0x4dd5au);
   /*4dd5a*/ r1 = r0;
   /*4dd5c*/ r0 = r11;
-  /*4dd5e*/ r14 = B + 0x4dd63u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4dd63u);
+  /*4dd5e*/ r14 = B + 0x4dd63u; swd_load_display_icon(20u, (const char*)swd_game_pointer(m, r1));
 L_4dd62: RC_BLOCK(0x4dd62u);
   /*4dd62*/ /* =4e4c8 */ r1 = 0x8c1aeu;
   /*4dd66*/ r1 = r1 + (B + 0x4dd6au);
-  /*4dd68*/ ST32((r11 + 0x220u), r0);
   /*4dd6c*/ r0 = r4;
   /*4dd6e*/ r14 = B + 0x4dd73u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4dd73u);
 L_4dd72: RC_BLOCK(0x4dd72u);
   /*4dd72*/ r1 = r0;
   /*4dd74*/ r0 = r11;
-  /*4dd76*/ r14 = B + 0x4dd7bu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4dd7bu);
+  /*4dd76*/ r14 = B + 0x4dd7bu; swd_load_display_icon(21u, (const char*)swd_game_pointer(m, r1));
 L_4dd7a: RC_BLOCK(0x4dd7au);
   /*4dd7a*/ /* =4e4cc */ r1 = 0x8c1a6u;
   /*4dd7e*/ r1 = r1 + (B + 0x4dd82u);
-  /*4dd80*/ ST32((r11 + 0x224u), r0);
   /*4dd84*/ r0 = r4;
   /*4dd86*/ r14 = B + 0x4dd8bu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4dd8bu);
 L_4dd8a: RC_BLOCK(0x4dd8au);
   /*4dd8a*/ r1 = r0;
   /*4dd8c*/ r0 = r11;
-  /*4dd8e*/ r14 = B + 0x4dd93u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4dd93u);
+  /*4dd8e*/ r14 = B + 0x4dd93u; swd_load_display_icon(22u, (const char*)swd_game_pointer(m, r1));
 L_4dd92: RC_BLOCK(0x4dd92u);
   /*4dd92*/ /* =4e4d0 */ r1 = 0x8c1a2u;
   /*4dd96*/ r1 = r1 + (B + 0x4dd9au);
-  /*4dd98*/ ST32((r11 + 0x228u), r0);
   /*4dd9c*/ r0 = r4;
   /*4dd9e*/ r14 = B + 0x4dda3u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4dda3u);
 L_4dda2: RC_BLOCK(0x4dda2u);
   /*4dda2*/ r1 = r0;
   /*4dda4*/ r0 = r11;
-  /*4dda6*/ r14 = B + 0x4ddabu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4ddabu);
+  /*4dda6*/ r14 = B + 0x4ddabu; swd_load_display_icon(23u, (const char*)swd_game_pointer(m, r1));
 L_4ddaa: RC_BLOCK(0x4ddaau);
   /*4ddaa*/ /* =4e4d4 */ r1 = 0x8c196u;
   /*4ddae*/ r1 = r1 + (B + 0x4ddb2u);
-  /*4ddb0*/ ST32((r11 + 0x25cu), r0);
   /*4ddb4*/ r0 = r4;
   /*4ddb6*/ r14 = B + 0x4ddbbu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4ddbbu);
 L_4ddba: RC_BLOCK(0x4ddbau);
   /*4ddba*/ r1 = r0;
   /*4ddbc*/ r0 = r11;
-  /*4ddbe*/ r14 = B + 0x4ddc3u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4ddc3u);
+  /*4ddbe*/ r14 = B + 0x4ddc3u; swd_load_display_icon(24u, (const char*)swd_game_pointer(m, r1));
 L_4ddc2: RC_BLOCK(0x4ddc2u);
   /*4ddc2*/ /* =4e4d8 */ r1 = 0x8c18eu;
   /*4ddc6*/ r1 = r1 + (B + 0x4ddcau);
-  /*4ddc8*/ ST32((r11 + 0x260u), r0);
   /*4ddcc*/ r0 = r4;
   /*4ddce*/ r14 = B + 0x4ddd3u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4ddd3u);
 L_4ddd2: RC_BLOCK(0x4ddd2u);
   /*4ddd2*/ r1 = r0;
   /*4ddd4*/ r0 = r11;
-  /*4ddd6*/ r14 = B + 0x4dddbu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4dddbu);
+  /*4ddd6*/ r14 = B + 0x4dddbu; swd_load_display_icon(25u, (const char*)swd_game_pointer(m, r1));
 L_4ddda: RC_BLOCK(0x4dddau);
   /*4ddda*/ /* =4e4dc */ r1 = 0x8c182u;
   /*4ddde*/ r1 = r1 + (B + 0x4dde2u);
-  /*4dde0*/ ST32((r11 + 0x26cu), r0);
   /*4dde4*/ r0 = r4;
   /*4dde6*/ r14 = B + 0x4ddebu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4ddebu);
 L_4ddea: RC_BLOCK(0x4ddeau);
   /*4ddea*/ r1 = r0;
   /*4ddec*/ r0 = r11;
-  /*4ddee*/ r14 = B + 0x4ddf3u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4ddf3u);
+  /*4ddee*/ r14 = B + 0x4ddf3u; swd_load_display_icon(26u, (const char*)swd_game_pointer(m, r1));
 L_4ddf2: RC_BLOCK(0x4ddf2u);
   /*4ddf2*/ /* =4e4e0 */ r1 = 0x8c17au;
   /*4ddf6*/ r1 = r1 + (B + 0x4ddfau);
-  /*4ddf8*/ ST32((r11 + 0x270u), r0);
   /*4ddfc*/ r0 = r4;
   /*4ddfe*/ r14 = B + 0x4de03u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4de03u);
 L_4de02: RC_BLOCK(0x4de02u);
   /*4de02*/ r1 = r0;
   /*4de04*/ r0 = r11;
-  /*4de06*/ r14 = B + 0x4de0bu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4de0bu);
+  /*4de06*/ r14 = B + 0x4de0bu; swd_load_display_icon(27u, (const char*)swd_game_pointer(m, r1));
 L_4de0a: RC_BLOCK(0x4de0au);
   /*4de0a*/ /* =4e4e4 */ r1 = 0x8c16eu;
   /*4de0e*/ r1 = r1 + (B + 0x4de12u);
-  /*4de10*/ ST32((r11 + 0x27cu), r0);
   /*4de14*/ r0 = r4;
   /*4de16*/ r14 = B + 0x4de1bu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4de1bu);
 L_4de1a: RC_BLOCK(0x4de1au);
   /*4de1a*/ r1 = r0;
   /*4de1c*/ r0 = r11;
-  /*4de1e*/ r14 = B + 0x4de23u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4de23u);
+  /*4de1e*/ r14 = B + 0x4de23u; swd_load_display_icon(28u, (const char*)swd_game_pointer(m, r1));
 L_4de22: RC_BLOCK(0x4de22u);
   /*4de22*/ /* =4e4e8 */ r1 = 0x8c166u;
   /*4de26*/ r1 = r1 + (B + 0x4de2au);
-  /*4de28*/ ST32((r11 + 0x280u), r0);
   /*4de2c*/ r0 = r4;
   /*4de2e*/ r14 = B + 0x4de33u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4de33u);
 L_4de32: RC_BLOCK(0x4de32u);
   /*4de32*/ r1 = r0;
   /*4de34*/ r0 = r11;
-  /*4de36*/ r14 = B + 0x4de3bu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4de3bu);
+  /*4de36*/ r14 = B + 0x4de3bu; swd_load_display_icon(29u, (const char*)swd_game_pointer(m, r1));
 L_4de3a: RC_BLOCK(0x4de3au);
   /*4de3a*/ /* =4e4ec */ r1 = 0x8c156u;
   /*4de3e*/ r1 = r1 + (B + 0x4de42u);
-  /*4de40*/ ST32((r11 + 0x238u), r0);
   /*4de44*/ r0 = r4;
   /*4de46*/ r14 = B + 0x4de4bu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4de4bu);
 L_4de4a: RC_BLOCK(0x4de4au);
   /*4de4a*/ r1 = r0;
   /*4de4c*/ r0 = r11;
-  /*4de4e*/ r14 = B + 0x4de53u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4de53u);
+  /*4de4e*/ r14 = B + 0x4de53u; swd_load_display_icon(30u, (const char*)swd_game_pointer(m, r1));
 L_4de52: RC_BLOCK(0x4de52u);
   /*4de52*/ /* =4e4f0 */ r1 = 0x8c14eu;
   /*4de56*/ r1 = r1 + (B + 0x4de5au);
-  /*4de58*/ ST32((r11 + 0x23cu), r0);
   /*4de5c*/ r0 = r4;
   /*4de5e*/ r14 = B + 0x4de63u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4de63u);
 L_4de62: RC_BLOCK(0x4de62u);
   /*4de62*/ r1 = r0;
   /*4de64*/ r0 = r11;
-  /*4de66*/ r14 = B + 0x4de6bu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4de6bu);
+  /*4de66*/ r14 = B + 0x4de6bu; swd_load_display_icon(31u, (const char*)swd_game_pointer(m, r1));
 L_4de6a: RC_BLOCK(0x4de6au);
   /*4de6a*/ /* =4e4f4 */ r1 = 0x8c142u;
   /*4de6e*/ r1 = r1 + (B + 0x4de72u);
-  /*4de70*/ ST32((r11 + 0x24cu), r0);
   /*4de74*/ r0 = r4;
   /*4de76*/ r14 = B + 0x4de7bu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4de7bu);
 L_4de7a: RC_BLOCK(0x4de7au);
   /*4de7a*/ r1 = r0;
   /*4de7c*/ r0 = r11;
-  /*4de7e*/ r14 = B + 0x4de83u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4de83u);
+  /*4de7e*/ r14 = B + 0x4de83u; swd_load_display_icon(32u, (const char*)swd_game_pointer(m, r1));
 L_4de82: RC_BLOCK(0x4de82u);
   /*4de82*/ /* =4e4f8 */ r1 = 0x8c13au;
   /*4de86*/ r1 = r1 + (B + 0x4de8au);
-  /*4de88*/ ST32((r11 + 0x250u), r0);
   /*4de8c*/ r0 = r4;
   /*4de8e*/ r14 = B + 0x4de93u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4de93u);
 L_4de92: RC_BLOCK(0x4de92u);
   /*4de92*/ r1 = r0;
   /*4de94*/ r0 = r11;
-  /*4de96*/ r14 = B + 0x4de9bu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4de9bu);
+  /*4de96*/ r14 = B + 0x4de9bu; swd_load_display_icon(33u, (const char*)swd_game_pointer(m, r1));
 L_4de9a: RC_BLOCK(0x4de9au);
   /*4de9a*/ /* =4e4fc */ r1 = 0x8c12au;
   /*4de9e*/ r1 = r1 + (B + 0x4dea2u);
-  /*4dea0*/ ST32((r11 + 0x290u), r0);
   /*4dea4*/ r0 = r4;
   /*4dea6*/ r14 = B + 0x4deabu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4deabu);
 L_4deaa: RC_BLOCK(0x4deaau);
   /*4deaa*/ r1 = r0;
   /*4deac*/ r0 = r11;
-  /*4deae*/ r14 = B + 0x4deb3u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4deb3u);
+  /*4deae*/ r14 = B + 0x4deb3u; swd_load_display_icon(34u, (const char*)swd_game_pointer(m, r1));
 L_4deb2: RC_BLOCK(0x4deb2u);
   /*4deb2*/ /* =4e500 */ r1 = 0x8c122u;
   /*4deb6*/ r1 = r1 + (B + 0x4debau);
-  /*4deb8*/ ST32((r11 + 0x294u), r0);
   /*4debc*/ r0 = r4;
   /*4debe*/ r14 = B + 0x4dec3u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4dec3u);
 L_4dec2: RC_BLOCK(0x4dec2u);
   /*4dec2*/ r1 = r0;
   /*4dec4*/ r0 = r11;
-  /*4dec6*/ r14 = B + 0x4decbu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4decbu);
+  /*4dec6*/ r14 = B + 0x4decbu; swd_load_display_icon(35u, (const char*)swd_game_pointer(m, r1));
 L_4deca: RC_BLOCK(0x4decau);
   /*4deca*/ /* =4e504 */ r1 = 0x8c112u;
   /*4dece*/ r1 = r1 + (B + 0x4ded2u);
-  /*4ded0*/ ST32((r11 + 0x2a4u), r0);
   /*4ded4*/ r0 = r4;
   /*4ded6*/ r14 = B + 0x4dedbu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4dedbu);
 L_4deda: RC_BLOCK(0x4dedau);
   /*4deda*/ r1 = r0;
   /*4dedc*/ r0 = r11;
-  /*4dede*/ r14 = B + 0x4dee3u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4dee3u);
+  /*4dede*/ r14 = B + 0x4dee3u; swd_load_display_icon(36u, (const char*)swd_game_pointer(m, r1));
 L_4dee2: RC_BLOCK(0x4dee2u);
   /*4dee2*/ /* =4e508 */ r1 = 0x8c106u;
   /*4dee6*/ r1 = r1 + (B + 0x4deeau);
-  /*4dee8*/ ST32((r11 + 0x2a8u), r0);
   /*4deec*/ r0 = r4;
   /*4deee*/ r14 = B + 0x4def3u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4def3u);
 L_4def2: RC_BLOCK(0x4def2u);
   /*4def2*/ r1 = r0;
   /*4def4*/ r0 = r11;
-  /*4def6*/ r14 = B + 0x4defbu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4defbu);
+  /*4def6*/ r14 = B + 0x4defbu; swd_load_display_icon(37u, (const char*)swd_game_pointer(m, r1));
 L_4defa: RC_BLOCK(0x4defau);
   /*4defa*/ /* =4e50c */ r1 = 0x8c0feu;
   /*4defe*/ r1 = r1 + (B + 0x4df02u);
-  /*4df00*/ ST32((r11 + 0x2b8u), r0);
   /*4df04*/ r0 = r4;
   /*4df06*/ r14 = B + 0x4df0bu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4df0bu);
 L_4df0a: RC_BLOCK(0x4df0au);
   /*4df0a*/ r1 = r0;
   /*4df0c*/ r0 = r11;
-  /*4df0e*/ r14 = B + 0x4df13u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4df13u);
+  /*4df0e*/ r14 = B + 0x4df13u; swd_load_display_icon(38u, (const char*)swd_game_pointer(m, r1));
 L_4df12: RC_BLOCK(0x4df12u);
   /*4df12*/ /* =4e510 */ r1 = 0x8c0feu;
   /*4df16*/ r1 = r1 + (B + 0x4df1au);
-  /*4df18*/ ST32((r11 + 0x2bcu), r0);
   /*4df1c*/ r0 = r4;
   /*4df1e*/ r14 = B + 0x4df23u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4df23u);
 L_4df22: RC_BLOCK(0x4df22u);
   /*4df22*/ r1 = r0;
   /*4df24*/ r0 = r11;
-  /*4df26*/ r14 = B + 0x4df2bu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4df2bu);
+  /*4df26*/ r14 = B + 0x4df2bu; swd_load_display_icon(39u, (const char*)swd_game_pointer(m, r1));
 L_4df2a: RC_BLOCK(0x4df2au);
   /*4df2a*/ /* =4e514 */ r1 = 0x8c0f6u;
   /*4df2e*/ r1 = r1 + (B + 0x4df32u);
-  /*4df30*/ ST32((r11 + 0x2ccu), r0);
   /*4df34*/ r0 = r4;
   /*4df36*/ r14 = B + 0x4df3bu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4df3bu);
 L_4df3a: RC_BLOCK(0x4df3au);
   /*4df3a*/ r1 = r0;
   /*4df3c*/ r0 = r11;
-  /*4df3e*/ r14 = B + 0x4df43u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4df43u);
+  /*4df3e*/ r14 = B + 0x4df43u; swd_load_display_icon(40u, (const char*)swd_game_pointer(m, r1));
 L_4df42: RC_BLOCK(0x4df42u);
   /*4df42*/ /* =4e518 */ r2 = 0x8c0eau;
   /*4df46*/ /* =4e51c */ r3 = 0x8c0f2u;
@@ -4476,7 +4028,6 @@ L_4df42: RC_BLOCK(0x4df42u);
   /*4df54*/ ST32((sp + 0x8u), r5);
   /*4df56*/ ST32((sp + 0xcu), r5);
   /*4df58*/ ST32((sp + 0x10u), r5);
-  /*4df5a*/ ST32((r11 + 0x2d0u), r0);
   /*4df5e*/ r0 = r11 + 0x68u;
   /*4df62*/ r14 = B + 0x4df67u; CALL(swd_f_0004d1d8, B + 0x4d1d9u, B + 0x4df67u);
 L_4df66: RC_BLOCK(0x4df66u);
@@ -4542,99 +4093,89 @@ L_4dfea: RC_BLOCK(0x4dfeau);
 L_4dffa: RC_BLOCK(0x4dffau);
   /*4dffa*/ r1 = r0;
   /*4dffc*/ r0 = r11;
-  /*4dffe*/ r14 = B + 0x4e003u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4e003u);
+  /*4dffe*/ r14 = B + 0x4e003u; swd_load_display_icon(0u, (const char*)swd_game_pointer(m, r1));
 L_4e002: RC_BLOCK(0x4e002u);
   /*4e002*/ /* =4e544 */ r1 = 0x8c0eau;
   /*4e006*/ r1 = r1 + (B + 0x4e00au);
-  /*4e008*/ ST32((r11 + 0x1acu), r0);
   /*4e00c*/ r0 = r4;
   /*4e00e*/ r14 = B + 0x4e013u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4e013u);
 L_4e012: RC_BLOCK(0x4e012u);
   /*4e012*/ r1 = r0;
   /*4e014*/ r0 = r11;
-  /*4e016*/ r14 = B + 0x4e01bu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4e01bu);
+  /*4e016*/ r14 = B + 0x4e01bu; swd_load_display_icon(1u, (const char*)swd_game_pointer(m, r1));
 L_4e01a: RC_BLOCK(0x4e01au);
   /*4e01a*/ /* =4e548 */ r1 = 0x8c0e2u;
   /*4e01e*/ r1 = r1 + (B + 0x4e022u);
-  /*4e020*/ ST32((r11 + 0x1b0u), r0);
   /*4e024*/ r0 = r4;
   /*4e026*/ r14 = B + 0x4e02bu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4e02bu);
 L_4e02a: RC_BLOCK(0x4e02au);
   /*4e02a*/ r1 = r0;
   /*4e02c*/ r0 = r11;
-  /*4e02e*/ r14 = B + 0x4e033u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4e033u);
+  /*4e02e*/ r14 = B + 0x4e033u; swd_load_display_icon(2u, (const char*)swd_game_pointer(m, r1));
 L_4e032: RC_BLOCK(0x4e032u);
   /*4e032*/ /* =4e54c */ r1 = 0x8c0dau;
   /*4e036*/ r1 = r1 + (B + 0x4e03au);
-  /*4e038*/ ST32((r11 + 0x1b4u), r0);
   /*4e03c*/ r0 = r4;
   /*4e03e*/ r14 = B + 0x4e043u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4e043u);
 L_4e042: RC_BLOCK(0x4e042u);
   /*4e042*/ r1 = r0;
   /*4e044*/ r0 = r11;
-  /*4e046*/ r14 = B + 0x4e04bu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4e04bu);
+  /*4e046*/ r14 = B + 0x4e04bu; swd_load_display_icon(3u, (const char*)swd_game_pointer(m, r1));
 L_4e04a: RC_BLOCK(0x4e04au);
   /*4e04a*/ /* =4e550 */ r1 = 0x8c0d2u;
   /*4e04e*/ r1 = r1 + (B + 0x4e052u);
-  /*4e050*/ ST32((r11 + 0x1b8u), r0);
   /*4e054*/ r0 = r4;
   /*4e056*/ r14 = B + 0x4e05bu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4e05bu);
 L_4e05a: RC_BLOCK(0x4e05au);
   /*4e05a*/ r1 = r0;
   /*4e05c*/ r0 = r11;
-  /*4e05e*/ r14 = B + 0x4e063u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4e063u);
+  /*4e05e*/ r14 = B + 0x4e063u; swd_load_display_icon(4u, (const char*)swd_game_pointer(m, r1));
 L_4e062: RC_BLOCK(0x4e062u);
   /*4e062*/ /* =4e554 */ r1 = 0x8c0cau;
   /*4e066*/ r1 = r1 + (B + 0x4e06au);
-  /*4e068*/ ST32((r11 + 0x1bcu), r0);
   /*4e06c*/ r0 = r4;
   /*4e06e*/ r14 = B + 0x4e073u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4e073u);
 L_4e072: RC_BLOCK(0x4e072u);
   /*4e072*/ r1 = r0;
   /*4e074*/ r0 = r11;
-  /*4e076*/ r14 = B + 0x4e07bu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4e07bu);
+  /*4e076*/ r14 = B + 0x4e07bu; swd_load_display_icon(5u, (const char*)swd_game_pointer(m, r1));
 L_4e07a: RC_BLOCK(0x4e07au);
   /*4e07a*/ /* =4e558 */ r1 = 0x8c0c2u;
   /*4e07e*/ r1 = r1 + (B + 0x4e082u);
-  /*4e080*/ ST32((r11 + 0x1c0u), r0);
   /*4e084*/ r0 = r4;
   /*4e086*/ r14 = B + 0x4e08bu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4e08bu);
 L_4e08a: RC_BLOCK(0x4e08au);
   /*4e08a*/ r1 = r0;
   /*4e08c*/ r0 = r11;
-  /*4e08e*/ r14 = B + 0x4e093u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4e093u);
+  /*4e08e*/ r14 = B + 0x4e093u; swd_load_display_icon(6u, (const char*)swd_game_pointer(m, r1));
 L_4e092: RC_BLOCK(0x4e092u);
   /*4e092*/ /* =4e55c */ r1 = 0x8c0bau;
   /*4e096*/ r1 = r1 + (B + 0x4e09au);
-  /*4e098*/ ST32((r11 + 0x1c4u), r0);
   /*4e09c*/ r0 = r4;
   /*4e09e*/ r14 = B + 0x4e0a3u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4e0a3u);
 L_4e0a2: RC_BLOCK(0x4e0a2u);
   /*4e0a2*/ r1 = r0;
   /*4e0a4*/ r0 = r11;
-  /*4e0a6*/ r14 = B + 0x4e0abu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4e0abu);
+  /*4e0a6*/ r14 = B + 0x4e0abu; swd_load_display_icon(7u, (const char*)swd_game_pointer(m, r1));
 L_4e0aa: RC_BLOCK(0x4e0aau);
   /*4e0aa*/ /* =4e560 */ r1 = 0x8c0b2u;
   /*4e0ae*/ r1 = r1 + (B + 0x4e0b2u);
-  /*4e0b0*/ ST32((r11 + 0x1c8u), r0);
   /*4e0b4*/ r0 = r4;
   /*4e0b6*/ r14 = B + 0x4e0bbu; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4e0bbu);
 L_4e0ba: RC_BLOCK(0x4e0bau);
   /*4e0ba*/ r1 = r0;
   /*4e0bc*/ r0 = r11;
-  /*4e0be*/ r14 = B + 0x4e0c3u; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4e0c3u);
+  /*4e0be*/ r14 = B + 0x4e0c3u; swd_load_display_icon(8u, (const char*)swd_game_pointer(m, r1));
 L_4e0c2: RC_BLOCK(0x4e0c2u);
   /*4e0c2*/ /* =4e564 */ r1 = 0x8c0aau;
   /*4e0c6*/ r1 = r1 + (B + 0x4e0cau);
-  /*4e0c8*/ ST32((r11 + 0x1ccu), r0);
   /*4e0cc*/ r0 = r4;
   /*4e0ce*/ r14 = B + 0x4e0d3u; CALL(swd_f_000d0270, B + 0xd0271u, B + 0x4e0d3u);
 L_4e0d2: RC_BLOCK(0x4e0d2u);
   /*4e0d2*/ r1 = r0;
   /*4e0d4*/ r0 = r11;
-  /*4e0d6*/ r14 = B + 0x4e0dbu; CALL(swd_f_0004c840, B + 0x4c841u, B + 0x4e0dbu);
+  /*4e0d6*/ r14 = B + 0x4e0dbu; swd_load_display_icon(9u, (const char*)swd_game_pointer(m, r1));
 L_4e0da: RC_BLOCK(0x4e0dau);
-  /*4e0da*/ ST32((r11 + 0x1d0u), r0);
   /*4e0de*/ { r14 = B + 0x4e0e3u; r0 = SDL_GetTicks(); }
 L_4e0e2: RC_BLOCK(0x4e0e2u);
   /*4e0e2*/ /* =4e568 */ r1 = 0x8c092u;
@@ -5399,6 +4940,7 @@ L_exit:
 void swd_f_0004ea34(rc_state *s) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
+  SDL_Surface* banner = NULL;
   RC_TICK();
   if (rc_entry_offset(s, B) != 0x4ea34u) switch (rc_entry_offset(s, B)) {
     case 0x4ea42u: goto L_4ea42;
@@ -5509,44 +5051,44 @@ L_4eaea: RC_BLOCK(0x4eaeau);
   /*4eb04*/ if ((!fz && fn == fv)) { goto L_4eb08; }
   /*4eb06*/ ST32((r4 + 0x30u), r2);
 L_4eb08: RC_BLOCK(0x4eb08u);
-  /*4eb08*/ r3 = LD32((r4 + (r2 << 2)));
-  /*4eb0c*/ if (r3 != 0) goto L_4eb74;
+  /*4eb08*/ banner = swd_display_banner(r2);
+  /*4eb0c*/ if (banner) goto L_4eb74;
   /*4eb0e*/ r3 = ADDS(r2, 0x1u, 0);
   /*4eb10*/ ST32((r4 + 0x30u), r3);
   /*4eb12*/ (void)ADDS(r3, 0xfffffff8u, 1);
   /*4eb14*/ if (fz) { goto L_4eb62; }
-  /*4eb16*/ r3 = LD32((r4 + (r3 << 2)));
-  /*4eb1a*/ if (r3 != 0) goto L_4eb74;
+  /*4eb16*/ banner = swd_display_banner(r3);
+  /*4eb1a*/ if (banner) goto L_4eb74;
   /*4eb1c*/ r3 = ADDS(r2, 0x2u, 0);
   /*4eb1e*/ ST32((r4 + 0x30u), r3);
   /*4eb20*/ (void)ADDS(r3, 0xfffffff8u, 1);
   /*4eb22*/ if (fz) { goto L_4eb62; }
-  /*4eb24*/ r3 = LD32((r4 + (r3 << 2)));
-  /*4eb28*/ if (r3 != 0) goto L_4eb74;
+  /*4eb24*/ banner = swd_display_banner(r3);
+  /*4eb28*/ if (banner) goto L_4eb74;
   /*4eb2a*/ r3 = ADDS(r2, 0x3u, 0);
   /*4eb2c*/ ST32((r4 + 0x30u), r3);
   /*4eb2e*/ (void)ADDS(r3, 0xfffffff8u, 1);
   /*4eb30*/ if (fz) { goto L_4eb62; }
-  /*4eb32*/ r3 = LD32((r4 + (r3 << 2)));
-  /*4eb36*/ if (r3 != 0) goto L_4eb74;
+  /*4eb32*/ banner = swd_display_banner(r3);
+  /*4eb36*/ if (banner) goto L_4eb74;
   /*4eb38*/ r3 = ADDS(r2, 0x4u, 0);
   /*4eb3a*/ ST32((r4 + 0x30u), r3);
   /*4eb3c*/ (void)ADDS(r3, 0xfffffff8u, 1);
   /*4eb3e*/ if (fz) { goto L_4eb62; }
-  /*4eb40*/ r3 = LD32((r4 + (r3 << 2)));
-  /*4eb44*/ if (r3 != 0) goto L_4eb74;
+  /*4eb40*/ banner = swd_display_banner(r3);
+  /*4eb44*/ if (banner) goto L_4eb74;
   /*4eb46*/ r3 = ADDS(r2, 0x5u, 0);
   /*4eb48*/ ST32((r4 + 0x30u), r3);
   /*4eb4a*/ (void)ADDS(r3, 0xfffffff8u, 1);
   /*4eb4c*/ if (fz) { goto L_4eb62; }
-  /*4eb4e*/ r3 = LD32((r4 + (r3 << 2)));
-  /*4eb52*/ if (r3 != 0) goto L_4eb74;
+  /*4eb4e*/ banner = swd_display_banner(r3);
+  /*4eb52*/ if (banner) goto L_4eb74;
   /*4eb54*/ r2 = ADDS(r2, 0x6u, 0);
   /*4eb56*/ ST32((r4 + 0x30u), r2);
   /*4eb58*/ (void)ADDS(r2, 0xfffffff8u, 1);
   /*4eb5a*/ if (fz) { goto L_4eb62; }
-  /*4eb5c*/ r3 = LD32((r4 + (r2 << 2)));
-  /*4eb60*/ if (r3 != 0) goto L_4eb74;
+  /*4eb5c*/ banner = swd_display_banner(r2);
+  /*4eb60*/ if (banner) goto L_4eb74;
 L_4eb62: RC_BLOCK(0x4eb62u);
   /*4eb62*/ { uint32_t r_ = 0x0u; NZ(r_); r3 = r_; }
   /*4eb64*/ ST32((r4 + 0x30u), r3);
@@ -5554,16 +5096,15 @@ L_4eb62: RC_BLOCK(0x4eb62u);
 L_4eb68: RC_BLOCK(0x4eb68u);
   /*4eb68*/ r3 = LD32((r4 + 0x30u));
 L_4eb6a: RC_BLOCK(0x4eb6au);
-  /*4eb6a*/ r3 = LD32((r4 + (r3 << 2)));
-  /*4eb6e*/ (void)ADDS(r3, 0xffffffffu, 1);
-  /*4eb70*/ if (fz) { { RC_TICK(); goto L_4ea54; } }
+  /*4eb6a*/ banner = swd_display_banner(r3);
+  /*4eb70*/ if (!banner) { RC_TICK(); goto L_4ea54; }
 L_4eb74: RC_BLOCK(0x4eb74u);
   /*4eb74*/ /* =4ebcc */ r0 = 0xffffe808u;
   /*4eb76*/ r1 = LD32((r4 + 0x24u));
   /*4eb78*/ r2 = LD32((r4 + 0x28u));
   /*4eb7a*/ r0 = LD32((r5 + r0));
   /*4eb7c*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v14_ = LD32(a_ + 20u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; r14 = v14_; }
-  /*4eb80*/ EXIT((B + 0x4c885u));
+  /*4eb80*/ { if (banner) r0 = (uint32_t)swd_surface_draw_at(banner, (int32_t)r1, (int32_t)r2); EXIT(r14); }
 L_4eb84: RC_BLOCK(0x4eb84u);
   /*4eb84*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*4eb86*/ if (!fz) { { RC_TICK(); goto L_4ea64; } }

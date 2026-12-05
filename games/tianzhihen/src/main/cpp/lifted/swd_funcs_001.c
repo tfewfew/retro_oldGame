@@ -3460,57 +3460,47 @@ void swd_f_00030a88(rc_state *s) {
 L_30a88: RC_BLOCK(0x30a88u);
   /*30a88*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); sp = w_; }
   /*30a8a*/ r4 = r0;
-  /*30a8c*/ { uint32_t r_ = 0xcu; NZ(r_); r0 = r_; }
+  /*30a8c*/ { uint32_t r_ = sizeof(SwdSurfaceOwner); NZ(r_); r0 = r_; }
   /*30a8e*/ { r14 = B + 0x30a93u; r0 = swd_game_offset(swd_allocate_or_throw(r0)); }
 L_30a92: RC_BLOCK(0x30a92u);
   /*30a92*/ r5 = r0;
   /*30a94*/ r14 = B + 0x30a99u; CALL(swd_f_0004b388, B + 0x4b389u, B + 0x30a99u);
 L_30a98: RC_BLOCK(0x30a98u);
   /*30a98*/ ST32((r4 + 0x0u), r5);
-  /*30a9a*/ { uint32_t r_ = 0xcu; NZ(r_); r0 = r_; }
+  /*30a9a*/ { uint32_t r_ = sizeof(SwdSurfaceOwner); NZ(r_); r0 = r_; }
   /*30a9c*/ { r14 = B + 0x30aa1u; r0 = swd_game_offset(swd_allocate_or_throw(r0)); }
 L_30aa0: RC_BLOCK(0x30aa0u);
   /*30aa0*/ r5 = r0;
   /*30aa2*/ r14 = B + 0x30aa7u; CALL(swd_f_0004b388, B + 0x4b389u, B + 0x30aa7u);
 L_30aa6: RC_BLOCK(0x30aa6u);
   /*30aa6*/ ST32((r4 + 0x4u), r5);
-  /*30aa8*/ { uint32_t r_ = 0xcu; NZ(r_); r0 = r_; }
+  /*30aa8*/ { uint32_t r_ = sizeof(SwdSurfaceOwner); NZ(r_); r0 = r_; }
   /*30aaa*/ { r14 = B + 0x30aafu; r0 = swd_game_offset(swd_allocate_or_throw(r0)); }
 L_30aae: RC_BLOCK(0x30aaeu);
   /*30aae*/ r5 = r0;
   /*30ab0*/ r14 = B + 0x30ab5u; CALL(swd_f_0004b388, B + 0x4b389u, B + 0x30ab5u);
 L_30ab4: RC_BLOCK(0x30ab4u);
-  /*30ab4*/ /* =30af8 */ r3 = 0xaea20u;
   /*30ab6*/ { uint32_t r_ = 0x1u; NZ(r_); r2 = r_; }
   /*30ab8*/ ST32((r4 + 0x8u), r5);
   /*30aba*/ r0 = r2;
-  /*30abc*/ r3 = r3 + (B + 0x30ac0u);
-  /*30abe*/ r3 = LD32((r3 + 0x0u));
   /*30ac0*/ r1 = LD32((r4 + 0x0u));
-  /*30ac2*/ r5 = LD32((r3 + 0x4u));
-  /*30ac4*/ ST32((r1 + 0x0u), r5);
+  /*30ac4*/ ((SwdSurfaceOwner*)(m + r1))->surface = swd_surface_back_buffer();
   /*30ac6*/ r1 = LD32((r4 + 0x4u));
-  /*30ac8*/ r5 = LD32((r3 + 0x4u));
-  /*30aca*/ ST32((r1 + 0x0u), r5);
+  /*30aca*/ ((SwdSurfaceOwner*)(m + r1))->surface = swd_surface_back_buffer();
   /*30acc*/ r1 = LD32((r4 + 0x4u));
-  /*30ace*/ r5 = LD32((r3 + 0x4u));
   /*30ad0*/ ST8((r1 + 0x8u), r2);
   /*30ad2*/ r3 = LD32((r4 + 0x8u));
-  /*30ad4*/ ST32((r3 + 0x0u), r5);
+  /*30ad4*/ ((SwdSurfaceOwner*)(m + r3))->surface = swd_surface_back_buffer();
   /*30ad6*/ r3 = LD32((r4 + 0x8u));
   /*30ad8*/ ST8((r3 + 0x8u), r2);
   /*30ada*/ { uint32_t a_ = r4; uint32_t v2_ = LD32(a_ + 0u); uint32_t v3_ = LD32(a_ + 4u); r2 = v2_; r3 = v3_; }
-  /*30ade*/ r1 = LD32((r2 + 0x0u));
-  /*30ae0*/ r1 = swd_surface_pitch(r1);
+  /*30ae0*/ r1 = ((SwdSurfaceOwner*)(m + r2))->surface ? (uint32_t)((SwdSurfaceOwner*)(m + r2))->surface->pitch : 0;
   /*30ae2*/ ST32((r4 + 0x38u), r1);
-  /*30ae4*/ r2 = LD32((r2 + 0x0u));
-  /*30ae6*/ r2 = swd_surface_height(r2);
+  /*30ae6*/ r2 = ((SwdSurfaceOwner*)(m + r2))->surface ? (uint32_t)((SwdSurfaceOwner*)(m + r2))->surface->h : 0;
   /*30ae8*/ ST32((r4 + 0x3cu), r2);
-  /*30aea*/ r2 = LD32((r3 + 0x0u));
-  /*30aec*/ r2 = swd_surface_pitch(r2);
+  /*30aec*/ r2 = ((SwdSurfaceOwner*)(m + r3))->surface ? (uint32_t)((SwdSurfaceOwner*)(m + r3))->surface->pitch : 0;
   /*30aee*/ ST32((r4 + 0x40u), r2);
-  /*30af0*/ r3 = LD32((r3 + 0x0u));
-  /*30af2*/ r3 = swd_surface_height(r3);
+  /*30af2*/ r3 = ((SwdSurfaceOwner*)(m + r3))->surface ? (uint32_t)((SwdSurfaceOwner*)(m + r3))->surface->h : 0;
   /*30af4*/ ST32((r4 + 0x44u), r3);
   /*30af6*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; EXIT(v15_); }
 L_exit:
@@ -3601,12 +3591,11 @@ void swd_f_00030b38(rc_state *s) {
   RC_TICK();
   if (rc_entry_offset(s, B) != 0x30b38u) switch (rc_entry_offset(s, B)) {
     case 0x30b52u: goto L_30b52;
-    case 0x30b82u: goto L_30b82;
     default: rc_bad_entry(s); return;
   }
 L_30b38: RC_BLOCK(0x30b38u);
   /*30b38*/ { uint8_t *a_ = (sp - 24u); uint8_t *w_ = (sp - 24u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r14); sp = w_; }
-  /*30b3c*/ { uint32_t r_ = 0xcu; NZ(r_); r0 = r_; }
+  /*30b3c*/ { uint32_t r_ = sizeof(SwdSurfaceOwner); NZ(r_); r0 = r_; }
   /*30b3e*/ sp = sp - 0x8u;
   /*30b40*/ r8 = r1;
   /*30b42*/ r7 = r2;
@@ -3634,11 +3623,8 @@ L_30b6c: RC_BLOCK(0x30b6cu);
   /*30b74*/ r3 = r0;
   /*30b76*/ r0 = r4;
   /*30b78*/ r4 = LD32((r6 + 0x0u));
-  /*30b7a*/ ST32((r5 + 0x4u), r3);
-  /*30b7c*/ ST32((sp + 0x0u), r4);
-  /*30b7e*/ r14 = B + 0x30b83u; CALL(swd_f_0004b6e4, B + 0x4b6e5u, B + 0x30b83u);
+  /*30b7e*/ { r14 = B + 0x30b83u; uint32_t config = LD32(r0); int depth = (int32_t)LD32(config + 0x48u); swd_surface_create_offscreen(((SwdSurfaceOwner*)(m + r5)), r3, (int32_t)r1, (int32_t)r2, depth, (int32_t)r1 * (depth / 8), LD32(config + 0x64u), LD32(config + 0x68u), LD32(config + 0x6cu), LD32(config + 0x70u), r4 != 0, LD32(B + 0x1097f4u)); }
 L_30b82: RC_BLOCK(0x30b82u);
-  /*30b82*/ ST32((r5 + 0x0u), r0);
   /*30b84*/ r0 = r5;
   /*30b86*/ sp = sp + 0x8u;
   /*30b88*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 24u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v8_ = LD32(a_ + 16u); uint32_t v15_ = LD32(a_ + 20u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; r8 = v8_; EXIT(v15_); }
@@ -3654,12 +3640,11 @@ void swd_f_00030b94(rc_state *s) {
   RC_TICK();
   if (rc_entry_offset(s, B) != 0x30b94u) switch (rc_entry_offset(s, B)) {
     case 0x30bacu: goto L_30bac;
-    case 0x30bdau: goto L_30bda;
     default: rc_bad_entry(s); return;
   }
 L_30b94: RC_BLOCK(0x30b94u);
   /*30b94*/ { uint8_t *a_ = (sp - 20u); uint8_t *w_ = (sp - 20u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r14); sp = w_; }
-  /*30b96*/ { uint32_t r_ = 0xcu; NZ(r_); r0 = r_; }
+  /*30b96*/ { uint32_t r_ = sizeof(SwdSurfaceOwner); NZ(r_); r0 = r_; }
   /*30b98*/ sp = sp - 0x1cu;
   /*30b9a*/ r5 = r1;
   /*30b9c*/ r6 = r2;
@@ -3680,105 +3665,15 @@ L_30bb6: RC_BLOCK(0x30bb6u);
   /*30bc2*/ { uint32_t r_ = 0xffu; NZ(r_); r6 = r_; }
   /*30bc4*/ r5 = 0xff000000u;
   /*30bc8*/ { uint32_t r_ = 0x20u; NZ(r_); r3 = r_; }
-  /*30bca*/ ST32((r4 + 0x4u), r0);
   /*30bcc*/ { uint8_t *a_ = sp; ST32(a_ + 0u, r12); ST32(a_ + 4u, r14); }
   /*30bd0*/ ST32((sp + 0x8u), r7);
   /*30bd2*/ ST32((sp + 0xcu), r6);
   /*30bd4*/ ST32((sp + 0x10u), r5);
-  /*30bd6*/ { r14 = B + 0x30bdbu; r0 = swd_surface_from_pixels(r0, (int32_t)r1, (int32_t)r2, (int32_t)r3, (int32_t)LD32(sp), LD32(sp + 4u), LD32(sp + 8u), LD32(sp + 12u), LD32(sp + 16u)); }
+  /*30bd6*/ r14 = B + 0x30bdbu; swd_surface_create_offscreen(((SwdSurfaceOwner*)(m + r4)), r0, (int32_t)r1, (int32_t)r2, (int32_t)r3, (int32_t)LD32(sp), LD32(sp + 4u), LD32(sp + 8u), LD32(sp + 12u), LD32(sp + 16u), 0, 0);
 L_30bda: RC_BLOCK(0x30bdau);
-  /*30bda*/ ST32((r4 + 0x0u), r0);
   /*30bdc*/ r0 = r4;
   /*30bde*/ sp = sp + 0x1cu;
   /*30be0*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 20u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v7_ = LD32(a_ + 12u); uint32_t v15_ = LD32(a_ + 16u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; r7 = v7_; EXIT(v15_); }
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
-/* _ZN6cDDRAW4BlitEP11ISDLSurfaceiiii */
-void swd_f_00030be4(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-  if (rc_entry_offset(s, B) != 0x30be4u) switch (rc_entry_offset(s, B)) {
-    case 0x30c16u: goto L_30c16;
-    case 0x30c1eu: goto L_30c1e;
-    default: rc_bad_entry(s); return;
-  }
-L_30be4: RC_BLOCK(0x30be4u);
-  /*30be4*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r14); sp = w_; }
-  /*30be6*/ sp = sp - 0x10u;
-  /*30be8*/ /* =30c24 */ r4 = 0xae8f0u;
-  /*30bea*/ r0 = LD32((r1 + 0x0u));
-  /*30bec*/ r4 = r4 + (B + 0x30bf0u);
-  /*30bee*/ r4 = LD32((r4 + 0x0u));
-  /*30bf0*/ r6 = LD32((sp + 0x20u));
-  /*30bf2*/ r5 = LD32((sp + 0x24u));
-  /*30bf4*/ r1 = LD32((r4 + 0x4u));
-  /*30bf6*/ ST32((sp + 0x8u), r6);
-  /*30bf8*/ ST32((sp + 0xcu), r5);
-  /*30bfa*/ ST32((sp + 0x4u), r3);
-  /*30c00*/ ST32((sp + 0x0u), r2);
-  /*30c02*/ r2 = swd_surface_bpp(r1);
-  /*30c04*/ r3 = swd_surface_bpp(r0);
-  /*30c06*/ (void)ADDS(r3, ~r2, 1);
-  /*30c08*/ r2 = r1;
-  /*30c0a*/ r3 = rc_memory_offset(s, sp);
-  /*30c0c*/ r1 = 0x0u;
-  /*30c10*/ if (fz) { goto L_30c1a; }
-  /*30c12*/ { r14 = B + 0x30c17u; r0 = (uint32_t)swd_surface_blit(r0, r1, r2, r3); }
-L_30c16: RC_BLOCK(0x30c16u);
-  /*30c16*/ sp = sp + 0x10u;
-  /*30c18*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
-L_30c1a: RC_BLOCK(0x30c1au);
-  /*30c1a*/ r14 = B + 0x30c1fu; CALL(swd_f_0004b3cc, B + 0x4b3cdu, B + 0x30c1fu);
-L_30c1e: RC_BLOCK(0x30c1eu);
-  /*30c1e*/ sp = sp + 0x10u;
-  /*30c20*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
-/* _ZN6cDDRAW8SmxClearEP11ISDLSurface */
-void swd_f_00030c28(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-  if (rc_entry_offset(s, B) != 0x30c28u) switch (rc_entry_offset(s, B)) {
-    case 0x30c38u: goto L_30c38;
-    default: rc_bad_entry(s); return;
-  }
-L_30c28: RC_BLOCK(0x30c28u);
-  /*30c28*/ { uint8_t *a_ = (sp - 16u); uint8_t *w_ = (sp - 16u); ST32(a_ + 0u, r3); ST32(a_ + 4u, r4); ST32(a_ + 8u, r5); ST32(a_ + 12u, r14); sp = w_; }
-  /*30c2a*/ r4 = r0;
-  /*30c2c*/ r5 = r1;
-  /*30c2e*/ r2 = LD32((r4 + 0x68u));
-  /*30c30*/ r0 = LD32((r1 + 0x0u));
-  /*30c32*/ { uint32_t r_ = 0x2u; NZ(r_); r1 = r_; }
-  /*30c34*/ { r14 = B + 0x30c39u; r0 = (uint32_t)swd_surface_set_color_key(r0, (int32_t)r1, r2); }
-L_30c38: RC_BLOCK(0x30c38u);
-  /*30c38*/ r0 = LD32((r5 + 0x0u));
-  /*30c3a*/ r2 = LD32((r4 + 0x68u));
-  /*30c3c*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
-  /*30c3e*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v3_ = LD32(a_ + 0u); uint32_t v4_ = LD32(a_ + 4u); uint32_t v5_ = LD32(a_ + 8u); uint32_t v14_ = LD32(a_ + 12u); sp = w_; r3 = v3_; r4 = v4_; r5 = v5_; r14 = v14_; }
-  /*30c42*/ { r0 = (uint32_t)swd_surface_fill(r0, r1, r2); EXIT(r14); }
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
-/* _ZN6cDDRAW10SmxClear32EP11ISDLSurface */
-void swd_f_00030c48(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-L_30c48: RC_BLOCK(0x30c48u);
-  /*30c48*/ r0 = LD32((r1 + 0x0u));
-  /*30c4a*/ { uint32_t r_ = 0x0u; NZ(r_); r1 = r_; }
-  /*30c4c*/ r2 = r1;
-  /*30c4e*/ { r0 = (uint32_t)swd_surface_fill(r0, r1, r2); EXIT(r14); }
 L_exit:
   RC_SYNC_OUT();
   rc_set_pc(s, npc);
@@ -6343,10 +6238,9 @@ void swd_f_00032054(rc_state *s) {
 L_32054: RC_BLOCK(0x32054u);
   /*32054*/ { uint8_t *a_ = (sp - 36u); uint8_t *w_ = (sp - 36u); ST32(a_ + 0u, r4); ST32(a_ + 4u, r5); ST32(a_ + 8u, r6); ST32(a_ + 12u, r7); ST32(a_ + 16u, r8); ST32(a_ + 20u, r9); ST32(a_ + 24u, r10); ST32(a_ + 28u, r11); ST32(a_ + 32u, r14); sp = w_; }
   /*32058*/ sp = sp - 0x54u;
-  /*3205a*/ r3 = LD32((r0 + 0x0u));
   /*3205c*/ /* =328c0 */ r4 = 0xaec6eu;
   /*32060*/ /* =328c4 */ r2 = 0xffffe8a0u;
-  /*32064*/ const SDL_Surface* surface = swd_surface_native(r3);
+  /*32064*/ const SDL_Surface* surface = ((SwdSurfaceOwner*)(m + r0))->surface;
   /*32066*/ r4 = r4 + (B + 0x3206au);
   /*32068*/ r2 = LD32((r4 + r2));
   /*3206a*/ r7 = surface ? surface->format->Rmask : 0;

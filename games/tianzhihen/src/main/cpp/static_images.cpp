@@ -13250,7 +13250,6 @@ constexpr StaticExport swd_exports[] = {
     {"_ZN8SDL_SS2D12DrawBackIconEv", 0x654ca5d, true},
     {"_ZN8SDL_SS2D12DrawPlusIconEii", 0x654cac5, true},
     {"_ZN8SDL_SS2D12DrawSellIconEii", 0x654cbb5, true},
-    {"_ZN8SDL_SS2D13CreateSurfaceEiiPKvi", 0x654b6e5, true},
     {"_ZN8SDL_SS2D13DrawEventStarEii", 0x654c8b5, true},
     {"_ZN8SDL_SS2D13DrawMinusIconEii", 0x654caed, true},
     {"_ZN8SDL_SS2D13IsClickNoIconEv", 0x654bc39, true},
