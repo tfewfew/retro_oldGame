@@ -15,6 +15,25 @@ typedef struct __attribute__((packed, aligned(4))) SwdSurfaceOwner {
     SDL_Surface* surface;
 } SwdSurfaceOwner;
 
+typedef struct {
+    SwdSurfaceOwner* primary;
+    SwdSurfaceOwner* back;
+    SwdSurfaceOwner* secondary;
+    Uint8 reserved_18[8];
+    Uint32 width, height;
+    Uint8 reserved_28[8];
+    Uint32 font_width, font_height;
+    Uint32 primary_pitch, primary_height;
+    Uint32 back_pitch, back_height;
+    Uint32 view_x, view_y, view_right, view_bottom;
+    Uint32 screen_bounds[4];
+    Uint32 color_key;
+} SwdDrawingDevice;
+
+extern SwdDrawingDevice* swd_drawing_device;
+enum { SWD_FADE_SURFACE_COUNT = 2 };
+extern SwdSurfaceOwner* swd_fade_surfaces[SWD_FADE_SURFACE_COUNT];
+
 void swd_surface_init_owner(SwdSurfaceOwner* owner);
 void swd_surface_release_owner(SwdSurfaceOwner* owner);
 void swd_surface_create_offscreen(SwdSurfaceOwner* owner, Uint32 pixels_offset, int width, int height,

@@ -357,7 +357,7 @@ public class SDLActivity extends Activity {
         if (current != null) {
             current.runOnUiThread(() -> {
                 if (mSingleton == current) {
-                    mSDLThread = null;
+                    current.exitRequested = true;
                     current.finish();
                 }
             });

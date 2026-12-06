@@ -31,6 +31,10 @@ POLL_TITLE = {
 }
 
 POLL_GAME = {
+    # The original purchase timer has no consumer in the source build.
+    0x529ac: "",
+    0x529b4: "",
+    0x529b6: "",
     0x5296a: "",
     0x529d8: "",
     0x529da: "r0 = swd_poll_game_event();",

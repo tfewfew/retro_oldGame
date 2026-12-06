@@ -107,7 +107,7 @@ index 49539d8..9ec735d 100644
 -  /*89828*/ ST16((r2 + 0x0u), r3);
 -  /*8982a*/ EXIT(r14);
 +  const SwdBattleRole* role = (const SwdBattleRole*)(m + r0);
-+  r3 = swd_copy_position(role->alternate_position_active ? &role->alternate_position : &role->position,
++  r3 = swd_copy_position(role->alternate_position_active ? &role->alternate_placement.position : &role->placement.position,
 +                         (SwdRolePositionOutput){m + r1, m + r2});
 +  /*8981c*/ EXIT(r14);
  L_exit:
@@ -121,7 +121,7 @@ index 49539d8..9ec735d 100644
 -  /*8995c*/ ST16((r1 + 0x0u), r3);
 -  /*8995e*/ r3 = LD16((r0 + 0xeecu));
 -  /*89962*/ ST16((r2 + 0x0u), r3);
-+  r3 = swd_copy_position(&((const SwdBattleRole*)(m + r0))->position,
++  r3 = swd_copy_position(&((const SwdBattleRole*)(m + r0))->placement.position,
 +                         (SwdRolePositionOutput){m + r1, m + r2});
    /*89964*/ EXIT(r14);
  L_exit:
@@ -134,7 +134,7 @@ index 49539d8..9ec735d 100644
 -  /*8996c*/ ST16((r1 + 0x0u), r3);
 -  /*8996e*/ r3 = LD16((r0 + 0xf08u));
 -  /*89972*/ ST16((r2 + 0x0u), r3);
-+  r3 = swd_copy_position(&((const SwdBattleRole*)(m + r0))->alternate_position,
++  r3 = swd_copy_position(&((const SwdBattleRole*)(m + r0))->alternate_placement.position,
 +                         (SwdRolePositionOutput){m + r1, m + r2});
    /*89974*/ EXIT(r14);
  L_exit:
@@ -550,7 +550,7 @@ index d6b68b4..4282587 100644
 -  /*53c34*/ if (fz) { { RC_TICK(); goto L_53b08; } }
 +  /*53c34*/ if (fz && !swd_has_move_input()) { { RC_TICK(); goto L_53b08; } }
    /*53c38*/ /* =5461c */ r3 = 0xffffebc4u;
-@@ -9220,6 +9217,53 @@ L_54026: RC_BLOCK(0x54026u);
+@@ -9220,6 +9217,51 @@ L_54026: RC_BLOCK(0x54026u);
    /*54034*/ (void)ADDS(r3, 0xffffffffu, 1);
    /*54036*/ if (fz) { { RC_TICK(); goto L_53b08; } }
  L_5403a: RC_BLOCK(0x5403au);
@@ -560,12 +560,10 @@ index d6b68b4..4282587 100644
 +    int scripted_movement = LD16((B + 0xf7670u) + 0x24u) != 0xffffu; /* TalkDummy */
 +    uint32_t x = LD32(r4 + 4u);
 +    uint32_t y = LD32(r4 + 8u);
-+    uint32_t scroll_x = B + 0x108098u; /* Xd */
-+    uint32_t scroll_y = B + 0x108094u; /* Yd */
 +    uint32_t speed = LD32(B + 0x109384u); /* ScreenScrollSpeed */
 +    int finish_tile = !scripted_movement && swd_has_move_input() &&
-+        swd_finish_move_tile(x, y, speed * (LD32(r11) + LD32(scroll_x)),
-+                            speed * (LD32(r11 + 4u) + LD32(scroll_y)));
++        swd_finish_move_tile(x, y, speed * (swd_C_move[0] + swd_Xd),
++                            speed * (swd_C_move[1] + swd_Yd));
 +    if (finish_tile) goto L_53b08;
 +    SwdMoveInput input = swd_take_move_step(&step, scripted_movement);
 +    if (input != SWD_MOVE_NONE) {
@@ -585,11 +583,11 @@ index d6b68b4..4282587 100644
 +          }
 +        }
 +      }
-+      /* Reset C_move and camera scroll requests (Xd/Yd) from the preceding tick. */
-+      ST32(r11, 0u);
-+      ST32(r11 + 4u, 0u);
-+      ST32(scroll_x, 0u);
-+      ST32(scroll_y, 0u);
++      /* Clear the preceding tick's movement and camera offsets. */
++      swd_C_move[0] = 0;
++      swd_C_move[1] = 0;
++      swd_Xd = 0;
++      swd_Yd = 0;
 +      if (input != SWD_MOVE_YIELD) {
 +        ST32(r13 + 0x24u, 0u);
 +        ST32(r13 + 0x58u, (uint32_t)step.x);

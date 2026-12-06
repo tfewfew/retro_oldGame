@@ -9,6 +9,7 @@ extern "C" {
 #endif
 
 extern uint32_t swd_stack_canary;
+extern const char* swd_traditional_font_name;
 extern const char* swd_default_font_name;
 
 void* swd_heap_allocate(size_t size);
@@ -19,6 +20,12 @@ void* swd_allocate_or_throw(size_t size);
 void* swd_try_allocate(size_t size);
 void* swd_allocate_zeroed_buffer(int32_t size);
 void* swd_try_zeroed_buffer(int32_t size);
+
+typedef struct {
+    uint16_t rolling, multiplier, increment, reserved;
+    uint32_t sum;
+} SwdGameChecksum;
+
 void swd_checksum_add_byte(uint8_t* state, uint8_t byte);
 void swd_checksum_add_halfword(uint8_t* state, uint16_t value);
 void swd_checksum_add_word(uint8_t* state, uint32_t value);

@@ -16,8 +16,11 @@ from port_got_frames import private_frame
 
 CPP = Path(__file__).resolve().parents[1] / "src/main/cpp"
 FUNCTION = re.compile(
-    r"^(?:static )?void (\w+_f_([0-9a-f]+))(?:_body)?\(rc_state \*s(?:, int \w+)?\) \{$",
+    r"^(?:static )?void (\w+_f_([0-9a-f]+)(?:_body)?)\(rc_state \*s(?:, \w+ \*?\w+)?\) \{$",
 )
+TYPED_FUNCTION = re.compile(r"^(?:static )?void (\w+)\(rc_state \*s(?:, [^)]*)?\)(?: \{)?$")
+LIFTED_BLOCK = re.compile(r"^L_([0-9a-f]+): RC_BLOCK\(")
+ORIGINAL_ENTRY = re.compile(r"\w+_f_([0-9a-f]+)(?:_\w+)?$")
 ENTRY = re.compile(r'\{(0x[0-9a-f]+)u, (\w+), (?:"([^"]*)"|0)\}')
 IMAGE = re.compile(r'\{"([^"]+)", (0x[0-9a-f]+), (0x[0-9a-f]+), [^\n]+? (\w+)_contents,')
 SECTION = re.compile(r"constexpr (?:Static\w+ |std::uint8_t )(\w+)\[\] = \{\n(.*?)\n\};", re.S)
@@ -121,14 +124,24 @@ def catalog(db, image_path=CPP / "static_images.cpp", lifted=CPP / "lifted"):
 
 def function_bodies(lines):
     for line_number, text in lines:
-        match = FUNCTION.match(text)
-        if match:
-            body = []
-            for body_number, statement in lines:
-                if statement == "}":
-                    break
-                body.append((body_number, statement))
+        match = FUNCTION.match(text) or TYPED_FUNCTION.match(text)
+        if not match:
+            continue
+        body = []
+        for body_number, statement in lines:
+            if statement == "}":
+                break
+            body.append((body_number, statement))
+        if match.re == FUNCTION:
             yield match[1], number(match[2]), line_number, body
+            continue
+        for _, statement in body:
+            if entry := LIFTED_BLOCK.match(statement):
+                yield match[1], number(entry[1]), line_number, body
+                break
+        else:
+            if entry := ORIGINAL_ENTRY.fullmatch(match[1]):
+                yield match[1], number(entry[1]), line_number, body
 
 
 def classify(address):

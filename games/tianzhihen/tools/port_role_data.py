@@ -68,7 +68,7 @@ ACCESS = re.compile(r"^  /\*([0-9a-f]+)\*/ (.*)$")
 # increment fed no branch before the source-cursor comparison at 0x7e7a0.
 NATIVE_PATHS = {
     0x7e77a: ("r2 = LD32((r4 + 0x0u));",
-              "uint8_t* party_copy_cursor = ((SwdBattleRole*)(m + r4))->party->copy.bytes;"),
+              "uint8_t* party_copy_cursor = (uint8_t*)&((SwdBattleRole*)(m + r4))->party->copy;"),
     0x7e784: ("r2 = ADDS(r2, 0x10u, 0);", "party_copy_cursor += 0x10u;"),
     **{pc: (f"ST32((r2 {offset}), {value});", f"ST32((party_copy_cursor {offset}), {value});")
        for pc, offset, value in (
@@ -80,29 +80,29 @@ NATIVE_PATHS = {
               "((SwdBattleRole*)(m + r4))->party->active = (SwdManData*)swd_game_pointer(m, r10);"),
     0x7e7be: ("r3 = LD32((r4 + 0x0u));", ""),
     0x7e7c6: ("r0 = LD16((r3 + 0x1eu));",
-               "r0 = LD16(((const SwdBattleRole*)(m + r4))->party->copy.bytes + 0x1eu);"),
+               "r0 = ((const SwdBattleRole*)(m + r4))->party->copy.attributes[7];"),
     0x7e7e6: ("r3 = LD32((r4 + 0x0u));", ""),
     0x7e7e8: ("r1 = LD16((r3 + 0x10u));",
                "SwdBattlePartyData* party = ((SwdBattleRole*)(m + r4))->party;\n"
-               "r1 = LD16(party->copy.bytes + 0x10u);"),
-    0x7e7ee: ("ST16((r3 + 0x26u), r1);", "ST16(party->copy.bytes + 0x26u, r1);"),
+               "r1 = party->copy.attributes[0];"),
+    0x7e7ee: ("ST16((r3 + 0x26u), r1);", "party->copy.battle_base_attributes[0] = (uint16_t)r1;"),
     0x7e7f0: ("r3 = LD32((r4 + 0x0u));", ""),
-    0x7e7f2: ("r1 = LD16((r3 + 0x12u));", "r1 = LD16(party->copy.bytes + 0x12u);"),
-    0x7e7f4: ("ST16((r3 + 0x28u), r1);", "ST16(party->copy.bytes + 0x28u, r1);"),
-    0x7e7f6: ("r3 = LD32((r4 + 0x4u));", "uint8_t* active = party->active->bytes;"),
+    0x7e7f2: ("r1 = LD16((r3 + 0x12u));", "r1 = party->copy.attributes[1];"),
+    0x7e7f4: ("ST16((r3 + 0x28u), r1);", "party->copy.battle_base_attributes[1] = (uint16_t)r1;"),
+    0x7e7f6: ("r3 = LD32((r4 + 0x4u));", "SwdManData* active = party->active;"),
     **{pc: ("if ((!fz && fn == fv)) { r3 = LD32((r4 + 0x4u)); }", "")
        for pc in (0x7e808, 0x7e81a, 0x7e82c, 0x7e83e, 0x7e850)},
-    **{pc: (f"r1 = LDS16((r3 + {offset:#x}u));", f"r1 = LDS16(active + {offset:#x}u);")
-       for pc, offset in ((0x7e7f8, 0xa), (0x7e80a, 4), (0x7e81c, 0xc),
-                          (0x7e82e, 6), (0x7e840, 0xe), (0x7e852, 8))},
+    **{pc: (f"r1 = LDS16((r3 + {offset:#x}u));", f"r1 = (uint32_t)(int32_t)active->{field};")
+       for pc, offset, field in ((0x7e7f8, 0xa, "max_hp"), (0x7e80a, 4, "hp"), (0x7e81c, 0xc, "max_mp"),
+                                 (0x7e82e, 6, "mp"), (0x7e840, 0xe, "max_tp"), (0x7e852, 8, "tp"))},
     **{pc: (f"if ((!fz && fn == fv)) {{ ST16((r3 + {offset:#x}u), r2); }}",
-            f"if ((!fz && fn == fv)) {{ ST16(active + {offset:#x}u, r2); }}")
-       for pc, offset in ((0x7e800, 0xa), (0x7e812, 4), (0x7e824, 0xc),
-                          (0x7e836, 6), (0x7e848, 0xe), (0x7e85a, 8))},
+            f"if ((!fz && fn == fv)) {{ active->{field} = (int16_t)r2; }}")
+       for pc, offset, field in ((0x7e800, 0xa, "max_hp"), (0x7e812, 4, "hp"), (0x7e824, 0xc, "max_mp"),
+                                 (0x7e836, 6, "mp"), (0x7e848, 0xe, "max_tp"), (0x7e85a, 8, "tp"))},
     0x7e860: ("r3 = LD32((r4 + 0x0u));", ""),
-    0x7e862: ("r3 = LDS16((r3 + 0x24u));", "r3 = LDS16(party->copy.bytes + 0x24u);"),
+    0x7e862: ("r3 = LDS16((r3 + 0x24u));", "r3 = (uint32_t)(int32_t)party->copy.status;"),
     0x7e86a: ("r3 = LD32((r4 + 0x4u));", ""),
-    0x7e86c: ("r3 = LDS16((r3 + 0x4u));", "r3 = LDS16(active + 0x4u);"),
+    0x7e86c: ("r3 = LDS16((r3 + 0x4u));", "r3 = (uint32_t)(int32_t)active->hp;"),
     **{pc: (f"ST32((r4 + 0x4u), {value});",
             "{ SwdBattlePartyData* party = ((SwdBattleRole*)(m + r4))->party; party->active = &party->copy; }")
        for pc, value in ((0x7e9a2, "r2"), (0x7ea70, "r3"), (0x7ebf0, "r3"),
@@ -110,7 +110,7 @@ NATIVE_PATHS = {
     **{pc: (f"{target} = LD32((r4 + 0x0u));", "")
        for pc, target in ((0x7e99c, "r2"), (0x7ea68, "r3"), (0x7ebea, "r3"), (0x7eda6, "r3"), (0x7edd8, "r3"))},
     0x7ea6a: ("r2 = LD16((r3 + 0x1eu));",
-               "r2 = rc_ld16(((const SwdBattleRole*)(m + r4))->party->copy.bytes + 0x1eu);"),
+               "r2 = ((const SwdBattleRole*)(m + r4))->party->copy.attributes[7];"),
     0x851f0: ("r0 = LD32((r4 + 0x0u));", "SwdBattleRole* role = (SwdBattleRole*)(m + r4);"),
     0x851f2: ("if (r0 == 0) goto L_851fc;", "if (!role->party) { r0 = 0; goto L_851fc; }"),
     0x851f4: ("{ r14 = B + 0x851f9u; swd_heap_release(swd_game_pointer(m, r0)); r0 = 0; }",

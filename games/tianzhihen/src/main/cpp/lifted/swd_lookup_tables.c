@@ -427,3 +427,81 @@ const int16_t swd_lookup_flight_y_offsets[8] = {
 const int16_t swd_lookup_flight_x_offsets[8] = {
     0, 0, -120, 120, -70, 70, -70, 70,
 };
+
+const uint32_t swd_lookup_blend_red[64] = {0};
+
+const uint32_t swd_lookup_blend_green[64] = {0};
+
+const uint32_t swd_lookup_blend_blue[64] = {0};
+
+uint32_t swd_lookup_pixel_red[128] = {0};
+
+uint32_t swd_lookup_pixel_green[128] = {0};
+
+uint32_t swd_lookup_pixel_blue[128] = {0};
+
+const int8_t swd_lookup_screen_shake_y[15] = {
+    4, 3, 4, 3, 4, 3, 2, 3, 2, 3, 2, 1,
+    2, 1, 2,
+};
+
+const uint32_t swd_lookup_party_positions[4] = {
+    10, 9, 8, 11,
+};
+
+const uint32_t swd_lookup_battle_list_bounds[4] = {
+    230, 166, 197, 184,
+};
+
+const uint16_t swd_lookup_hit_bar_positions[4] = {
+    20, 40, 55, 0,
+};
+
+const int32_t swd_lookup_hit_text_y_offsets[10] = {
+    0, 12, 18, 12, 8, 4, 0, 2, 0, 0,
+};
+
+const int16_t swd_lookup_quack_up_offsets[24] = {
+    80, 160, 220, 260, 280, 290, 310, 320, 320, 320, 310, 310,
+    290, 280, 220, 100, 50, -10, 10, -10, 10, -10, 10, -10,
+};
+
+const uint16_t swd_lookup_man_quack_wide_offsets[12] = {
+    20, 40, 60, 80, 100, 120, 140, 140, 140, 140, 140, 140,
+};
+
+const int8_t swd_lookup_man_quack_offsets[16] = {
+    20, 35, 42, 45, 47, 48, 49, 49, 50, 50, 50, 50,
+    50, 50, 50, 50,
+};
+
+const int32_t swd_lookup_quack_xy_offsets[12] = {
+    14, 14, -24, 10, 10, -8, -8, 6, 6, -4, -4, 0,
+};
+
+const int32_t swd_lookup_hinv[15] = {
+    0, 4, 12, 24, 32, 24, 16, 8, 4, 0, -4, -12,
+    -16, -20, -32,
+};
+
+const uint32_t swd_lookup_party_initial_actions[4] = {
+    1, 2, 3, 4,
+};
+
+const uint32_t swd_lookup_spread_item_types[7] = {
+    32768, 4097, 28, 134217792, 1792, 2048, 32,
+};
+
+uint32_t swd_text_colors[16] = {
+    0xffffffu, 0x000000u, 0x0c31ecu, 0x0080ffu,
+    0x2c577bu, 0xffe6e6u, 0xaccfe9u, 0x002cecu,
+    0xff0000u, 0x800000u, 0x606060u, 0x2c577bu,
+    0xe9c8c0u, 0xaccfe9u, 0x0d31ecu, 0x002cecu,
+};
+
+uint32_t swd_text_backgrounds[16] = {
+    0x606060u, 0x808080u, 0x7da9aeu, 0x003080u,
+    0x7da9aeu, 0x2c4f24u, 0x334d64u, 0x2c4f24u,
+    0x800080u, 0xff0000u, 0x606060u, 0x7da9aeu,
+    0x2c4f24u, 0x334d64u, 0x7da9aeu, 0x2c4f24u,
+};

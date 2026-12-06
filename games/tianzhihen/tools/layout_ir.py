@@ -13,7 +13,7 @@ COMMENT = re.compile(r"/\*.*?\*/")
 PC = re.compile(r"/\*([0-9a-f]+)\*/")
 LABEL = re.compile(r"^\s*(L_[0-9a-f]+):")
 BRANCH = re.compile(r"\bgoto (L_[0-9a-f]+)\b")
-OPERATION = re.compile(r"\b(LDS?(?:8|16|32)|ST(?:8|16|32)|rc_(?:ld|st)(?:8|16|32|64)|STREX_|CALLX?|SVC|EXIT|UNSUP)\s*\(")
+OPERATION = re.compile(r"\b(LDS?(?:8|16|32)|ST(?:8|16|32)|rc_(?:ld|st)(?:8|16|32|64)|STREX_|CALLX?|SVC|EXIT|UNSUP)(?:_WITH_OUTPUT)?\s*\(")
 ASSIGNMENT = re.compile(r"(?<![\w.])(" + REGISTER.pattern + r")\s*=(?!=)\s*")
 LITERAL = re.compile(r"/\*\s*=([0-9a-f]+)\s*\*/")
 MASK = (1 << 32) - 1
@@ -184,6 +184,8 @@ def instructions(lines):
             actions.append((match.end() + len(rhs), "set", (match[1], rhs)))
         for match in OPERATION.finditer(text):
             args = split_arguments(text, match.end())
+            if match[0].startswith("CALL_WITH_OUTPUT"):
+                args = args[:3]
             actions.append((match.start(), match[1], tuple(args)))
         actions.sort(key=lambda item: item[0])
         conditional = text.startswith("if ")

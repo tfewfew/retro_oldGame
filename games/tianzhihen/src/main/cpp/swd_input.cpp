@@ -2,6 +2,7 @@
 
 #include "rc_runtime.h"
 #include "swd_game_state.h"
+#include "swd_scalar_globals.h"
 
 #include <SDL_scancode.h>
 #include <jni.h>
@@ -12,6 +13,54 @@
 #include <mutex>
 #include <optional>
 #include <utility>
+
+uint16_t swd_key_mapping[SWD_KEY_MAPPING_COUNT]{};
+SwdActionKey swd_action_keys[SWD_KEY_MAPPING_COUNT]{};
+uint16_t swd_pending_key_mapping[SWD_KEY_MAPPING_COUNT]{};
+
+struct SwdDialogButton {
+    SwdDialogButton* next;
+    uint16_t left, top, right, bottom;
+};
+
+SwdDialogButtons swd_dialog_buttons{};
+uint32_t swd_dialog_button_was_hit{};
+
+extern "C" void swd_append_dialog_button(uint16_t left, uint16_t top, uint16_t right, uint16_t bottom) {
+    auto** link = &swd_dialog_buttons.first;
+    while (*link) {
+        link = &(*link)->next;
+    }
+    *link = new SwdDialogButton{nullptr, left, top, right, bottom};
+}
+
+extern "C" void swd_clear_dialog_buttons() {
+    while (auto* button = swd_dialog_buttons.first) {
+        swd_dialog_buttons.first = button->next;
+        delete button;
+    }
+    swd_dialog_buttons.flags = 0;
+}
+
+extern "C" uint32_t swd_dialog_button_count() {
+    uint32_t count = 0;
+    for (auto* button = swd_dialog_buttons.first; button; button = button->next) {
+        ++count;
+    }
+    return count;
+}
+
+extern "C" SwdDialogButtonHit swd_dialog_button_under_pointer() {
+    const auto x = static_cast<int32_t>(swd_mousex);
+    const auto y = static_cast<int32_t>(swd_mousey);
+    uint32_t index = 0;
+    for (auto* button = swd_dialog_buttons.first; button; button = button->next, ++index) {
+        if (button->left < x && x < button->right && button->top < y && y < button->bottom) {
+            return {index, 1};
+        }
+    }
+    return {index, 0};
+}
 
 namespace {
 

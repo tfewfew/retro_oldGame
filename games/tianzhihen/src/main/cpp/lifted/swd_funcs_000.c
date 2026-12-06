@@ -481,21 +481,6 @@ L_exit:
   rc_set_pc(s, npc);
 }
 
-/* lzo_copyright */
-void swd_f_0002ca08(rc_state *s) {
-  RC_LOCALS(swd_base);
-  RC_SYNC_IN();
-  RC_TICK();
-L_2ca08: RC_BLOCK(0x2ca08u);
-  /*2ca08*/ /* =2ca10 */ r0 = 0xb2a8eu;
-  /*2ca0a*/ r0 = r0 + (B + 0x2ca0eu);
-  /*2ca0c*/ r0 = (B + 0xdc514u) /* __lzo_copyright */;
-  /*2ca0e*/ EXIT(r14);
-L_exit:
-  RC_SYNC_OUT();
-  rc_set_pc(s, npc);
-}
-
 /* lzo_version */
 void swd_f_0002ca14(rc_state *s) {
   RC_LOCALS(swd_base);
@@ -3868,6 +3853,10 @@ L_exit:
 
 /* _ZN5cFILE5WriteEPvRj */
 void swd_f_0002eb94(rc_state *s) {
+  swd_write_native_file_buffer(s, NULL);
+}
+
+void swd_write_native_file_buffer(rc_state *s, const void* buffer) {
   RC_LOCALS(swd_base);
   RC_SYNC_IN();
   RC_TICK();
@@ -3883,7 +3872,7 @@ L_2eb94: RC_BLOCK(0x2eb94u);
   /*2eb9a*/ sp = sp - 0x8u;
   /*2eb9c*/ r5 = r2;
   /*2eb9e*/ if (r0 == 0) goto L_2eba6;
-  /*2eba0*/ if (r1 == 0) goto L_2eba6;
+  /*2eba0*/ if (!buffer && !r1) goto L_2eba6;
   /*2eba2*/ r2 = LD32((r2 + 0x0u));
   /*2eba4*/ if (r2 != 0) goto L_2ebb4;
 L_2eba6: RC_BLOCK(0x2eba6u);
@@ -3897,7 +3886,9 @@ L_2ebb0: RC_BLOCK(0x2ebb0u);
   /*2ebb2*/ { uint8_t *a_ = sp; uint8_t *w_ = (sp + 16u); uint32_t v4_ = LD32(a_ + 0u); uint32_t v5_ = LD32(a_ + 4u); uint32_t v6_ = LD32(a_ + 8u); uint32_t v15_ = LD32(a_ + 12u); sp = w_; r4 = v4_; r5 = v5_; r6 = v6_; EXIT(v15_); }
 L_2ebb4: RC_BLOCK(0x2ebb4u);
   /*2ebb4*/ r3 = rc_memory_offset(s, sp) + 0x4u;
-  /*2ebb6*/ r0 = (uint32_t)swd_store_transfer_count(swd_write_file(swd_load_stream(m + r4), swd_game_pointer(m, r1), r2), swd_game_pointer(m, r3));
+  /*2ebb6*/ r0 = (uint32_t)swd_store_transfer_count(
+    swd_write_file(swd_load_stream(m + r4), buffer ? buffer : swd_game_pointer(m, r1), r2),
+    swd_game_pointer(m, r3));
 L_2ebba: RC_BLOCK(0x2ebbau);
   /*2ebba*/ r6 = r0;
   /*2ebbc*/ if (r0 == 0) goto L_2ebc8;

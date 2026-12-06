@@ -81,16 +81,19 @@ void rc_test_block(uint32_t addr); /* each basic block entered (a label) */
 
 /* Direct calls can continue in C when the callee returns to the saved
  * instruction and stack. Other transfers resume through the dispatcher. */
-#define CALL(f, tgt, ret)                                                     \
+#define RC_DIRECT_CALL(tgt, ret, invoke)                                       \
   do {                                                                       \
     const uintptr_t continuation_ = rc_instruction_address(s, (ret));       \
     uint8_t *const caller_stack_ = sp;                                       \
     RC_SYNC_OUT();                                                           \
     rc_jump_offset(s, (tgt));                                                \
-    f(s);                                                                    \
+    invoke;                                                                  \
     if (s->pc != continuation_ || s->stack != caller_stack_) return;          \
     RC_SYNC_IN();                                                            \
   } while (0)
+
+#define CALL(f, tgt, ret) RC_DIRECT_CALL(tgt, ret, f(s))
+#define CALL_WITH_OUTPUT(f, tgt, ret, output) RC_DIRECT_CALL(tgt, ret, f(s, output))
 
 #define CALLX(tgt, ret)                                                       \
   do {                                                                       \

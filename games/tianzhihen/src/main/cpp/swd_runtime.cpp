@@ -184,11 +184,7 @@ extern "C" void* swd_try_zeroed_buffer(std::int32_t size) {
 
 namespace {
 
-struct GameChecksum {
-    std::uint16_t rolling, multiplier, increment, reserved;
-    std::uint32_t sum;
-};
-static_assert(sizeof(GameChecksum) == 12 && offsetof(GameChecksum, sum) == 8);
+static_assert(sizeof(SwdGameChecksum) == 12 && offsetof(SwdGameChecksum, sum) == 8);
 
 template<class T>
 void AddChecksumInteger(std::uint8_t* state, T value) {
@@ -200,14 +196,14 @@ void AddChecksumInteger(std::uint8_t* state, T value) {
 }  // namespace
 
 extern "C" void swd_checksum_add_byte(std::uint8_t* state, std::uint8_t byte) {
-    GameChecksum checksum;
+    SwdGameChecksum checksum;
     std::memcpy(&checksum, state, sizeof(checksum));
     const auto value = byte ^ (checksum.rolling >> 8);
     const auto next = static_cast<std::uint16_t>(
         (static_cast<std::uint32_t>(checksum.rolling) + value) * checksum.multiplier + checksum.increment);
     const auto sum = checksum.sum + static_cast<std::uint32_t>(value);
-    std::memcpy(state + offsetof(GameChecksum, sum), &sum, sizeof(sum));
-    std::memcpy(state + offsetof(GameChecksum, rolling), &next, sizeof(next));
+    std::memcpy(state + offsetof(SwdGameChecksum, sum), &sum, sizeof(sum));
+    std::memcpy(state + offsetof(SwdGameChecksum, rolling), &next, sizeof(next));
 }
 
 extern "C" void swd_checksum_add_halfword(std::uint8_t* state, std::uint16_t value) {

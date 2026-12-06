@@ -10,6 +10,8 @@
 #include "swd_sdl_abi.h"
 #include "swd_rw_stream.h"
 
+char* swd_font_text_buffer = nullptr;
+
 namespace {
 
 std::mutex library_lock;

@@ -5,6 +5,60 @@
 #include <memory>
 #include <new>
 
+#include <SDL_audio.h>
+
+#include "swd_runtime.h"
+
+Uint32 swd_screen_rows[SWD_SCREEN_ROW_COUNT]{};
+Uint32 swd_x_slope[SWD_SCALE_AXIS_SIZE]{};
+Uint32 swd_x_positions[SWD_SCALE_AXIS_SIZE]{};
+Uint32 swd_y_positions[SWD_SCALE_AXIS_SIZE]{};
+SwdOverlayColors swd_overlay_colors{0x7c00, 0x03e0, 0x001f};
+SwdDisplayControls swd_display_controls{};
+SwdDisplayBanner swd_display_banner_state{.width = 300, .height = 40, .x = 165};
+const SwdDisplayConfiguration swd_display_configuration{
+    .window = {SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED, 640, 480},
+    .minimum_size = {640, 480},
+    .window_flags = SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE,
+    .window_count = 1,
+    .display_depth = 16,
+    .surface_depth = 16,
+    .red_mask = 0xf800,
+    .green_mask = 0x07e0,
+    .blue_mask = 0x001f,
+    .diagnostic_flags = 16,
+    .audio_frequency = 22050,
+    .audio_format = AUDIO_S16SYS,
+    .audio_channels = 2,
+    .audio_buffer_size = 256,
+    .gl = {
+        .red_bits = 3,
+        .green_bits = 3,
+        .blue_bits = 2,
+        .depth_bits = 16,
+        .double_buffered = 1,
+        .accelerated_visual = -1,
+        .retained_backing = 1,
+    },
+};
+const char* swd_display_window_title = nullptr;
+Uint8* swd_display_frame_storage = nullptr;
+Uint32 swd_display_subsystems{};
+Uint8 swd_display_ready{};
+Uint8 swd_frame_pending{};
+
+void swd_reset_display_controls() {
+    swd_display_controls = {};
+    constexpr SDL_Point hidden{-1, -1};
+    auto& controls = swd_display_controls;
+    controls.back = controls.accept = controls.automatic = controls.retreat = hidden;
+    controls.plus = controls.minus = controls.buy = controls.sell = hidden;
+    controls.yes = controls.no = hidden;
+    for (auto& shortcut : controls.item_shortcuts) {
+        shortcut = hidden;
+    }
+}
+
 namespace {
 
 // The game's SDL thread owns the targets from display initialization to quit.
@@ -80,6 +134,7 @@ extern "C" int swd_create_display_targets(int count) {
 extern "C" void swd_destroy_display_targets() {
     swd_clear_display_banners();
     swd_clear_title_images();
+    swd_clear_save_wallpapers();
     while (target_count > 0) {
         auto& target = targets[--target_count];
         for (auto* icon : target.icons) {
@@ -98,6 +153,8 @@ extern "C" void swd_destroy_display_targets() {
         }
     }
     targets.reset();
+    swd_heap_release(swd_display_frame_storage);
+    swd_display_frame_storage = nullptr;
 }
 
 extern "C" SwdDisplayTarget* swd_display_targets() {
@@ -130,6 +187,19 @@ extern "C" void swd_clear_title_images() {
         for (auto& image : targets[0].title_images) {
             SDL_FreeSurface(image);
             image = nullptr;
+        }
+    }
+}
+
+extern "C" SDL_Surface* swd_save_wallpaper(SwdSaveWallpaper wallpaper) {
+    return targets ? targets[0].save_wallpapers[wallpaper] : nullptr;
+}
+
+extern "C" void swd_clear_save_wallpapers() {
+    if (targets) {
+        for (auto& wallpaper : targets[0].save_wallpapers) {
+            SDL_FreeSurface(wallpaper);
+            wallpaper = nullptr;
         }
     }
 }

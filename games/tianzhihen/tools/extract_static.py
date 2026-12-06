@@ -16,7 +16,12 @@ RETIRED_EXPORTS = {
     "libSWD3E.so": {"AC_BACK", "Java_com_softstar_swd3e_SDLActivity_BackPressed",
                     "Java_com_softstar_swd3e_SDLActivity_SoundVolumeCtrlDown",
                     "Java_com_softstar_swd3e_SDLActivity_SoundVolumeCtrlUp",
-                    "Java_com_softstar_swd3e_SDLActivity_definit"},
+                    "Java_com_softstar_swd3e_SDLActivity_definit", "_Z12RecallMagic1R4ROLEiib",
+                    "_Z11AddSeeCountP8_TAG_FAMtt", "_Z11SetSeeCountP8_TAG_FAMtt", "_Z12FindSeeCountP8_TAG_FAMt",
+                    "_Z14AddWeaponCountP8_TAG_FAMttt", "_Z8Init_SeeP8_TAG_FAM", "_Z14SetWeaponCountP8_TAG_FAMttt",
+                    "_Z12GetLaBarFameP8_TAG_FAMt", "_Z11SetMitemExpP8_TAG_FAMtt",
+                    "_Z13AutoDirectionPK5_rolePiS2_", "_Z16TakeNoncrossRingPjiij", "_Z23RefreshRoleNodePositioniiii",
+                    "_Z11AddRoleNodeP5_rolei", "_Z11DelRoleNodeP5_rolei", "_Z13SetRoleAttribP5_role", "_Z15ClearRoleAttribP5_role"},
 }
 
 

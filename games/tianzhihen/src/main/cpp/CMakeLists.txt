@@ -97,6 +97,11 @@ target_link_libraries(swd3e_lifted PRIVATE tianzhihen_media)
 add_library(swd3e_aot SHARED
     swd_jni.cpp
     swd_game.cpp
+    swd_battle_commands.cpp
+    swd_bottle_slots.cpp
+    swd_property_lists.cpp
+    swd_ghost_food.cpp
+    swd_map_roles.cpp
     swd_map_scale.cpp
     swd_initialization.cpp
     swd_animation_cache.cpp
@@ -104,8 +109,10 @@ add_library(swd3e_aot SHARED
     swd_runtime.cpp
     swd_string_db.cpp
     swd_save_slots.cpp
+    swd_fame.cpp
     swd_font.cpp
     swd_image.cpp
+    swd_menu_button.cpp
     swd_game_file.cpp
     swd_event.cpp
     swd_display.cpp

@@ -1,7 +1,13 @@
 #include "swd_aot.h"
+#include "swd_display.h"
+#include "swd_files.h"
 #include "swd_font.h"
+#include "swd_game_objects.h"
 #include "swd_game_state.h"
 #include "swd_input.h"
+#include "swd_map_objects.h"
+#include "swd_menu_button.h"
+#include "swd_media.h"
 #include "swd_random.h"
 #include "swd_runtime.h"
 
@@ -10,16 +16,18 @@
 
 #include <cstdlib>
 #include <ctime>
-#include <cstring>
 #include <stdexcept>
 
 #include <android/log.h>
 
 extern "C" {
 SwdGameState swd_game_state{};
+SwdScriptTrace swd_script_trace{};
+char* swd_script_blocked_messages[SWD_SCRIPT_BLOCKED_MESSAGE_COUNT]{};
 uint8_t* wpPicLinePtr = nullptr;
 uint8_t* wpPicLineStart = nullptr;
 uint32_t xSlopeFactor = 0;
+const char* swd_traditional_font_name = nullptr;
 const char* swd_default_font_name = nullptr;
 }
 
@@ -76,15 +84,7 @@ enum class GameFunction : Address {
 };
 
 // Locations in the pinned game data still accessed by translated callers.
-constexpr Address kFileIO = 0x194a08;
 constexpr Address kTraditionalFont = 0xd93b0;
-constexpr Address kBigFont = 0x11373c;
-constexpr Address kCgFont = 0x1136cc;
-constexpr Address kMenuFont = 0x11365c;
-constexpr Address kNormalFont = 0x1135ec;
-constexpr Address kGhost = 0x12b198;
-constexpr Address kDisplay = 0x114754;
-constexpr Address kMusic = 0x1137bc;
 constexpr Address kEnvironmentPath = 0xd8d1c;
 constexpr Address kChineseFont = 0xdbd04;
 constexpr Address kTitleMusic = 0xdbd44;
@@ -103,17 +103,6 @@ std::byte* CallPointer(GameCode& code, GameFunction function, std::initializer_l
 
 Argument StaticObjectArgument(Address offset) {
     return Argument::Pointer(ToNativePointer(swd_base + offset));
-}
-
-template<class T>
-T ReadField(Address offset) {
-    const auto* bytes = Mapped(swd_base + offset, sizeof(T));
-    if (!bytes) {
-        throw std::runtime_error("Tianzhihen game field is unavailable");
-    }
-    T value{};
-    std::memcpy(&value, bytes, sizeof(value));
-    return value;
 }
 
 void Log(const char* category, const char* message) {
@@ -140,10 +129,18 @@ void Cleanup(GameCode& code, GameFunction function, std::initializer_list<Argume
 
 struct GameResources {
     ~GameResources() {
+        swd_clear_map_role_draw_rows();
+        swd_clear_map_roles();
+        swd_release_system_menu_tabs();
+        swd_release_battle_command_buttons();
+        swd_release_menu_button(&swd_battle_auto_button);
+        swd_release_menu_button(&swd_battle_retreat_button);
+        swd_release_menu_button(&swd_root_new_game_button);
+        swd_release_menu_button(&swd_root_load_game_button);
         if (display) {
-            Cleanup(code, GameFunction::DestroyMusic, {StaticObjectArgument(kMusic)});
-            for (const auto offset : {kNormalFont, kMenuFont, kCgFont, kBigFont}) {
-                if (auto* font = Mapped(swd_base + offset, 0x70)) {
+            Cleanup(code, GameFunction::DestroyMusic, {Argument::Pointer(swd_music_manager)});
+            for (auto* font : {swd_normal_font, swd_menu_font, swd_interface_font, swd_large_font}) {
+                if (font) {
                     swd_font_release_owner(reinterpret_cast<std::uint8_t*>(font));
                 }
             }
@@ -152,19 +149,22 @@ struct GameResources {
                     GameFunction::FreeOrganization}) {
                 Cleanup(code, function);
             }
-            Cleanup(code, GameFunction::DisplayQuit, {StaticObjectArgument(kDisplay)});
+            Cleanup(code, GameFunction::DisplayQuit);
+        } else {
+            swd_clear_menu_common_images();
         }
         if (string_database) {
             Cleanup(code, GameFunction::StringDbFree);
         }
         if (files) {
-            Cleanup(code, GameFunction::DestroyFileIO, {StaticObjectArgument(kFileIO)});
-            // Static cFILE instances in reverse construction order.
-            for (const auto offset : {0x194530, 0x12dc08, 0x108190, 0x10820c, 0x108288,
-                                     0x108304, 0x108380, 0x1083fc, 0x108478, 0x1084f4}) {
-                Cleanup(code, GameFunction::DestroyFile, {StaticObjectArgument(offset)});
+            Cleanup(code, GameFunction::DestroyFileIO, {Argument::Pointer(swd_file_paths->working)});
+            for (const auto* file : {swd_auxiliary_file, swd_mechu_animation_file, swd_pixel_mapping_file, swd_talk_file,
+                                     swd_path_file, swd_lmf_file, swd_role_file}) {
+                Cleanup(code, GameFunction::DestroyFile, {GameCode::Argument::Pointer(file)});
             }
         }
+        swd_heap_release(swd_file_paths);
+        swd_file_paths = nullptr;
         ReleaseBattleParticipants();
     }
 
@@ -193,8 +193,7 @@ void RunRootDialog(GameCode& code) {
         Log("main", "RootDialog start.");
         Call(code, GameFunction::RootDialogInit);
         swd_set_root_menu_active(1);
-        const auto choice = static_cast<RootChoice>(
-            Call(code, GameFunction::RootDialogChoice, {Argument::Pointer(ToNativePointer(ReadField<Address>(kDisplay)))}));
+        const auto choice = static_cast<RootChoice>(Call(code, GameFunction::RootDialogChoice));
         swd_set_root_menu_active(0);
         if (choice == RootChoice::Exit) {
             break;
@@ -225,18 +224,19 @@ void RunRootDialog(GameCode& code) {
 int RunGame() {
     SDL_SetMainReady();
     InitializeGameStorage();
-    swd_default_font_name = reinterpret_cast<const char*>(ToNativePointer(swd_base + kTraditionalFont));
+    swd_traditional_font_name = reinterpret_cast<const char*>(ToNativePointer(swd_base + kTraditionalFont));
+    swd_default_font_name = swd_traditional_font_name;
     GameCode code;
     GameResources resources{code};
     InitializeGameObjects();
     ApplyPendingVolume();
     Log("init", "main init");
-    Call(code, GameFunction::FileInit, {StaticObjectArgument(kFileIO)});
+    Call(code, GameFunction::FileInit, {Argument::Pointer(swd_file_paths->working)});
     resources.files = true;
     Call(code, GameFunction::Big5Init);
     Call(code, GameFunction::StringDbInit);
     resources.string_database = true;
-    Call(code, GameFunction::FileInitPaths, {StaticObjectArgument(kFileIO)});
+    Call(code, GameFunction::FileInitPaths, {Argument::Pointer(swd_file_paths->working)});
     Call(code, GameFunction::CheckSystemCopyFile);
     if (SWD_GAME_READ(use_gb_font) == 1) {
         swd_default_font_name = reinterpret_cast<const char*>(ToNativePointer(swd_base + kChineseFont));
@@ -247,10 +247,10 @@ int RunGame() {
 
     Log("init", "other init");
     InitializeMenus(code);
-    Call(code, GameFunction::GhostInit, {StaticObjectArgument(kGhost)});
+    Call(code, GameFunction::GhostInit, {Argument::Pointer(swd_current_ghost)});
     const auto* window_title = CallPointer(code, GameFunction::GetString, {1});
     const auto* utf8_title = CallPointer(code, GameFunction::AnsiToUtf8, {Argument::Pointer(window_title)});
-    if (Call(code, GameFunction::DisplayInit, {StaticObjectArgument(kDisplay), Argument::Pointer(utf8_title), 48}) == 0) {
+    if (Call(code, GameFunction::DisplayInit, {0, Argument::Pointer(utf8_title), 48}) == 0) {
         Log("Exit", "SS2D init");
         return 2;
     }
@@ -266,11 +266,11 @@ int RunGame() {
     if (Call(code, GameFunction::HasSave) != 0) {
         Call(code, GameFunction::FlagOn, {18});
     }
-    Call(code, GameFunction::FontSetup, {StaticObjectArgument(kBigFont), 24, Argument::Pointer(swd_default_font_name)});
+    Call(code, GameFunction::FontSetup, {Argument::Pointer(swd_large_font), 24, Argument::Pointer(swd_default_font_name)});
     const auto* music_path = CallPointer(code, GameFunction::GetMusicPath,
-                                        {StaticObjectArgument(kFileIO), StaticObjectArgument(kTitleMusic)});
-    Call(code, GameFunction::AddPlayList, {StaticObjectArgument(kMusic), Argument::Pointer(music_path), 10, 0, 1});
-    Call(code, GameFunction::SetPlayMode, {StaticObjectArgument(kMusic), 1, 1, 16});
+                                        {Argument::Pointer(swd_file_paths->working), StaticObjectArgument(kTitleMusic)});
+    Call(code, GameFunction::AddPlayList, {Argument::Pointer(swd_music_manager), Argument::Pointer(music_path), 10, 0, 1});
+    Call(code, GameFunction::SetPlayMode, {Argument::Pointer(swd_music_manager), 1, 1, 16});
 
     RunRootDialog(code);
     return 0;

@@ -1,6 +1,53 @@
 """Store native SDL_Surface pointers in ISDLSurface and the display target."""
 
 from port_events import replace_instructions
+from port_static_branches import read_word
+from source_inputs import SWD_GOT_BASE, write_changed
+
+
+SAVE_WALLPAPER_SLOTS = {
+    0xe03c4: ("wallpaper_top_save", "SWD_SAVE_MENU_WALLPAPER", (0x9a9d8, 0x9b130, 0x9bd50)),
+    0xe03c8: ("wallpaper_top_load", "SWD_LOAD_MENU_WALLPAPER", (0x9a9e0, 0x9b134, 0x9bd54)),
+}
+
+
+def port_save_wallpapers(lifted, module, got):
+    regions = set()
+    for slot, (symbol, _, pools) in SAVE_WALLPAPER_SLOTS.items():
+        record = got[slot]
+        aliases = {offset for offset in module.initial
+                   if read_word(module.initial, offset, 4) == module.base + record.target}
+        if record.symbol != symbol or record.size != 4 or aliases != {slot}:
+            raise ValueError(f"Unexpected save wallpaper storage for {symbol}")
+        displacement = (slot - SWD_GOT_BASE) & 0xffffffff
+        for pool in pools:
+            if read_word(module.initial, pool, 4) != displacement:
+                raise ValueError(f"Unexpected save wallpaper address at {pool:#x}")
+        regions.update(((slot, 4), (record.target, 4), *((pool, 4) for pool in pools)))
+
+    edits = {
+        **dict.fromkeys((0x9a99c, 0x9a99e, 0x9a9a4, 0x9a9a6, 0x9a9a8, 0x9a9ac,
+                         0x9a9b0, 0x9a9b2, 0x9a9b6, 0x9a9b8, 0x9a9ba, 0x9a9bc, 0x9a9c0,
+                         0x9aff0, 0x9aff4, 0x9aff6, 0x9aff8, 0x9b000, 0x9b006,
+                         0x9bc62, 0x9bc64, 0x9bc6c, 0x9bc6e, 0x9bcfc, 0x9bcfe, 0x9bd00,
+                         0x9bd06, 0x9bd16, 0x9bd18, 0x9bd1a, 0x9bd20), ""),
+        0x9a9a2: "swd_clear_save_wallpapers();",
+        0x9aff2: "r3 = SWD_GAME_READ(extension_running) ? SWD_LOAD_MENU_WALLPAPER : SWD_SAVE_MENU_WALLPAPER;",
+        0x9affe: "r2 = r1 = 0;",
+        0x9b008: "r14 = B + 0x9b00du;\n"
+                 "{ SDL_Surface *wallpaper = swd_save_wallpaper((SwdSaveWallpaper)r3);\n"
+                 "  if (wallpaper) r0 = (uint32_t)swd_surface_draw_at(wallpaper, (int32_t)r1, (int32_t)r2); }",
+        0x9bc66: "r3 = swd_save_wallpaper(SWD_SAVE_MENU_WALLPAPER) != NULL;",
+        0x9bc70: "r3 = swd_save_wallpaper(SWD_LOAD_MENU_WALLPAPER) != NULL;",
+        0x9bd02: "r14 = B + 0x9bd07u; swd_load_save_wallpaper(SWD_SAVE_MENU_WALLPAPER, "
+                 "(const char*)swd_game_pointer(m, r0));",
+        0x9bd1c: "r14 = B + 0x9bd21u; swd_load_save_wallpaper(SWD_LOAD_MENU_WALLPAPER, "
+                 "(const char*)swd_game_pointer(m, r0));",
+    }
+    path = lifted / "swd_funcs_020.c"
+    source = replace_instructions(path.read_text(encoding="utf-8"), edits)
+    write_changed(path, source.encode("utf-8"))
+    return regions
 
 
 def owner(register):

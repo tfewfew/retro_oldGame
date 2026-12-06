@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <mutex>
+#include <string>
 #include <vector>
 
 #include <android/log.h>
@@ -114,6 +115,27 @@ SDL_RWops* swd_open_file(const char* path, std::uint32_t access, std::uint32_t d
 
 SDL_RWops* swd_open_asset_stream(const char* path) {
     return swd_open_file(path, swd::kRead, swd::kOpenExisting);
+}
+
+SDL_RWops* swd_open_resource_stream(const char* name) {
+    const auto filename = swd::ReadGameString(name);
+    const auto directory = swd::ReadGameString(swd_file_paths->resources);
+    if (!filename || !directory) {
+        return nullptr;
+    }
+    std::string path(*directory);
+    if (!path.empty() && path.back() != '/') {
+        path.push_back('/');
+    }
+    path.append(*filename);
+    if (swd_file_exists(path.c_str())) {
+        return swd_open_asset_stream(path.c_str());
+    }
+    if (swd_select_obb_entry("Resource", name) != 1) {
+        return nullptr;
+    }
+    const auto entry = swd::SelectedObbEntry();
+    return swd::OpenArchiveStream(entry.c_str()).release();
 }
 
 void swd_copy_game_file(SDL_RWops* source, const char* destination) {

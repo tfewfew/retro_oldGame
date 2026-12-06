@@ -18,6 +18,68 @@ MENU_TABLES = {
     0xe0890: "swd_MainRenderTable",
     0xe08b0: "swd_MainDestructTable",
 }
+MENU_ENTRY_RECT_SLOT = 0xe0ba8
+MENU_ENTRY_RECT_BINDING = "swd_menu_entry_rect"
+UNUSED_MISSION_CURSOR_SLOT = 0xe09ac
+MENU_MEMBER_BINDINGS = {
+    0xe066c: ("member_list", "swd_menu_members.ids", 16, ((0xa0cc8, 0xa0c9a), (0xa0ce8, 0xa0cda))),
+    0xe0670: ("member_total", "swd_menu_members.count", 4, ((0xa0ccc, 0xa0c9e), (0xa244c, 0xa2446))),
+}
+
+
+def retire_unused_mission_cursor(lifted, module, got):
+    record = got[UNUSED_MISSION_CURSOR_SLOT]
+    if ((record.symbol, record.size) != ("pmm", 4)
+            or read_word(module.initial, record.target, record.size)):
+        raise ValueError("Unexpected mission cursor storage")
+    pools = (0xb4948, 0xb4c68)
+    for pool in pools:
+        if read_word(module.initial, pool, 4) != (record.offset - SWD_GOT_BASE) & MASK:
+            raise ValueError(f"Unexpected mission cursor displacement at {pool:#x}")
+
+    # The three calls only set a pointer. ViewMissionCalc reads the mission
+    # buffer and page index directly, and no code reads the saved cursor.
+    path = lifted / "swd_funcs_025.c"
+    source = path.read_text(encoding="utf-8")
+    source = replace_instructions(source, dict.fromkeys((0xb48f6, 0xb48fa, 0xb48fc, 0xb48fe,
+                                                       0xb4c04, 0xb4c08, 0xb4c0a, 0xb4c0c,
+                                                       0xb4c26, 0xb4c30, 0xb4c32, 0xb4c34), ""))
+    start = source.index("/* _Z11GotoMissioniPtPS_ */\n")
+    end = source.index("/* _Z15SystemArrowDownv */\n", start)
+    write_changed(path, (source[:start] + source[end:]).encode("utf-8"))
+    path = lifted / "swd_decls.h"
+    source = path.read_text(encoding="utf-8").replace("void swd_f_000b4814(rc_state *s);\n", "")
+    write_changed(path, source.encode("utf-8"))
+    path = lifted / "swd_table.c"
+    source = path.read_text(encoding="utf-8").replace(
+        '  {0x000b4815u, swd_f_000b4814, "_Z11GotoMissioniPtPS_"},\n', "")
+    write_changed(path, source.encode("utf-8"))
+    return {(record.offset, 4), (record.target, 4), *((pool, 4) for pool in pools)}
+
+
+MENU_ENTRY_RECT_EDITS = {
+    "swd_funcs_028.c": {
+        0xc6d60: "",
+        0xc6d62: "",
+        0xc6d64: "r3 = swd_menu_entry_rect.idle_frames;",
+        0xc6d68: "swd_menu_entry_rect.idle_frames = r3;",
+        0xc6d84: "r1 = swd_menu_entry_rect.horizontal_offset;",
+        0xc6e10: "",
+        0xc6e12: "",
+        0xc6e14: "r2 = swd_menu_entry_rect.horizontal_offset;",
+        0xc6e1e: "swd_menu_entry_rect.horizontal_offset = r3;",
+        0xc6e44: "r3 = swd_menu_entry_rect.horizontal_offset;",
+        0xc6e52: "swd_menu_entry_rect.horizontal_offset = r3;",
+        0xc6e94: "swd_menu_entry_rect.horizontal_offset = r2;",
+    },
+    "swd_funcs_029.c": {
+        0xcc960: "",
+        0xcc97a: "",
+        0xcc97e: "swd_menu_entry_rect.width = r0; swd_menu_entry_rect.height = r1;",
+        0xcc982: "swd_menu_entry_rect.horizontal_offset = r6;",
+        0xcc984: "swd_menu_entry_rect.idle_frames = r4;",
+    },
+}
 MOUSE_LOAD = 0x9f584
 MOUSE_CALL = 0x9f586
 # Console30 keeps the GOT base in r5 across the callback and resumes at
@@ -84,6 +146,65 @@ def require_instruction(source, pc, statement):
     pattern = rf"^  /\*{pc:x}\*/ (?:/\* =[0-9a-f]+ \*/ )?{re.escape(statement)}$"
     if not re.search(pattern, source, re.M):
         raise ValueError(f"Changed menu GOT reference at {pc:#x}")
+
+
+def port_menu_members(lifted, module, got):
+    regions = set()
+    for slot, (symbol, _, size, pools) in MENU_MEMBER_BINDINGS.items():
+        record = got[slot]
+        aliases = {address for address in module.initial
+                   if record.target <= read_word(module.initial, address, 4) - module.base < record.target + size}
+        if (record.symbol != symbol or record.size != size or aliases != {slot}
+                or read_word(module.initial, record.target, size)):
+            raise ValueError(f"Unexpected menu party storage for {symbol}")
+        for pool, base in pools:
+            if read_word(module.initial, pool, 4) != (slot - base) & MASK:
+                raise ValueError(f"Unexpected menu party address at {pool:#x}")
+            regions.add((pool, 4))
+        regions.update(((slot, 4), (record.target, size)))
+
+    edits = {
+        "swd_funcs_021.c": {
+            **dict.fromkeys((0xa0c8c, 0xa0c90, 0xa0c96, 0xa0c98, 0xa0c9a, 0xa0c9c,
+                             0xa0ca0, 0xa0ca2, 0xa0ca4, 0xa0cd4, 0xa0cd6, 0xa0cd8), ""),
+            0xa0c9e: "for (unsigned i = 0; i < SWD_MENU_MEMBER_CAPACITY; ++i) swd_menu_members.ids[i] = -1;",
+            0xa0ca6: "swd_menu_members.count = r2;",
+            0xa0cb2: "r3 = swd_menu_members.count;",
+            0xa0cb6: "swd_menu_members.count = r2;",
+            0xa0cb8: "swd_menu_members.ids[r3] = (int32_t)r4;",
+            0xa0cc2: "r0 = swd_menu_members.count;",
+            0xa0cda: "r0 = (uint32_t)swd_menu_members.ids[r0];",
+        },
+        "swd_funcs_022.c": {
+            0xa2440: "",
+            0xa2442: "",
+            0xa2444: "",
+            0xa2446: "r0 = swd_menu_members.count;",
+        },
+    }
+    for file, changes in edits.items():
+        path = lifted / file
+        source = path.read_text(encoding="utf-8")
+        include = '#include "swd_game_objects.h"\n'
+        if include not in source:
+            source = source.replace('#include "swd_decls.h"\n', '#include "swd_decls.h"\n' + include, 1)
+        write_changed(path, replace_instructions(source, changes).encode("utf-8"))
+    return regions
+
+
+def port_menu_entry_rect(lifted, module, got):
+    record = got[MENU_ENTRY_RECT_SLOT]
+    if record.symbol != "gMenuEntryRect" or record.size != 16 or read_word(module.initial, record.target, record.size):
+        raise ValueError("Unexpected menu entry rectangle storage")
+    for name, edits in MENU_ENTRY_RECT_EDITS.items():
+        path = lifted / name
+        source = path.read_text(encoding="utf-8")
+        source = replace_instructions(source, edits)
+        if '#include "swd_game_objects.h"' not in source:
+            source = source.replace('#include "swd_decls.h"\n',
+                                    '#include "swd_decls.h"\n#include "swd_game_objects.h"\n', 1)
+        write_changed(path, source.encode("utf-8"))
+    return {(MENU_ENTRY_RECT_SLOT, 4), (record.target, record.size), (0xc6eac, 4), (0xccf94, 4)}
 
 
 def native_invocation(source, edits, native, load, call):

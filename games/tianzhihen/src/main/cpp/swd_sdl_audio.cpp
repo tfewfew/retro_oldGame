@@ -7,12 +7,14 @@
 #include "rc_runtime.h"
 #include "swd_files.h"
 #include "swd_media.h"
+#include "swd_runtime.h"
+#include "swd_scalar_globals.h"
+
+SwdMusicManager* swd_music_manager = nullptr;
+SwdMusicSelection swd_music_selection{};
 
 namespace {
 using swd::Address;
-constexpr Address kMusicManager = 0x1137bc;
-constexpr Address kMusicOptions = 0x10939c;
-constexpr Address kSoundOptions = 0x1093a0;
 constexpr std::int64_t kNoPendingVolume = INT64_MIN;
 std::atomic<std::int64_t> pending_volume{kNoPendingVolume};
 thread_local bool suppress_music_finished;
@@ -20,21 +22,7 @@ Mix_Chunk* menu_sounds[2];
 std::array<std::atomic<SwdSoundPlayback*>, 16> sound_channels{};
 std::vector<SwdSoundPlayback*> sound_pool;
 
-struct Playlist {
-    SwdMusicEntry entries[2];
-};
-
-struct MusicManager {
-    std::uint32_t settings[3];
-    int mode, next_mode;
-    int title_index, title_order;
-    int area_index, area_order;
-    int battle_index, battle_order;
-    std::byte reserved[0x400];
-    SwdMusicEntry current;
-    Playlist title, area, battle;
-};
-static_assert(offsetof(MusicManager, current) == 0x42c && offsetof(MusicManager, title) == 0x448);
+static_assert(offsetof(SwdMusicManager, current) == 0x42c && offsetof(SwdMusicManager, title) == 0x448);
 
 int HaltMusic() {
     const bool previous = suppress_music_finished;
@@ -53,7 +41,7 @@ void SetMusicVolume(int volume) {
     SetVideoVolume(volume);
 }
 
-void PlayNextMusic(MusicManager& manager) {
+void PlayNextMusic(SwdMusicManager& manager) {
     HaltMusic();
     manager.current = {};
     switch (manager.next_mode) {
@@ -77,7 +65,7 @@ void PlayNextMusic(MusicManager& manager) {
             return;
     }
 
-    Playlist* playlist;
+    SwdMusicPlaylist* playlist;
     int* index;
     int order;
     switch (manager.mode) {
@@ -122,14 +110,9 @@ void PlayNextMusic(MusicManager& manager) {
 }  // namespace
 
 void swd::InitializeMusicManager() {
-    auto* manager = sdl::Memory<MusicManager>(swd_base + kMusicManager);
-    manager->settings[0] = 30;
-    manager->settings[1] = manager->settings[2] = 0;
-    manager->mode = manager->next_mode = 4;
-    manager->current = {};
-    manager->title = {};
-    manager->area = {};
-    manager->battle = {};
+    swd_music_manager = static_cast<SwdMusicManager*>(swd_allocate_zeroed_buffer(sizeof(SwdMusicManager)));
+    swd_music_manager->settings[0] = 30;
+    swd_music_manager->mode = swd_music_manager->next_mode = 4;
     Mix_HookMusicFinished(swd_music_finished);
 }
 
@@ -142,9 +125,9 @@ void swd::ApplyPendingVolume() {
     if (volume == kNoPendingVolume) {
         return;
     }
-    const auto options = static_cast<std::int32_t>(std::max<std::int64_t>(0, volume - 3));
-    sdl::Write(swd_base + kMusicOptions, options);
-    sdl::Write(swd_base + kSoundOptions, options);
+    const auto options = static_cast<std::uint32_t>(std::max<std::int64_t>(0, volume - 3));
+    swd_gMusicVol = options;
+    swd_gSfxVol = options;
     const auto scaled = static_cast<Address>(volume * 127 / 13);
     SetMusicVolume(sdl::Int(scaled));
 }
@@ -253,10 +236,8 @@ extern "C" void swd_sound_finished(int channel) {
 }
 
 extern "C" void swd_music_finished() {
-    if (!suppress_music_finished) {
-        if (auto* manager = swd::sdl::Memory<MusicManager>(swd_base + kMusicManager)) {
-            PlayNextMusic(*manager);
-        }
+    if (!suppress_music_finished && swd_music_manager) {
+        PlayNextMusic(*swd_music_manager);
     }
 }
 
@@ -265,7 +246,7 @@ extern "C" int swd_halt_music() {
 }
 
 extern "C" void swd_f_00049f8c(rc_state* state) {
-    if (auto* manager = swd::sdl::Memory<MusicManager>(state->r[0])) {
+    if (auto* manager = swd::sdl::Memory<SwdMusicManager>(state->r[0])) {
         SDL_LockAudio();
         PlayNextMusic(*manager);
         SDL_UnlockAudio();

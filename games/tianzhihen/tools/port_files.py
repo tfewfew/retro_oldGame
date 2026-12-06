@@ -5,13 +5,83 @@ import re
 from layout_ir import COMMENT
 from port_events import replace_instructions
 from port_static_branches import read_word
-from source_inputs import write_changed
+from source_inputs import SWD_GOT_BASE, write_changed
 
 
 FILE_IMPORTS = {0xe0ec4: "IMG_Load_RW"}
 REMOVED_FILE_ENTRIES = (0x2abac, 0x4c7a8, 0x4fbec)
 FILE_SCRATCH_SLOT = 0xdf4c0
 FILE_SCRATCH_BINDING = "swd_file_scratch"
+FILE_RECEIVERS = {
+    0xdf4ec: ("RoleHandle", "swd_role_file"),
+    0xdf4f4: ("lmfHandle", "swd_lmf_file"),
+    0xdf4f8: ("cacheHandle", None),
+    0xdf4fc: ("PathHandle", "swd_path_file"),
+    0xdf500: ("TalkHandle", "swd_talk_file"),
+    0xdf504: ("PixelMapping", "swd_pixel_mapping_file"),
+    0xdf508: ("Capture", None),
+    0xdf50c: ("MechuAni", "swd_mechu_animation_file"),
+    0xe0b5c: ("tFile", None),
+}
+
+# Each displacement below is followed by a folded load of its receiver.
+FILE_RECEIVER_SETUPS = {
+    0x30e5e, 0x30f5e, 0x53faa, 0x54924, 0x998e2, 0xb92fa, 0xb9306, 0xb932e,
+    0xb933a, 0xb98aa, 0xba22e, 0xba566, 0xbab0e, 0xbad3e, 0xbb3f8, 0xbb5f0,
+    0xbd232, 0xbe828, 0xbe924, 0xbed4e, 0xc788c, 0xc799a, 0xca4b0, 0xcd3da,
+    0xcd3fc, 0xcd436, 0xceb2c, 0xd14d6, 0xd172a, 0xd1856, 0xd18de,
+}
+FILE_RECEIVER_PC_RELATIVES = {
+    0xba4dc: (0xba524, 0xba4e6, 0xdf4f4), 0xba516: (0xba528, 0xba520, 0xdf4f4),
+    0xbcb7c: (0xbcbb0, 0xbcb8a, 0xdf500), 0xbcbc6: (0xbcc74, 0xbcbd2, 0xdf500),
+    0xbd032: (0xbd07c, 0xbd04c, 0xdf4f4),
+}
+FILE_RECEIVER_ADDS = {0xba4e2, 0xba51c, 0xbcb86, 0xbcbce, 0xbd046, 0xbd048}
+
+
+def port_file_receivers(lifted, module, got):
+    regions = set()
+    targets = {}
+    for slot, (symbol, receiver) in FILE_RECEIVERS.items():
+        record = got[slot]
+        if record.symbol != symbol or record.size != 0x7c or read_word(module.initial, record.target, record.size):
+            raise ValueError(f"Unexpected cFILE receiver storage for {symbol}")
+        if receiver:
+            targets[record.target] = receiver
+        regions.update(((slot, 4), (record.target, record.size)))
+    for pool, base, slot in FILE_RECEIVER_PC_RELATIVES.values():
+        if read_word(module.initial, pool, 4) != slot - base:
+            raise ValueError(f"Unexpected cFILE receiver displacement at {pool:#x}")
+        regions.add((pool, 4))
+
+    sites = re.compile(r"^  /\*([0-9a-f]+)\*/ (.*)$", re.M)
+    loads = re.compile(r"/\* =([0-9a-f]+) \*/ r\d+ = (0x[0-9a-f]+)u;")
+    folded = re.compile(r"(r\d+) = \(B \+ (0x[0-9a-f]+)u\)\s*;")
+    displacements = {(slot - SWD_GOT_BASE) & 0xffffffff for slot in FILE_RECEIVERS}
+    for path in sorted(lifted.glob("swd_funcs_*.c")):
+        source = path.read_text(encoding="utf-8")
+        edits = {}
+        for match in sites.finditer(source):
+            pc, statement = int(match[1], 16), match[2]
+            if pc in FILE_RECEIVER_SETUPS:
+                load = loads.fullmatch(statement)
+                if load is None or int(load[2], 16) not in displacements:
+                    raise ValueError(f"Unexpected cFILE receiver instruction at {pc:#x}")
+                regions.add((int(load[1], 16), 4))
+                edits[pc] = ""
+            elif pc in FILE_RECEIVER_PC_RELATIVES or pc in FILE_RECEIVER_ADDS:
+                edits[pc] = ""
+            elif pc == 0xd1734:
+                edits[pc] = "r3 = swd_pixel_mapping_file->field_78;"
+            elif load := folded.fullmatch(COMMENT.sub("", statement)):
+                if receiver := targets.get(int(load[2], 16)):
+                    edits[pc] = f"{load[1]} = swd_game_offset({receiver});"
+        if edits:
+            source = replace_instructions(source, edits)
+            if '#include "swd_files.h"' not in source:
+                source = source.replace('#include "swd_decls.h"\n', '#include "swd_decls.h"\n#include "swd_files.h"\n', 1)
+            write_changed(path, source.encode("utf-8"))
+    return regions
 
 # Both cFILE paths passed the same scratch buffer through argument registers.
 # The pathname and format now go to native C functions using that array.

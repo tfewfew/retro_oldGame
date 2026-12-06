@@ -85,9 +85,23 @@ EFFECT_CHANGES = {
 EFFECT_FIELDS = {"40": "fly_rows", "44": "screen_rows", "68": "fly_pixels"}
 NATIVE_STRING_ENTRIES = (0x2fecc, 0x303c8, 0x30438, 0x30488, 0x30538)
 REMOVED_STRING_ENTRIES = (0x2ff28, 0x3002c, 0x30064, 0x30138, 0x301f0)
+GHOST_STATE_TEXT_SLOT = 0xe0414
+GHOST_STATE_TEXT_BINDING = "swd_ghost_state_text"
+GHOST_STATE_TEXT_STORES = (
+    0x9cd18, 0x9cd22, 0x9cd2c, 0x9cd36, 0x9cd40, 0x9cd4a, 0x9cd54,
+    0x9cd5e, 0x9cd68, 0x9cd72, 0x9cd7c, 0x9cd86, 0x9cd90, 0x9cd9a,
+)
 
 
 def port_string_db(source, address, resumes):
+    if address == 0x9cd08:
+        return replace_instructions(source, {
+            0x9cd12: "",
+            0x9cd14: "",
+            0x9cd16: "",
+            **{pc: f"{GHOST_STATE_TEXT_BINDING}[{index}] = (const char*)swd_game_pointer(m, r0);"
+               for index, pc in enumerate(GHOST_STATE_TEXT_STORES)},
+        })
     if address != 0x305ec:
         return source
     resumes.update((0x308d1, 0x309cd))

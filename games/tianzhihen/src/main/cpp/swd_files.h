@@ -13,6 +13,24 @@ extern "C" {
 enum { SWD_OBB_ENTRY_CAPACITY = 1024 };
 extern char swd_file_scratch[SWD_OBB_ENTRY_CAPACITY];
 
+enum { SWD_FILE_DIRECTORY_CAPACITY = 1024, SWD_FILE_PATH_CAPACITY = 2048 };
+typedef struct {
+    char working[SWD_FILE_PATH_CAPACITY];
+    char main[SWD_FILE_DIRECTORY_CAPACITY];
+    char language[SWD_FILE_DIRECTORY_CAPACITY];
+    char cache[SWD_FILE_DIRECTORY_CAPACITY];
+    char saves[SWD_FILE_DIRECTORY_CAPACITY];
+    char settings[SWD_FILE_DIRECTORY_CAPACITY];
+    char music[SWD_FILE_DIRECTORY_CAPACITY];
+    char resources[SWD_FILE_DIRECTORY_CAPACITY];
+    char video[SWD_FILE_DIRECTORY_CAPACITY];
+    char actions[SWD_FILE_DIRECTORY_CAPACITY];
+    char separator;
+    char mapping[SWD_FILE_DIRECTORY_CAPACITY];
+} SwdFilePaths;
+
+extern SwdFilePaths* swd_file_paths;
+
 int swd_file_exists(const char* path);
 uint64_t swd_file_last_modified(const char* path);
 int swd_select_obb_entry(const char* directory, const char* filename);
@@ -34,6 +52,14 @@ typedef struct SwdFile {
     uint32_t field_64, field_68, field_6c, field_70, field_74;
     uint8_t field_78, field_79, field_7a;
 } SwdFile;
+
+extern SwdFile* swd_role_file;
+extern SwdFile* swd_lmf_file;
+extern SwdFile* swd_path_file;
+extern SwdFile* swd_talk_file;
+extern SwdFile* swd_pixel_mapping_file;
+extern SwdFile* swd_mechu_animation_file;
+extern SwdFile* swd_auxiliary_file;
 
 SDL_COMPILE_TIME_ASSERT(swd_file_size, sizeof(SwdFile) == 0x7c);
 SDL_COMPILE_TIME_ASSERT(swd_file_flags, offsetof(SwdFile, field_60) == 0x60 &&
@@ -64,9 +90,11 @@ static inline SDL_RWops* swd_resource_stream(SDL_RWops* const* streams, uint32_t
 
 SDL_RWops* swd_open_file(const char* path, uint32_t access, uint32_t disposition);
 SDL_RWops* swd_open_asset_stream(const char* path);
+SDL_RWops* swd_open_resource_stream(const char* name);
 void swd_copy_game_file(SDL_RWops* source, const char* destination);
 SDL_RWops* swd_open_act_stream(const char* path);
 uint32_t swd_image_load(SDL_RWops* stream);
+struct SDL_Surface* swd_load_resource_image(const char* name);
 int swd_close_cfile(uint8_t* file);
 int swd_close_file(SDL_RWops* stream);
 int swd_close_stream_slot(uint8_t* slot);

@@ -18,6 +18,10 @@ typedef struct SwdAnimationFrame {
     uint8_t reserved_17;
 } SwdAnimationFrame;
 
+enum { SWD_TSW_PALETTE_COLORS = 256 };
+extern SwdAnimationFrame* swd_tsw_frame_scratch;
+extern uint16_t* swd_tsw_palette;
+
 SwdAnimationFrame* swd_find_cached_animation(uint16_t file_id, uint16_t image_id);
 SwdAnimationFrame* swd_prepare_cached_animation(uint8_t* memory, uint16_t file_id, uint16_t image_id);
 void swd_publish_cached_animation(SwdAnimationFrame* frame);

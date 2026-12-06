@@ -10,6 +10,9 @@ extern "C" {
 
 enum SwdFontQuality { SWD_FONT_SOLID, SWD_FONT_SHADED, SWD_FONT_BLENDED };
 
+enum { SWD_FONT_TEXT_BUFFER_CAPACITY = 4096 };
+extern char* swd_font_text_buffer;
+
 int swd_font_initialize(void);
 void swd_font_quit(void);
 void swd_font_initialize_owner(uint8_t* owner);

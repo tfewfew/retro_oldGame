@@ -7,6 +7,9 @@
 #include "rc_runtime.h"
 #include "swd_runtime.h"
 
+SwdAnimationFrame* swd_tsw_frame_scratch = nullptr;
+uint16_t* swd_tsw_palette = nullptr;
+
 namespace {
 
 struct CachedAnimation {

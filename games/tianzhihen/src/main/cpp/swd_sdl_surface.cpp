@@ -5,6 +5,7 @@
 #include "rc_runtime.h"
 #include "swd_display.h"
 #include "swd_input.h"
+#include "swd_menu_button.h"
 #include "swd_runtime.h"
 
 #include <algorithm>
@@ -15,6 +16,7 @@
 #include <mutex>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 namespace swd::sdl {
 namespace {
@@ -73,6 +75,17 @@ void Free(Address address) {
     }
 }
 
+std::unique_ptr<Surface> TakeGlyph(Address address) {
+    const std::lock_guard lock(surfaces_mutex);
+    auto entry = surfaces.extract(address);
+    if (entry.empty()) {
+        return {};
+    }
+    auto glyph = std::move(entry.mapped());
+    glyph->reference.Reset();
+    return glyph;
+}
+
 }  // namespace
 
 Address AdoptSurface(SDL_Surface* native, bool borrowed_pixels) {
@@ -93,6 +106,52 @@ Address AdoptSurface(SDL_Surface* native, bool borrowed_pixels) {
 }  // namespace swd::sdl
 
 using namespace swd::sdl;
+
+struct SwdButtonLabel {
+    std::vector<std::unique_ptr<Surface>> glyphs;
+    int32_t width = 0;
+};
+
+void swd_set_menu_button_label(SwdMenuButton* button, Uint32 glyph_list, int32_t x, int32_t y) {
+    delete std::exchange(button->label, nullptr);
+    button->label_x = x;
+    button->label_y = y;
+    if (!glyph_list) {
+        return;
+    }
+    auto label = std::make_unique<SwdButtonLabel>();
+    auto* list = Memory<Uint32>(glyph_list);
+    if (!list) {
+        return;
+    }
+    const auto capacity = swd::ReadableGameBytes(list) / sizeof(*list);
+    for (std::size_t i = 0; i < capacity && list[i]; ++i) {
+        if (auto surface = TakeGlyph(list[i])) {
+            swd_heap_release(std::exchange(surface->native->userdata, nullptr));
+            label->width += surface->native->w;
+            label->glyphs.push_back(std::move(surface));
+        }
+    }
+    swd_heap_release(list);
+    button->label = label.release();
+}
+
+void swd_draw_menu_button_label(const SwdMenuButton* button) {
+    if (!button->normal || !button->label || button->label->glyphs.empty()) {
+        return;
+    }
+    const auto& label = *button->label;
+    int32_t x = button->x + button->label_x;
+    int32_t y = button->y + button->label_y;
+    if (button->label_x == -1) {
+        x = button->x + (button->normal->w - label.width) / 2;
+        y = button->y + (button->normal->h - label.glyphs.front()->native->h) / 2;
+    }
+    for (const auto& glyph : label.glyphs) {
+        swd_surface_draw_at(glyph->native.get(), x, y);
+        x += glyph->native->w;
+    }
+}
 
 static_assert(sizeof(SwdSurfaceOwner) == 0x14 && offsetof(SwdSurfaceOwner, surface) == 0xc &&
               offsetof(SwdSurfaceOwner, pixels_offset) == 4 && offsetof(SwdSurfaceOwner, legacy_flags) == 8);
@@ -368,7 +427,6 @@ extern "C" void swd_f_0004ccf4(rc_state* state) {
 }
 
 namespace {
-constexpr swd::Address kDisplayGlobalSlot = 0xdf4e0;
 constexpr swd::Address kUpdateBackBuffer = 0x4cf29;
 
 SDL_Surface* WrappedSurface(swd::Address owner) {
@@ -525,8 +583,6 @@ extern "C" void swd_f_0004cf3c(rc_state* state) {
     if (!source) {
         return;
     }
-    swd::Address display = 0;
-    Read(swd_base + kDisplayGlobalSlot, display);
     auto* back = swd_surface_back_buffer();
     auto* target = WrappedSurface(state->r[0]);
     if (!target || !target->pixels) {
@@ -548,7 +604,6 @@ extern "C" void swd_f_0004cf3c(rc_state* state) {
     CopySurfaceRows(copy ? copy.get() : source, has_from ? &source_rect : nullptr,
                     target, has_to ? &target_rect : nullptr);
     if (target == back) {
-        state->r[0] = display;
         rc_jump_offset(state, swd_base + kUpdateBackBuffer);
     }
 }
@@ -569,18 +624,11 @@ extern "C" void swd_f_0004d058(rc_state* state) {
 }
 
 extern "C" void swd_f_0004cec0(rc_state* state) {
-    using swd::Address;
-    using swd::sdl::Read;
-
     rc_return(state);
-    const Address display = state->r[0];
-    constexpr Address kFramePending = 0x5f;
-
-    auto* pending = swd::sdl::Memory<Uint8>(display + kFramePending);
-    if (!pending || !*pending) {
+    if (!swd_frame_pending) {
         return;
     }
-    *pending = 0;
+    swd_frame_pending = 0;
 
     const auto* target = swd_display_targets();
     if (!target || !target->renderer || !target->frame_texture) {
