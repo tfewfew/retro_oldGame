@@ -22,7 +22,19 @@ Mix_Chunk* menu_sounds[2];
 std::array<std::atomic<SwdSoundPlayback*>, 16> sound_channels{};
 std::vector<SwdSoundPlayback*> sound_pool;
 
-static_assert(offsetof(SwdMusicManager, current) == 0x42c && offsetof(SwdMusicManager, title) == 0x448);
+static_assert(offsetof(SwdMusicManager, current) == 0x42c &&
+              offsetof(SwdMusicManager, battle) == 0x448 &&
+              offsetof(SwdMusicManager, script) == 0x480 &&
+              offsetof(SwdMusicManager, map) == 0x4b8);
+
+// These values are shared with cMusicMgr::SetPlayMode and AddPlayList.
+enum MusicMode {
+    kNoMusic = 0,
+    kMapMusic = 1,
+    kScriptMusic = 2,
+    kBattleMusic = 3,
+    kStopMusic = 4,
+};
 
 int HaltMusic() {
     const bool previous = suppress_music_finished;
@@ -44,53 +56,47 @@ void SetMusicVolume(int volume) {
 void PlayNextMusic(SwdMusicManager& manager) {
     HaltMusic();
     manager.current = {};
-    switch (manager.next_mode) {
-        case 2:
-            manager.mode = 2;
-            manager.next_mode = 0;
-            manager.battle_index = 0;
-            break;
-        case 3:
-            manager.mode = 3;
-            manager.next_mode = 0;
-            manager.area_index = 0;
-            break;
-        case 4:
-            manager.mode = 4;
-            manager.next_mode = 0;
-            manager.title_index = 0;
-            break;
-        case 5:
-            manager.mode = manager.next_mode = 0;
-            return;
+    const int requested_mode = manager.next_mode;
+    if (requested_mode == kStopMusic) {
+        manager.mode = manager.next_mode = kNoMusic;
+        return;
+    }
+    const bool restart = requested_mode >= kMapMusic && requested_mode <= kBattleMusic;
+    if (restart) {
+        manager.mode = requested_mode;
+        manager.next_mode = kNoMusic;
     }
 
     SwdMusicPlaylist* playlist;
     int* index;
     int order;
     switch (manager.mode) {
-        case 2:
+        case kBattleMusic:
             playlist = &manager.battle;
             index = &manager.battle_index;
             order = manager.battle_order;
             break;
-        case 3:
-            playlist = &manager.area;
-            index = &manager.area_index;
-            order = manager.area_order;
+        case kScriptMusic:
+            playlist = &manager.script;
+            index = &manager.script_index;
+            order = manager.script_order;
             break;
-        case 4:
-            playlist = &manager.title;
-            index = &manager.title_index;
-            order = manager.title_order;
+        case kMapMusic:
+            playlist = &manager.map;
+            index = &manager.map_index;
+            order = manager.map_order;
             break;
         default:
             return;
     }
-    if (*index < 0 || *index >= 2) {
+    if (restart) {
+        *index = 0;
+    }
+    const int track_count = SDL_arraysize(playlist->entries);
+    if (*index < 0 || *index >= track_count) {
         return;
     }
-    if (manager.mode == 4 && !swd_entry_music(&playlist->entries[*index])) {
+    if (manager.mode == kBattleMusic && !swd_entry_music(&playlist->entries[*index])) {
         *index = 0;
     }
     auto& entry = playlist->entries[*index];
@@ -102,7 +108,7 @@ void PlayNextMusic(SwdMusicManager& manager) {
     manager.current = entry;
     manager.current.playing = music && Mix_PlayMusic(music, 0) == 0;
     ++*index;
-    if (order == 2 && *index >= 2) {
+    if (order == 1 && *index >= track_count) {
         *index = 0;
     }
 }
@@ -112,7 +118,7 @@ void PlayNextMusic(SwdMusicManager& manager) {
 void swd::InitializeMusicManager() {
     swd_music_manager = static_cast<SwdMusicManager*>(swd_allocate_zeroed_buffer(sizeof(SwdMusicManager)));
     swd_music_manager->settings[0] = 30;
-    swd_music_manager->mode = swd_music_manager->next_mode = 4;
+    swd_music_manager->mode = swd_music_manager->next_mode = kStopMusic;
     Mix_HookMusicFinished(swd_music_finished);
 }
 

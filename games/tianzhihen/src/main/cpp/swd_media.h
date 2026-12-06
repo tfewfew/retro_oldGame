@@ -118,12 +118,12 @@ typedef struct {
 typedef struct {
     uint32_t settings[3];
     int32_t mode, next_mode;
-    int32_t title_index, title_order;
-    int32_t area_index, area_order;
     int32_t battle_index, battle_order;
+    int32_t script_index, script_order;
+    int32_t map_index, map_order;
     uint8_t reserved[0x400];
     SwdMusicEntry current;
-    SwdMusicPlaylist title, area, battle;
+    SwdMusicPlaylist battle, script, map;
     uint32_t last_poll_tick;
 } SwdMusicManager;
 
