@@ -5,11 +5,14 @@ import static android.view.KeyEvent.*;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ActivityNotFoundException;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.os.Bundle;
+import android.provider.DocumentsContract;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.InputDevice;
@@ -17,6 +20,7 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -32,6 +36,7 @@ import org.json.JSONException;
 public final class InputSettingsActivity extends Activity {
     static final String EXTRA_LIBRARY_DIRECTORY = "retro.openLibraryDirectory";
     private static final int LIBRARY_STORAGE_PERMISSION = 1;
+    private static final int PICK_LIBRARY_DIRECTORY = 2;
     private AlertDialog directoryDialog;
     private EditText directoryInput;
     private boolean showGameList;
@@ -46,7 +51,10 @@ public final class InputSettingsActivity extends Activity {
             game = GameControls.get(state.getString("game"));
         }
         showPage();
-        if (state == null && getIntent().getBooleanExtra(EXTRA_LIBRARY_DIRECTORY, false)) {
+        if (state != null && state.containsKey("directoryInput")) {
+            showLibraryDirectory();
+            directoryInput.setText(state.getString("directoryInput"));
+        } else if (state == null && getIntent().getBooleanExtra(EXTRA_LIBRARY_DIRECTORY, false)) {
             showLibraryDirectory();
         }
     }
@@ -57,6 +65,9 @@ public final class InputSettingsActivity extends Activity {
         state.putBoolean("gameList", showGameList);
         if (game != null) {
             state.putString("game", game.id);
+        }
+        if (directoryInput != null) {
+            state.putString("directoryInput", directoryInput.getText().toString());
         }
     }
 
@@ -100,10 +111,11 @@ public final class InputSettingsActivity extends Activity {
                 }));
             }
         } else {
-            String path = new GameLibrary(this).directoryPath();
+            GameLibrary library = new GameLibrary(this);
+            String path = library.hasConfiguredDirectory() ? library.directoryPath()
+                    : getString(R.string.library_directory_unset);
             addRow(rows, button(getString(R.string.library_directory) + "\n" + path, this::showLibraryDirectory));
-            addRow(rows, button(getString(R.string.library_import_button),
-                    () -> startActivity(new Intent(this, LibraryImportActivity.class))));
+            addRow(rows, button(getString(R.string.library_import_button), this::openLibraryImport));
             addRow(rows, button("操作设置", () -> {
                 showGameList = true;
                 showPage();
@@ -114,35 +126,81 @@ public final class InputSettingsActivity extends Activity {
         }
     }
 
+    private void openLibraryImport() {
+        if (new GameLibrary(this).hasConfiguredDirectory()) {
+            startActivity(new Intent(this, LibraryImportActivity.class));
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.library_import_button)
+                .setMessage(R.string.library_directory_required)
+                .setPositiveButton(R.string.library_directory, (dialog, which) -> showLibraryDirectory())
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
     private void showLibraryDirectory() {
         GameLibrary library = new GameLibrary(this);
         LinearLayout content = vertical();
         content.setPadding(dp(20), dp(6), dp(20), 0);
         directoryInput = new EditText(this);
         directoryInput.setSingleLine(true);
+        directoryInput.setHint(R.string.library_directory_path);
         directoryInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         directoryInput.setText(library.directoryPath());
         content.addView(directoryInput);
+        addRow(content, button(getString(R.string.library_browse_directory), this::chooseLibraryDirectory));
         addRow(content, button(getString(R.string.library_directory_use_downloads),
                 () -> directoryInput.setText(library.downloadDirectoryPath())));
 
-        directoryDialog = new AlertDialog.Builder(this)
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
                 .setTitle(R.string.library_directory)
                 .setMessage(R.string.library_directory_help)
                 .setView(content)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setNeutralButton(R.string.library_directory_default, (dialog, which) -> {
-                    library.resetDirectory();
-                    showPage();
-                })
-                .setPositiveButton(R.string.library_directory_save, null)
-                .create();
+                .setPositiveButton(R.string.library_directory_save, null);
+        if (library.hasConfiguredDirectory()) {
+            builder.setNeutralButton(R.string.library_directory_clear, (dialog, which) -> {
+                library.clearConfiguredDirectory();
+                showPage();
+            });
+        }
+        directoryDialog = builder.create();
         directoryDialog.setOnDismissListener(dialog -> {
             directoryDialog = null;
             directoryInput = null;
         });
+        directoryDialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
         directoryDialog.show();
         directoryDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> saveLibraryDirectory(true));
+    }
+
+    private void chooseLibraryDirectory() {
+        Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                .putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+                .putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri(
+                        LibraryDirectoryPicker.EXTERNAL_STORAGE, "primary:Download"));
+        try {
+            startActivityForResult(picker, PICK_LIBRARY_DIRECTORY);
+        } catch (ActivityNotFoundException error) {
+            directoryInput.setError(getString(R.string.library_picker_unavailable));
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request != PICK_LIBRARY_DIRECTORY || result != RESULT_OK || directoryInput == null) {
+            return;
+        }
+        Uri uri = data == null ? null : data.getData();
+        String path = LibraryDirectoryPicker.localPath(this, uri);
+        if (path == null) {
+            directoryInput.setError(getString(R.string.library_directory_local_only));
+            return;
+        }
+        directoryInput.setText(path);
+        saveLibraryDirectory(true);
     }
 
     private void saveLibraryDirectory(boolean requestStorage) {

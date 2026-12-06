@@ -102,20 +102,28 @@ public class LibraryActivity extends Activity {
 
         setContentView(screen);
         if (state == null && !library.isInitialized()) {
-            new AlertDialog.Builder(this)
+            AlertDialog.Builder prompt = new AlertDialog.Builder(this)
                     .setTitle(R.string.library_import_button)
-                    .setMessage(R.string.library_first_import)
-                    .setPositiveButton(R.string.library_choose_zip, (dialog, which) ->
-                            startActivity(new Intent(this, LibraryImportActivity.class)))
-                    .setNeutralButton(R.string.library_directory, (dialog, which) ->
-                            startActivity(new Intent(this, InputSettingsActivity.class)
-                                    .putExtra(InputSettingsActivity.EXTRA_LIBRARY_DIRECTORY, true)))
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                    .setNegativeButton(android.R.string.cancel, null);
+            if (library.hasConfiguredDirectory()) {
+                prompt.setMessage(R.string.library_first_import)
+                        .setPositiveButton(R.string.library_choose_zip, (dialog, which) ->
+                                startActivity(new Intent(this, LibraryImportActivity.class)))
+                        .setNeutralButton(R.string.library_directory, (dialog, which) -> openDirectorySettings());
+            } else {
+                prompt.setMessage(R.string.library_directory_required)
+                        .setPositiveButton(R.string.library_directory, (dialog, which) -> openDirectorySettings());
+            }
+            prompt.show();
         }
         if (state == null && !screen.isInTouchMode()) {
             ((View) swordOneStatus.getParent()).requestFocus();
         }
+    }
+
+    private void openDirectorySettings() {
+        startActivity(new Intent(this, InputSettingsActivity.class)
+                .putExtra(InputSettingsActivity.EXTRA_LIBRARY_DIRECTORY, true));
     }
 
     @Override

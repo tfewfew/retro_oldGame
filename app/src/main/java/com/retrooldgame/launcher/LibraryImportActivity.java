@@ -43,6 +43,15 @@ public final class LibraryImportActivity extends Activity {
     }
 
     private void chooseZip() {
+        if (!new GameLibrary(this).hasConfiguredDirectory()) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.library_import_button)
+                    .setMessage(R.string.library_directory_required)
+                    .setPositiveButton(android.R.string.ok, (dialog, which) -> finish())
+                    .setOnCancelListener(dialog -> finish())
+                    .show();
+            return;
+        }
         Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT)
                 .addCategory(Intent.CATEGORY_OPENABLE)
                 .setType("*/*")

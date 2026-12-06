@@ -56,7 +56,7 @@ final class GameLibrary {
 
     private final Context context;
     private final JSONObject catalog;
-    private final SharedPreferences settings;
+    private final String configuredDirectory;
     private final File root;
     private final File gamesDirectory;
 
@@ -67,16 +67,20 @@ final class GameLibrary {
         } catch (IOException | JSONException error) {
             throw new IllegalStateException("Could not read the APK game library catalog", error);
         }
-        settings = context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE);
-        String directory = settings.getString(DIRECTORY, null);
+        configuredDirectory = settings().getString(DIRECTORY, "");
         File storage = context.getExternalFilesDir(null);
-        root = directory != null ? new File(directory)
+        // Keep previously imported games accessible when upgrading from the implicit directory.
+        root = hasConfiguredDirectory() ? new File(configuredDirectory)
                 : storage == null ? null : new File(storage, "game-library/v" + catalog.optInt("libraryVersion"));
         gamesDirectory = root == null ? null : gameDirectories(root);
     }
 
     String directoryPath() {
-        return root == null ? "" : root.getAbsolutePath();
+        return configuredDirectory;
+    }
+
+    boolean hasConfiguredDirectory() {
+        return !configuredDirectory.isEmpty();
     }
 
     String downloadDirectoryPath() {
@@ -105,13 +109,17 @@ final class GameLibrary {
                 checkCompatibility(readManifest(input));
             }
         }
-        if (!settings.edit().putString(DIRECTORY, directory.getAbsolutePath()).commit()) {
+        if (!settings().edit().putString(DIRECTORY, directory.getAbsolutePath()).commit()) {
             throw new IOException("Could not save the game library directory");
         }
     }
 
-    void resetDirectory() {
-        settings.edit().remove(DIRECTORY).apply();
+    void clearConfiguredDirectory() {
+        settings().edit().remove(DIRECTORY).apply();
+    }
+
+    private SharedPreferences settings() {
+        return context.getSharedPreferences(SETTINGS, Context.MODE_PRIVATE);
     }
 
     private static void probeDirectory(Path path) throws IOException {
@@ -198,7 +206,10 @@ final class GameLibrary {
     ImportResult importZip(Uri uri, OverwriteConfirmation confirmation, IntConsumer progress)
             throws IOException, JSONException {
         synchronized (IMPORT_LOCK) {
-            if (root == null) {
+            if (!hasConfiguredDirectory()) {
+                throw new ImportException(R.string.library_directory_required);
+            }
+            if (!root.isDirectory() || !root.canWrite()) {
                 throw new ImportException(R.string.library_storage_unavailable);
             }
             Path games = Files.createDirectories(gamesDirectory.toPath());
