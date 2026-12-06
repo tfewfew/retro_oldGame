@@ -6321,15 +6321,13 @@ L_b5c44: RC_BLOCK(0xb5c44u);
   /*b5c52*/ r3 = 0x108u;
   /*b5c56*/ ST32((sp + 0x4u), r9);
   /*b5c5a*/ r2 = 0x1dau;
-  /*b5c5e*/ ST32((sp + 0x1cu), r12);
   /*b5c62*/ r14 = B + 0xb5c67u; CALL(swd_f_000496b0, B + 0x496b1u, B + 0xb5c67u);
 L_b5c66: RC_BLOCK(0xb5c66u);
-  /*b5c66*/ r12 = LD32((sp + 0x1cu));
   /*b5c6a*/ r4 = LD32((sp + 0x30u));
-  /*b5c6c*/ r3 = LD32((r12 + 0x0u));
+  /*b5c6c*/ r3 = swd_WordsTypeNowCount;
   /*b5c70*/ r3 = LDS8((r4 + (r3 << 1)));
   /*b5c74*/ if (r3 != 0) goto L_b5c7a;
-  /*b5c76*/ ST32((r12 + 0x0u), r3);
+  /*b5c76*/ swd_WordsTypeNowCount = r3;
 L_b5c7a: RC_BLOCK(0xb5c7au);
   /*b5c7c*/ { uint32_t r_ = 0x14u; NZ(r_); r3 = r_; }
   /*b5c7e*/ { uint32_t r_ = 0xdu; NZ(r_); r1 = r_; }

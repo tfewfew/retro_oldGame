@@ -44,9 +44,8 @@ POLL_GAME = {
     0x529f8: "r3 = event->type;",
     0x52a20: "r3 = (uint32_t)event->key.keysym.scancode;",
     0x52a4e: """r2 = event->type;
-int menu_key = (r2 == SDL_KEYDOWN || r2 == SDL_KEYUP) && swd_consume_main_menu_key(
-    event->key.keysym.scancode, r2 == SDL_KEYDOWN, event->key.repeat,
-    LD32((B + 0x191d6cu) /* fcs_Level */));
+int menu_key = (r2 == SDL_KEYDOWN || r2 == SDL_KEYUP) && swd_consume_navigation_key(
+    event->key.keysym.scancode, r2 == SDL_KEYDOWN, event->key.repeat);
 if (menu_key) { RC_TICK(); goto L_529d8; }""",
     0x52a6c: "r7 = (uint32_t)event->key.keysym.scancode;",
     0x52a8e: "",
@@ -96,16 +95,22 @@ KEYBOARD_STATE = {
 
 MAIN_MENU_KEYS = {
     0x9f588: """int key = swd_take_main_menu_key();
-if (key && LD32(LD32(r5 + 0xfffff7c0u)) == 1u) {
-  // Menu group 1 is the tab bar. Reuse mainArrowLeft, mainArrowRight and mainExecute.
+if (key) {
+  // Use the tab handlers at level 1 and the current panel's handlers below it.
   const rc_func* callback;
   switch (key) {
-    case SWD_MENU_PREVIOUS_TAB: callback = &swd_menu_mainArrowLeft; break;
-    case SWD_MENU_NEXT_TAB: callback = &swd_menu_mainArrowRight; break;
-    case SWD_MENU_OPEN_TAB: callback = &swd_menu_mainExecute; break;
+    case SWD_MENU_LEFT: callback = swd_fcs_Level == 1u ? &swd_menu_mainArrowLeft : swd_fArrowLeft; break;
+    case SWD_MENU_RIGHT: callback = swd_fcs_Level == 1u ? &swd_menu_mainArrowRight : swd_fArrowRight; break;
+    case SWD_MENU_UP: callback = swd_fArrowUp; break;
+    case SWD_MENU_DOWN: callback = swd_fcs_Level == 1u ? &swd_menu_mainExecute : swd_fArrowDown; break;
+    case SWD_MENU_CONFIRM: callback = swd_fcs_Level == 1u ? &swd_menu_mainExecute : swd_fExecute; break;
+    case SWD_MENU_CANCEL: callback = swd_fCancel; break;
     default: callback = 0; break;
   }
   if (callback) {
+    if ((key == SWD_MENU_UP || key == SWD_MENU_DOWN) && swd_fcs_Level != 1u) {
+      swd_input_device->keys[15].event_flags |= 1u;
+    }
     r4 = LD32(r13);
     r5 = LD32(r13 + 4u);
     r6 = LD32(r13 + 8u);

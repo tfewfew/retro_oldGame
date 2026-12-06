@@ -66,6 +66,8 @@ namespace {
 
 constexpr int kFieldMode = 7;
 constexpr int kMainMenu = 1;
+constexpr int kStartupMenu = 3;
+constexpr int kSaveLoadExtension = 1;
 constexpr unsigned kHeldMask = 0xf;
 constexpr unsigned kPendingShift = 4;
 constexpr unsigned kPendingMask = kHeldMask << kPendingShift;
@@ -87,8 +89,15 @@ std::atomic<unsigned> movement{0};
 // Read and written only by the game thread.
 bool moving_with_controller = false;
 int root_menu_selection = 0;
-int main_menu_key = 0;
-std::bitset<SDL_NUM_SCANCODES> consumed_menu_keys;
+struct MenuKey {
+    int action;
+    uint32_t mode;
+    uint32_t level;
+    uint32_t tab;
+};
+MenuKey main_menu_key{};
+int save_menu_direction = 0;
+std::bitset<SDL_NUM_SCANCODES> consumed_navigation_keys;
 std::uint32_t cursor_x, cursor_y;
 
 bool field_movement_active() {
@@ -98,7 +107,13 @@ bool field_movement_active() {
 }
 
 bool main_menu_active() {
-    return SWD_GAME_READ(ui_mode) == kMainMenu && SWD_GAME_READ(extension_mode) == 0;
+    const auto mode = SWD_GAME_READ(ui_mode);
+    return (mode == kMainMenu || mode == kStartupMenu) && SWD_GAME_READ(extension_mode) == 0;
+}
+
+bool save_menu_active() {
+    return SWD_GAME_READ(extension_mode) == kSaveLoadExtension
+        && SWD_GAME_READ(save_load_mode) != 0;
 }
 
 struct Acceleration {
@@ -139,7 +154,7 @@ extern "C" void swd_update_game_mode(std::int32_t mode) {
     last_requested_mode = mode;
     if (mode != -1) {
         game_mode.store(mode, std::memory_order_relaxed);
-        main_menu_key = 0;
+        main_menu_key = {};
         if (mode != kFieldMode) {
             movement.fetch_and(kHeldMask, std::memory_order_relaxed);
             moving_with_controller = false;
@@ -240,34 +255,50 @@ extern "C" int swd_root_menu_key(int scancode, int repeat) {
     return 0;
 }
 
-extern "C" int swd_consume_main_menu_key(int scancode, int pressed, int repeat, int menu_level) {
+extern "C" int swd_consume_navigation_key(int scancode, int pressed, int repeat) {
     int action;
     switch (scancode) {
-        case SDL_SCANCODE_LEFT: action = SWD_MENU_PREVIOUS_TAB; break;
-        case SDL_SCANCODE_RIGHT: action = SWD_MENU_NEXT_TAB; break;
-        case SDL_SCANCODE_DOWN:
-        case SDL_SCANCODE_SPACE: action = SWD_MENU_OPEN_TAB; break;
+        case SDL_SCANCODE_LEFT: action = SWD_MENU_LEFT; break;
+        case SDL_SCANCODE_RIGHT: action = SWD_MENU_RIGHT; break;
+        case SDL_SCANCODE_UP: action = SWD_MENU_UP; break;
+        case SDL_SCANCODE_DOWN: action = SWD_MENU_DOWN; break;
+        case SDL_SCANCODE_SPACE: action = SWD_MENU_CONFIRM; break;
+        case SDL_SCANCODE_RCTRL: action = SWD_MENU_CANCEL; break;
         default: return 0;
     }
-    const bool consumed = consumed_menu_keys.test(scancode);
+    const bool consumed = consumed_navigation_keys.test(scancode);
     if (!pressed) {
         // The original menu activates on release, which may land in the newly opened panel.
-        consumed_menu_keys.reset(scancode);
+        consumed_navigation_keys.reset(scancode);
         return consumed;
     }
     if (repeat) {
         return consumed;
     }
-    const bool on_tab_bar = menu_level == 1 && main_menu_active();
-    consumed_menu_keys.set(scancode, on_tab_bar);
-    if (on_tab_bar) {
-        main_menu_key = action;
+    if (main_menu_active() && swd_fcs_Level != 0) {
+        main_menu_key = {action, SWD_GAME_READ(ui_mode), swd_fcs_Level, swd_fcs_Main};
+        consumed_navigation_keys.set(scancode);
+        return 1;
     }
-    return on_tab_bar;
+    if ((action == SWD_MENU_UP || action == SWD_MENU_DOWN) && save_menu_active()) {
+        save_menu_direction = action;
+        consumed_navigation_keys.set(scancode);
+        return 1;
+    }
+    consumed_navigation_keys.reset(scancode);
+    return 0;
 }
 
 extern "C" int swd_take_main_menu_key() {
-    return std::exchange(main_menu_key, 0);
+    const auto key = std::exchange(main_menu_key, MenuKey{});
+    // The touch handlers can change the visible panel before this key is dispatched.
+    return main_menu_active() && key.mode == SWD_GAME_READ(ui_mode)
+        && key.level == swd_fcs_Level && key.tab == swd_fcs_Main
+        ? key.action : 0;
+}
+
+extern "C" int swd_take_save_menu_direction() {
+    return std::exchange(save_menu_direction, 0);
 }
 
 extern "C" JNIEXPORT jint JNICALL Java_com_softstar_swd3e_GameRuntime_gameMode(JNIEnv*, jclass) {

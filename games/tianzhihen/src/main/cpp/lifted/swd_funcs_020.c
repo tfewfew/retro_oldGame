@@ -4555,7 +4555,7 @@ L_9bb30: RC_BLOCK(0x9bb30u);
   /*9bb80*/ r11 = r6;
   /*9bb82*/ swd_RsCount[0] = (uint8_t)r3;
   /*9bb84*/ swd_RsCount[1] = (uint8_t)r10;
-  /*9bb8c*/ swd_save_menu_mode = r3;
+  /*9bb8c*/ swd_save_menu_mode = r3; (void)swd_take_save_menu_direction();
   /*9bb92*/ swd_KBUsing = r3;
   /*9bb98*/ r14 = B + 0x9bb9du; memset(swd_action_keys, 0, sizeof(swd_action_keys)); r0 = 0;
 L_9bb9c: RC_BLOCK(0x9bb9cu);
@@ -4745,7 +4745,13 @@ L_9be2e: RC_BLOCK(0x9be2eu);
   /*9be2e*/ (void)ADDS(r0, 0xffffffffu, 1);
   /*9be30*/ if (!fz) { goto L_9bf5c; }
 L_9be34: RC_BLOCK(0x9be34u);
-  /*9be34*/ r3 = swd_action_keys[4].state;
+  /*9be34*/ // Run the original slot navigation after a single SDL keydown.
+  switch (swd_take_save_menu_direction()) {
+  case SWD_MENU_UP: goto L_9bf5c;
+  case SWD_MENU_DOWN: r0 = 1u; goto L_9c1c6;
+  default: break;
+  }
+  r3 = swd_action_keys[4].state;
   /*9be36*/ (void)ADDS(r3, 0xfffffffeu, 1);
   /*9be38*/ if (fz) { goto L_9bf50; }
 L_9be3c: RC_BLOCK(0x9be3cu);

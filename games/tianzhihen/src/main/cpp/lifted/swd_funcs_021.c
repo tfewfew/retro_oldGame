@@ -4577,16 +4577,22 @@ L_9f580: RC_BLOCK(0x9f580u);
   /*9f586*/ r14 = B + 0x9f589u; if (callback_9f584) { CALL(callback_9f584->fn, r3, B + 0x9f589u); } else { CALLX(0u, B + 0x9f589u); }
 L_9f588: RC_BLOCK(0x9f588u);
   /*9f588*/ int key = swd_take_main_menu_key();
-  if (key && swd_fcs_Level == 1u) {
-    // Menu group 1 is the tab bar. Reuse mainArrowLeft, mainArrowRight and mainExecute.
+  if (key) {
+    // Use the tab handlers at level 1 and the current panel's handlers below it.
     const rc_func* callback;
     switch (key) {
-      case SWD_MENU_PREVIOUS_TAB: callback = &swd_menu_mainArrowLeft; break;
-      case SWD_MENU_NEXT_TAB: callback = &swd_menu_mainArrowRight; break;
-      case SWD_MENU_OPEN_TAB: callback = &swd_menu_mainExecute; break;
+      case SWD_MENU_LEFT: callback = swd_fcs_Level == 1u ? &swd_menu_mainArrowLeft : swd_fArrowLeft; break;
+      case SWD_MENU_RIGHT: callback = swd_fcs_Level == 1u ? &swd_menu_mainArrowRight : swd_fArrowRight; break;
+      case SWD_MENU_UP: callback = swd_fArrowUp; break;
+      case SWD_MENU_DOWN: callback = swd_fcs_Level == 1u ? &swd_menu_mainExecute : swd_fArrowDown; break;
+      case SWD_MENU_CONFIRM: callback = swd_fcs_Level == 1u ? &swd_menu_mainExecute : swd_fExecute; break;
+      case SWD_MENU_CANCEL: callback = swd_fCancel; break;
       default: callback = 0; break;
     }
     if (callback) {
+      if ((key == SWD_MENU_UP || key == SWD_MENU_DOWN) && swd_fcs_Level != 1u) {
+        swd_input_device->keys[15].event_flags |= 1u;
+      }
       r4 = LD32(sp);
       r5 = LD32(sp + 4u);
       r6 = LD32(sp + 8u);
@@ -4742,7 +4748,7 @@ L_9f688: RC_BLOCK(0x9f688u);
 L_9f6a0: RC_BLOCK(0x9f6a0u);
   /*9f6a0*/ { RC_TICK(); goto L_9f5fc; }
 L_9f6a2: RC_BLOCK(0x9f6a2u);
-  /*9f6a2*/ r3 = LD32((r4 + 0x84u));
+  /*9f6a2*/ r3 = swd_action_keys[6].repeat_frames;
   /*9f6a6*/ (void)ADDS(r3, 0xfffffffeu, 1);
   /*9f6a8*/ if (fz) { goto L_9f6b2; }
   /*9f6aa*/ { uint32_t c_ = ((r3 >> 1) & 1); uint32_t r_ = (r3 << 31); NZ(r_); fc = c_; r6 = r_; }
@@ -4760,7 +4766,7 @@ L_9f6b2: RC_BLOCK(0x9f6b2u);
 L_9f6ca: RC_BLOCK(0x9f6cau);
   /*9f6ca*/ { RC_TICK(); goto L_9f5f6; }
 L_9f6cc: RC_BLOCK(0x9f6ccu);
-  /*9f6cc*/ r3 = LD32((r4 + 0xd4u));
+  /*9f6cc*/ r3 = swd_action_keys[10].repeat_frames;
   /*9f6d0*/ (void)ADDS(r3, 0xfffffffeu, 1);
   /*9f6d2*/ if (!fz) { { RC_TICK(); goto L_9f5f0; } }
   /*9f6d8*/ const rc_func* callback_9f6d8 = swd_fEnd; r3 = callback_9f6d8 ? B + callback_9f6d8->addr : 0u;

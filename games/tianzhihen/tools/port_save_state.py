@@ -83,6 +83,7 @@ MENU_EDITS = {
     }.items()},
     **{pc: "if (!fz && fn == fv) { swd_save_menu_mode = r3; }" for pc in (0x9bfe8, 0x9c10a, 0x9c1bc, 0x9c214)},
     0x9c090: "if (fz) { swd_save_menu_mode = r2; }",
+    0x9bb8c: "swd_save_menu_mode = r3; (void)swd_take_save_menu_direction();",
     0x9c508: "r2 = (uint32_t)((int32_t)r2 >> 6) - r0;\n"
              "{\n"
              "  const SwdSaveSlot* slot = swd_save_slot((int32_t)r2);\n"

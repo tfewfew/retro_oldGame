@@ -5100,9 +5100,8 @@ L_52a34: RC_BLOCK(0x52a34u);
   /*52a4a*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*52a4c*/ if (!fz) { { RC_TICK(); goto L_529d8; } }
   /*52a4e*/ r2 = event->type;
-  int menu_key = (r2 == SDL_KEYDOWN || r2 == SDL_KEYUP) && swd_consume_main_menu_key(
-      event->key.keysym.scancode, r2 == SDL_KEYDOWN, event->key.repeat,
-      swd_fcs_Level);
+  int menu_key = (r2 == SDL_KEYDOWN || r2 == SDL_KEYUP) && swd_consume_navigation_key(
+      event->key.keysym.scancode, r2 == SDL_KEYDOWN, event->key.repeat);
   if (menu_key) { RC_TICK(); goto L_529d8; }
   /*52a50*/ (void)ADDS(r2, 0xfffffbffu, 1);
   /*52a54*/ if (fz) { goto L_52d10; }

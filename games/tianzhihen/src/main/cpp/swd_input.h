@@ -95,12 +95,16 @@ int swd_root_menu_selection(void);
 int swd_root_menu_key(int scancode, int repeat);
 
 enum {
-    SWD_MENU_PREVIOUS_TAB = 1,
-    SWD_MENU_NEXT_TAB = 2,
-    SWD_MENU_OPEN_TAB = 3,
+    SWD_MENU_LEFT = 1,
+    SWD_MENU_RIGHT = 2,
+    SWD_MENU_UP = 3,
+    SWD_MENU_DOWN = 4,
+    SWD_MENU_CONFIRM = 5,
+    SWD_MENU_CANCEL = 6,
 };
-int swd_consume_main_menu_key(int scancode, int pressed, int repeat, int menu_level);
+int swd_consume_navigation_key(int scancode, int pressed, int repeat);
 int swd_take_main_menu_key(void);
+int swd_take_save_menu_direction(void);
 
 #ifdef __cplusplus
 }
