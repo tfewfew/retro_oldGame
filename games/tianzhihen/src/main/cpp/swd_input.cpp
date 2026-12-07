@@ -1,6 +1,7 @@
 #include "swd_input.h"
 
 #include "rc_runtime.h"
+#include "swd_game_objects.h"
 #include "swd_game_state.h"
 #include "swd_scalar_globals.h"
 
@@ -10,6 +11,7 @@
 #include <atomic>
 #include <bitset>
 #include <cstring>
+#include <deque>
 #include <mutex>
 #include <optional>
 #include <utility>
@@ -97,6 +99,8 @@ struct MenuKey {
 };
 MenuKey main_menu_key{};
 int save_menu_direction = 0;
+std::deque<int> battle_menu_directions;
+uint32_t battle_menu_actor = 0;
 std::bitset<SDL_NUM_SCANCODES> consumed_navigation_keys;
 std::uint32_t cursor_x, cursor_y;
 
@@ -114,6 +118,20 @@ bool main_menu_active() {
 bool save_menu_active() {
     return SWD_GAME_READ(extension_mode) == kSaveLoadExtension
         && SWD_GAME_READ(save_load_mode) != 0;
+}
+
+bool battle_command_menu_active() {
+    return swd_Run_Fight && swd_fMenu == 1 && swd_SelectMan > 1
+        && swd_ForceCommandMenu != 1 && swd_ForceObsoltMenu != 1 && swd_ForceChAttrMenu != 1
+        && !swd_dialogue_message_head && !swd_dialog_buttons.first;
+}
+
+void update_battle_menu_input() {
+    const uint32_t actor = battle_command_menu_active() ? swd_SelectMan : 0;
+    if (actor != battle_menu_actor) {
+        battle_menu_directions.clear();
+        battle_menu_actor = actor;
+    }
 }
 
 struct Acceleration {
@@ -155,6 +173,8 @@ extern "C" void swd_update_game_mode(std::int32_t mode) {
     if (mode != -1) {
         game_mode.store(mode, std::memory_order_relaxed);
         main_menu_key = {};
+        battle_menu_directions.clear();
+        battle_menu_actor = 0;
         if (mode != kFieldMode) {
             movement.fetch_and(kHeldMask, std::memory_order_relaxed);
             moving_with_controller = false;
@@ -285,6 +305,14 @@ extern "C" int swd_consume_navigation_key(int scancode, int pressed, int repeat)
         consumed_navigation_keys.set(scancode);
         return 1;
     }
+    if (action >= SWD_MENU_LEFT && action <= SWD_MENU_DOWN) {
+        update_battle_menu_input();
+        if (battle_menu_actor) {
+            battle_menu_directions.push_back(action);
+            consumed_navigation_keys.set(scancode);
+            return 1;
+        }
+    }
     consumed_navigation_keys.reset(scancode);
     return 0;
 }
@@ -299,6 +327,20 @@ extern "C" int swd_take_main_menu_key() {
 
 extern "C" int swd_take_save_menu_direction() {
     return std::exchange(save_menu_direction, 0);
+}
+
+extern "C" int swd_battle_command_menu_active() {
+    return battle_command_menu_active();
+}
+
+extern "C" int swd_take_battle_menu_direction() {
+    update_battle_menu_input();
+    if (battle_menu_directions.empty()) {
+        return 0;
+    }
+    const int direction = battle_menu_directions.front();
+    battle_menu_directions.pop_front();
+    return direction;
 }
 
 extern "C" JNIEXPORT jint JNICALL Java_com_softstar_swd3e_GameRuntime_gameMode(JNIEnv*, jclass) {

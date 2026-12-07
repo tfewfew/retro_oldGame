@@ -71,7 +71,24 @@ def port_selection(source):
 
 
 def draw(button):
-    return f"swd_draw_menu_button(&{button}, (int32_t)r1, (int32_t)r2);"
+    return f"swd_draw_battle_command_button(&{button}, (int32_t)r1, (int32_t)r2, r5 + 1u);"
+
+
+def port_navigation(source):
+    return replace_instructions(source, {
+        # Use the existing direction actions once for each SDL keydown.
+        0x71aee: """r7 = swd_game_offset(swd_input_device);
+switch (swd_take_battle_menu_direction()) {
+case SWD_MENU_UP: goto L_71d92;
+case SWD_MENU_DOWN: goto L_71b2e;
+case SWD_MENU_LEFT: goto L_71b74;
+case SWD_MENU_RIGHT: goto L_71bda;
+}""",
+        0x71afc: "r2 = swd_battle_command_menu_active() ? 0 : swd_action_keys[4].state;",
+        0x71b4c: "r2 = swd_battle_command_menu_active() ? 0 : swd_action_keys[3].state;",
+        0x71bb2: "r3 = swd_battle_command_menu_active() ? 0 : swd_action_keys[5].state;",
+        0x71da8: "r3 = swd_battle_command_menu_active() ? 0 : swd_action_keys[6].state;",
+    })
 
 
 def render_label(text, color, resume):
@@ -116,7 +133,7 @@ def port_rendering(source):
         0x78340: render_label(selected_name, "LD32(sp + 0x44u)", 0x78352),
         0x78352: draw_label(DRAW_EXTENDED, 18, 46, 0x78352) + "\n{ RC_TICK(); goto L_7824e_done; }",
         0x7837c: f"r3 = (uint32_t){OBSOLETE}[r8].height;",
-        0x78390: draw(DRAW_OBSOLETE),
+        0x78390: f"swd_draw_menu_button(&{DRAW_OBSOLETE}, (int32_t)r1, (int32_t)r2);",
         0x78394: render_label("swd_game_offset(swd_obsolete_command_names[r8 - 1u])", "LD32(sp + 0x40u)", 0x783a4),
         0x783a4: draw_label(DRAW_OBSOLETE, 14, 42, 0x783a4) + "\n(void)ADDS(r8, 0xfffffffdu, 1);",
         0x78476: "if (r5 >= SWD_BATTLE_PRIMARY_BUTTON_COUNT) goto L_7824e_done;",
@@ -146,6 +163,7 @@ def port_battle_command_buttons(lifted, module, got):
         if shard == 12:
             source = port_selection(source)
         if shard == 13:
+            source = port_navigation(source)
             source = replace_instructions(source, dict.fromkeys((0x73616, 0x7361a, 0x7361c, 0x7361e), ""))
             source = cut_initialization(source, 0x73622, 0x7365a, "obsolete")
             source = cut_initialization(source, 0x736d8, 0x7374a, "extended")

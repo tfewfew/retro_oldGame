@@ -409,10 +409,16 @@ L_71ae2: RC_BLOCK(0x71ae2u);
   /*71ae6*/ if (!fz) { goto L_71eb8; }
 L_71aea: RC_BLOCK(0x71aeau);
   /*71aee*/ r7 = swd_game_offset(swd_input_device);
+  switch (swd_take_battle_menu_direction()) {
+  case SWD_MENU_UP: goto L_71d92;
+  case SWD_MENU_DOWN: goto L_71b2e;
+  case SWD_MENU_LEFT: goto L_71b74;
+  case SWD_MENU_RIGHT: goto L_71bda;
+  }
   /*71af2*/ r3 = LD32((r7 + 0x39cu));
   /*71af6*/ (void)ADDS(r3, 0xfffffffeu, 1);
   /*71af8*/ if (fz) { goto L_71d92; }
-  /*71afc*/ r2 = swd_action_keys[4].state;
+  /*71afc*/ r2 = swd_battle_command_menu_active() ? 0 : swd_action_keys[4].state;
   /*71afe*/ if (r2 == 0) goto L_71b28;
   /*71b00*/ r2 = swd_action_keys[4].repeat_frames;
   /*71b02*/ (void)ADDS(r2, 0xfffffffeu, 1);
@@ -440,7 +446,7 @@ L_71b44: RC_BLOCK(0x71b44u);
   /*71b44*/ r3 = LD32((r7 + 0x398u));
   /*71b48*/ (void)ADDS(r3, 0xfffffffeu, 1);
   /*71b4a*/ if (fz) { goto L_71b74; }
-  /*71b4c*/ r2 = swd_action_keys[3].state;
+  /*71b4c*/ r2 = swd_battle_command_menu_active() ? 0 : swd_action_keys[3].state;
   /*71b4e*/ if (r2 == 0) goto L_71bae;
   /*71b50*/ r2 = swd_action_keys[3].repeat_frames;
   /*71b52*/ (void)ADDS(r2, 0xfffffffeu, 1);
@@ -474,7 +480,7 @@ L_71baa: RC_BLOCK(0x71baau);
 L_71bae: RC_BLOCK(0x71baeu);
   /*71bae*/ r3 = ADDS(r3, 0x1u, 0);
   /*71bb0*/ if (fz) { goto L_71bda; }
-  /*71bb2*/ r3 = swd_action_keys[5].state;
+  /*71bb2*/ r3 = swd_battle_command_menu_active() ? 0 : swd_action_keys[5].state;
   /*71bb4*/ if (r3 == 0) goto L_71c18;
   /*71bb6*/ r3 = swd_action_keys[5].repeat_frames;
   /*71bb8*/ (void)ADDS(r3, 0xfffffffeu, 1);
@@ -638,7 +644,7 @@ L_71d92: RC_BLOCK(0x71d92u);
   /*71da2*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*71da4*/ if (fz) { goto L_72222; }
 L_71da8: RC_BLOCK(0x71da8u);
-  /*71da8*/ r3 = swd_action_keys[6].state;
+  /*71da8*/ r3 = swd_battle_command_menu_active() ? 0 : swd_action_keys[6].state;
   /*71daa*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*71dac*/ if (fz) { { RC_TICK(); goto L_71b44; } }
   /*71db0*/ r3 = swd_action_keys[6].repeat_frames;

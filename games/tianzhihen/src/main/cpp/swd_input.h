@@ -105,6 +105,8 @@ enum {
 int swd_consume_navigation_key(int scancode, int pressed, int repeat);
 int swd_take_main_menu_key(void);
 int swd_take_save_menu_direction(void);
+int swd_battle_command_menu_active(void);
+int swd_take_battle_menu_direction(void);
 
 #ifdef __cplusplus
 }
