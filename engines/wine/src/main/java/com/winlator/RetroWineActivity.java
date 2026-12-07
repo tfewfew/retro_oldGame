@@ -21,14 +21,18 @@ import com.winlator.xenvironment.RootFS;
 import com.winlator.xenvironment.RootFSInstaller;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
+import java.nio.file.StandardCopyOption;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 public final class RetroWineActivity extends AppCompatActivity {
     public static final String EXECUTABLE = "retro.windows.executable";
     public static final String LIBRARY = "retro.windows.library";
+    static final String HANDKERCHIEF_PROFILE = "retro.windows.handkerchief";
+    static final String HANDKERCHIEF_DDRAW_INI = "retro-handkerchief-ddraw.ini";
     private String executable;
     private String library;
 
@@ -115,10 +119,21 @@ public final class RetroWineActivity extends AppCompatActivity {
 
     private void launch(Container container) {
         try {
-            String path = mapExecutable(container);
+            File program = new File(executable).getCanonicalFile();
+            boolean handkerchief = "HDKWIN.EXE".equalsIgnoreCase(program.getName());
+            String path = mapExecutable(container, program, handkerchief);
+            if (handkerchief) {
+                File programData = new File(container.getRootDir(), ".wine/drive_c/ProgramData");
+                Files.createDirectories(programData.toPath());
+                try (InputStream ini = getAssets().open(HANDKERCHIEF_DDRAW_INI)) {
+                    Files.copy(ini, new File(programData, HANDKERCHIEF_DDRAW_INI).toPath(),
+                            StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
             Intent start = new Intent(this, XServerDisplayActivity.class)
                     .putExtra("container_id", container.id)
                     .putExtra("exec_path", path)
+                    .putExtra(HANDKERCHIEF_PROFILE, handkerchief)
                     .putExtra(GameInput.EXTRA_BINDINGS,
                             getIntent().getIntArrayExtra(GameInput.EXTRA_PENDING_BINDINGS));
             startActivity(start);
@@ -129,25 +144,35 @@ public final class RetroWineActivity extends AppCompatActivity {
         }
     }
 
-    private String mapExecutable(Container container) throws IOException, ErrnoException {
+    private String mapExecutable(Container container, File program, boolean handkerchief)
+            throws IOException, ErrnoException {
         File games = new File(library).getCanonicalFile();
-        File program = new File(executable).getCanonicalFile();
         String prefix = games.getAbsolutePath() + "/";
         if (!program.getPath().startsWith(prefix)) {
             throw new IOException("The game executable is outside the library");
         }
-        File drive = new File(container.getRootDir(), ".wine/drive_c/RetroGameLibrary");
-        if (!Files.exists(drive.toPath(), LinkOption.NOFOLLOW_LINKS)) {
-            Os.symlink(games.getAbsolutePath(), drive.getAbsolutePath());
+        File drive = new File(container.getRootDir(), ".wine/drive_c");
+        if (handkerchief) {
+            // The game opens assets and saves through paths relative to ../Hdkwin.
+            File alias = new File(drive, "Hdkwin");
+            mapDirectory(alias, program.getParentFile());
+            return new File(alias, program.getName()).getPath();
         }
-        if (!drive.getCanonicalFile().equals(games)) {
-            if (!Files.isSymbolicLink(drive.toPath())) {
+        File alias = new File(drive, "RetroGameLibrary");
+        mapDirectory(alias, games);
+        return new File(alias, program.getPath().substring(prefix.length())).getPath();
+    }
+
+    private void mapDirectory(File alias, File directory) throws IOException, ErrnoException {
+        if (!Files.exists(alias.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+            Os.symlink(directory.getAbsolutePath(), alias.getAbsolutePath());
+        } else if (!alias.getCanonicalFile().equals(directory)) {
+            if (!Files.isSymbolicLink(alias.toPath())) {
                 throw new IOException("The Wine library path is occupied");
             }
-            Files.delete(drive.toPath());
-            Os.symlink(games.getAbsolutePath(), drive.getAbsolutePath());
+            Files.delete(alias.toPath());
+            Os.symlink(directory.getAbsolutePath(), alias.getAbsolutePath());
         }
-        return new File(drive, program.getPath().substring(prefix.length())).getPath();
     }
 
     private void showError(String message) {

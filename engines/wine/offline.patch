@@ -342,7 +342,23 @@ index 53fb456..47e0a4a 100644
  
          final PreloaderDialog preloaderDialog = new PreloaderDialog(this);
          preferences = PreferenceManager.getDefaultSharedPreferences(this);
-@@ -316,12 +313,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -224,6 +221,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+                 if (intent.hasExtra("exec_path")) win32AppWorkarounds.applyStartupWorkarounds(FileUtils.getName(intent.getStringExtra("exec_path")));
+             }
+ 
++            if (getIntent().getBooleanExtra(RetroWineActivity.HANDKERCHIEF_PROFILE, false)) {
++                dxwrapper = DXWrappers.WINED3D;
++                dxwrapperConfig = "ddrawWrapper=" + DXWrappers.CNC_DDRAW;
++                screenInfo = new ScreenInfo("640x480");
++                getOverrideEnvVars().put("WINEDLLOVERRIDES", "mscoree,mshtml=d;ddraw=n,b");
++                getOverrideEnvVars().put("CNC_DDRAW_CONFIG_FILE",
++                        "C:\\ProgramData\\" + RetroWineActivity.HANDKERCHIEF_DDRAW_INI);
++            }
++
+             this.graphicsDriver = GraphicsDrivers.parseIdentifiers(graphicsDriver);
+             this.graphicsDriverConfig = GraphicsDrivers.parseConfigs(graphicsDriver, graphicsDriverConfig);
+             this.dxwrapper = DXWrappers.parseIdentifier(dxwrapper);
+@@ -316,12 +322,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
              xServerView.onResume();
              environment.onResume();
          }
