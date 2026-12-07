@@ -4,6 +4,7 @@ import static android.view.KeyEvent.*;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import com.retrooldgame.engines.androidruntimes.ContainerInput;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -14,6 +15,8 @@ import java.util.Map;
 /** The game-side keycodes here are private to the launcher and runners. */
 final class GameControls {
     private static final Map<String, GameControls> GAMES = new LinkedHashMap<>();
+    static final GameControls WINDOWS_SHORTCUTS = new GameControls("wine_container", R.string.wine_shortcuts);
+    static final GameControls DOS_SHORTCUTS = new GameControls("dosbox_container", R.string.dosbox_shortcuts);
     private static final Action[] DIRECTIONS = {
             action("up", "向上移动", KEYCODE_DPAD_UP, KEYCODE_DPAD_UP),
             action("down", "向下移动", KEYCODE_DPAD_DOWN, KEYCODE_DPAD_DOWN),
@@ -47,6 +50,16 @@ final class GameControls {
     };
 
     static {
+        Collections.addAll(WINDOWS_SHORTCUTS.actions,
+                action("menu", "打开／关闭容器菜单", ContainerInput.MENU),
+                action("keyboard", "显示软键盘", ContainerInput.KEYBOARD),
+                action("fullscreen", "切换全屏", ContainerInput.FULLSCREEN),
+                action("touch_controls", "触屏控制设置", ContainerInput.TOUCH_CONTROLS),
+                action("exit", "退出容器", ContainerInput.EXIT));
+        Collections.addAll(DOS_SHORTCUTS.actions,
+                action("keyboard", "显示软键盘", ContainerInput.KEYBOARD),
+                action("exit", "返回游戏库", ContainerInput.EXIT));
+
         register("swd1", R.string.sword_one, KEYCODE_SPACE, KEYCODE_CTRL_LEFT,
                 action("menu", "系统设置", KEYCODE_ESCAPE, KEYCODE_BUTTON_START));
         register("swd2", R.string.sword_two, KEYCODE_SPACE, KEYCODE_CTRL_LEFT,
@@ -102,25 +115,30 @@ final class GameControls {
                         action("map", "小地图", KEYCODE_M, KEYCODE_BUTTON_SELECT)});
 
         register("jinyong", R.string.jin_yong, KEYCODE_SPACE, KEYCODE_ESCAPE);
-        register("handkerchief", R.string.handkerchief, KEYCODE_SPACE, KEYCODE_ESCAPE,
-                action("jump", "跳跃", KEYCODE_A, KEYCODE_BUTTON_Y),
+        registerGroups(new GameControls("handkerchief", R.string.handkerchief, KEYCODE_SPACE,
+                action("cancel", "取消／退出提示", KEYCODE_ESCAPE, KEYCODE_BUTTON_START)), new Action[]{
+                action("jump", "跳跃", KEYCODE_A, KEYCODE_BUTTON_B),
                 action("shoot", "射击", KEYCODE_X, KEYCODE_BUTTON_X),
                 action("switch", "切换队员／上下载具", KEYCODE_Z, KEYCODE_BUTTON_L1),
                 action("bomb", "投掷策反弹", KEYCODE_C, KEYCODE_BUTTON_R1),
                 action("help", "帮助", KEYCODE_F1),
                 action("save", "存档", KEYCODE_F2),
-                action("stop", "结束当前游戏", KEYCODE_F4));
+                action("stop", "结束当前游戏", KEYCODE_F4)});
     }
 
     final String id;
     final int title;
     final List<Action> actions = new ArrayList<>();
 
-    private GameControls(String id, int title, int confirm, int cancel) {
+    private GameControls(String id, int title) {
         this.id = id;
         this.title = title;
+    }
+
+    private GameControls(String id, int title, int confirm, Action cancel) {
+        this(id, title);
         actions.add(action("confirm", "确认", confirm, KEYCODE_BUTTON_A));
-        actions.add(action("cancel", "取消", cancel, KEYCODE_BUTTON_B));
+        actions.add(cancel);
         Collections.addAll(actions, DIRECTIONS);
     }
 
@@ -129,14 +147,20 @@ final class GameControls {
     }
 
     private static void registerGroups(String id, int title, int confirm, int cancel, Action[]... groups) {
-        GameControls game = new GameControls(id, title, confirm, cancel);
+        registerGroups(new GameControls(id, title, confirm,
+                action("cancel", "取消", cancel, KEYCODE_BUTTON_B)), groups);
+    }
+
+    private static void registerGroups(GameControls game, Action[]... groups) {
         for (Action[] group : groups) {
             Collections.addAll(game.actions, group);
         }
-        GAMES.put(id, game);
+        GAMES.put(game.id, game);
     }
 
     static GameControls get(String id) {
+        if (WINDOWS_SHORTCUTS.id.equals(id)) return WINDOWS_SHORTCUTS;
+        if (DOS_SHORTCUTS.id.equals(id)) return DOS_SHORTCUTS;
         return GAMES.get(id);
     }
 
@@ -173,7 +197,16 @@ final class GameControls {
     }
 
     int input(Context context, Action action) {
-        return preferences(context).getInt(action.id, action.defaultInput);
+        SharedPreferences preferences = preferences(context);
+        if (!preferences.contains(action.id) && action.defaultInput != KEYCODE_UNKNOWN) {
+            for (Action other : actions) {
+                if (other != action
+                        && preferences.getInt(other.id, KEYCODE_UNKNOWN) == action.defaultInput) {
+                    return KEYCODE_UNKNOWN;
+                }
+            }
+        }
+        return preferences.getInt(action.id, action.defaultInput);
     }
 
     void bind(Context context, Action action, int key) {

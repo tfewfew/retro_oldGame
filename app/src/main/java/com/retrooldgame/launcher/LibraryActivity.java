@@ -229,7 +229,8 @@ public class LibraryActivity extends Activity {
     private TextView addDosGame(LinearLayout group, String game) {
         GameControls controls = GameControls.get(game);
         return addGame(group, game, game, com.retrooldgame.games.dos.R.string.dos_ready,
-                directory -> DosGames.open(this, game, directory, controls.bindings(this)));
+                directory -> DosGames.open(this, game, directory, controls.bindings(this),
+                        GameControls.DOS_SHORTCUTS.bindings(this)));
     }
 
     private void addWindowsGame(LinearLayout group, String game) {
@@ -237,7 +238,8 @@ public class LibraryActivity extends Activity {
         String dataId = game.equals("twin_heroes_3_moon") ? "twin_heroes_3" : game;
         addGame(group, game, dataId, com.retrooldgame.games.windows.R.string.windows_ready,
                 directory -> WindowsGames.open(this, library.entry(directory, dataId),
-                        directory.getParentFile(), controls.bindings(this)));
+                        directory.getParentFile(), controls.bindings(this),
+                        GameControls.WINDOWS_SHORTCUTS.bindings(this)));
     }
 
     private LinearLayout verticalLayout() {

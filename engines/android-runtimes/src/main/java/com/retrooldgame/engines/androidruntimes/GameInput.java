@@ -17,26 +17,59 @@ public final class GameInput extends WindowCallbackWrapper {
     private static final int HAT_VERTICAL = 0b0011;
     private static final int HAT_HORIZONTAL = 0b1100;
     private final SparseIntArray targets = new SparseIntArray();
+    private final SparseIntArray shortcuts = new SparseIntArray();
+    private final ContainerInput container;
     private final LongSparseArray<Integer> heldInputs = new LongSparseArray<>();
     private final SparseIntArray heldTargets = new SparseIntArray();
     private final SparseIntArray hats = new SparseIntArray();
 
     public static void install(Window window, int[] bindings) {
-        if (bindings != null && bindings.length != 0) {
-            window.setCallback(new GameInput(window.getCallback(), bindings));
+        install(window, bindings, null, null);
+    }
+
+    static void install(Window window, int[] bindings, ContainerInput container, int[] shortcuts) {
+        if (container != null || (bindings != null && bindings.length != 0)) {
+            window.setCallback(new GameInput(window.getCallback(), bindings, container, shortcuts));
         }
     }
 
-    private GameInput(Window.Callback callback, int[] bindings) {
+    public static void release(Window window) {
+        Window.Callback callback = window.getCallback();
+        if (callback instanceof GameInput) {
+            ((GameInput) callback).releaseKeys();
+        }
+    }
+
+    private GameInput(Window.Callback callback, int[] bindings, ContainerInput container, int[] shortcuts) {
         super(callback);
-        for (int i = 0; i + 1 < bindings.length; i += 2) {
-            targets.put(bindings[i], bindings[i + 1]);
+        this.container = container;
+        putBindings(targets, bindings);
+        putBindings(this.shortcuts, shortcuts);
+    }
+
+    private static void putBindings(SparseIntArray targets, int[] bindings) {
+        if (bindings != null) {
+            for (int i = 0; i + 1 < bindings.length; i += 2) {
+                targets.put(bindings[i], bindings[i + 1]);
+            }
         }
     }
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
         int key = event.getKeyCode();
+        if (container != null) {
+            int shortcut = shortcuts.get(key);
+            if (shortcut != 0) {
+                if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) {
+                    container.onContainerShortcut(shortcut);
+                }
+                return true;
+            }
+            if (!container.acceptsGameInput()) {
+                return super.dispatchKeyEvent(event);
+            }
+        }
         int target = targets.get(key);
         if (target == 0 || (event.getAction() != KeyEvent.ACTION_DOWN && event.getAction() != KeyEvent.ACTION_UP)) {
             return super.dispatchKeyEvent(event);
@@ -60,21 +93,29 @@ public final class GameInput extends WindowCallbackWrapper {
         if (!event.isFromSource(InputDevice.SOURCE_JOYSTICK) || event.getAction() != MotionEvent.ACTION_MOVE) {
             return super.dispatchGenericMotionEvent(event);
         }
+        boolean gameInputActive = container == null || container.acceptsGameInput();
         int device = event.getDeviceId();
         int previous = hats.get(device);
         int next = 0;
         for (int key = KeyEvent.KEYCODE_DPAD_UP; key <= KeyEvent.KEYCODE_DPAD_RIGHT; key++) {
-            int target = targets.get(key);
-            if (target == 0) {
+            int target = gameInputActive ? targets.get(key) : 0;
+            int shortcut = container == null ? 0 : shortcuts.get(key);
+            if (target == 0 && shortcut == 0) {
                 continue;
             }
             int direction = 1 << (key - KeyEvent.KEYCODE_DPAD_UP);
             long input = inputId(device, key, true);
             if (isHatDirection(event, key)) {
                 next |= direction;
-                press(input, target);
+                if (shortcut == 0) {
+                    press(input, target);
+                }
             } else if ((previous & direction) != 0) {
-                release(input);
+                if (shortcut != 0) {
+                    container.onContainerShortcut(shortcut);
+                } else {
+                    release(input);
+                }
             }
         }
         if (next == 0) {

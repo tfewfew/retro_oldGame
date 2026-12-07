@@ -10,6 +10,7 @@ import android.view.Gravity;
 import android.widget.TextView;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
+import com.retrooldgame.engines.androidruntimes.ContainerInput;
 import com.retrooldgame.engines.androidruntimes.GameInput;
 import com.winlator.container.Container;
 import com.winlator.container.ContainerManager;
@@ -134,6 +135,8 @@ public final class RetroWineActivity extends AppCompatActivity {
                     .putExtra("container_id", container.id)
                     .putExtra("exec_path", path)
                     .putExtra(HANDKERCHIEF_PROFILE, handkerchief)
+                    .putExtra(ContainerInput.EXTRA_SHORTCUTS,
+                            getIntent().getIntArrayExtra(ContainerInput.EXTRA_SHORTCUTS))
                     .putExtra(GameInput.EXTRA_BINDINGS,
                             getIntent().getIntArrayExtra(GameInput.EXTRA_PENDING_BINDINGS));
             startActivity(start);

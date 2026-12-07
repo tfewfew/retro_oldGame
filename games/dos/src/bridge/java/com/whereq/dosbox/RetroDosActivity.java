@@ -8,6 +8,7 @@ import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
+import com.retrooldgame.engines.androidruntimes.ContainerInput;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -16,7 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.StandardOpenOption;
 import org.libsdl.app.SDLActivity;
 
-public final class RetroDosActivity extends SDLActivity {
+public final class RetroDosActivity extends SDLActivity implements ContainerInput {
     private File config;
 
     @Override
@@ -68,7 +69,7 @@ public final class RetroDosActivity extends SDLActivity {
         addKey(controls, "回车", "enter");
         Button keyboard = new Button(this);
         keyboard.setText("键盘");
-        keyboard.setOnClickListener(view -> showTextInput(0, 0, 1, 1));
+        keyboard.setOnClickListener(view -> onContainerShortcut(KEYBOARD));
         controls.addView(keyboard);
         RelativeLayout.LayoutParams layout = new RelativeLayout.LayoutParams(
                 RelativeLayout.LayoutParams.WRAP_CONTENT, RelativeLayout.LayoutParams.WRAP_CONTENT);
@@ -112,6 +113,15 @@ public final class RetroDosActivity extends SDLActivity {
     private boolean sendKey(String key, boolean pressed) {
         return mLayout != null && DosboxNative.nativePushKey(
                 DosboxNative.nativeScancodeFromName(key), pressed);
+    }
+
+    @Override
+    public void onContainerShortcut(int shortcut) {
+        if (shortcut == KEYBOARD) {
+            showTextInput(0, 0, 1, 1);
+        } else if (shortcut == EXIT) {
+            onBackPressed();
+        }
     }
 
     @Override

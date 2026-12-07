@@ -55,4 +55,6 @@
     <string name="library_overwrite_skip">跳过</string>
     <string name="library_game_missing">无游戏文件</string>
     <string name="library_game_missing_help">当前游戏库中没有此游戏的可用文件。可在设置中导入包含此游戏的 ZIP。</string>
+    <string name="wine_shortcuts">Windows 容器快捷键</string>
+    <string name="dosbox_shortcuts">DOSBox 容器快捷键</string>
 </resources>

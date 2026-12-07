@@ -100,6 +100,9 @@ public final class InputSettingsActivity extends Activity {
         setContentView(screen);
 
         if (game != null) {
+            if (game == GameControls.WINDOWS_SHORTCUTS || game == GameControls.DOS_SHORTCUTS) {
+                addRow(rows, text("容器快捷键优先于游戏按键。Android 返回键仍可使用。", 16, LibraryActivity.SECTION));
+            }
             for (GameControls.Action action : game.actions) {
                 addBinding(rows, action);
             }
@@ -120,10 +123,19 @@ public final class InputSettingsActivity extends Activity {
                 showGameList = true;
                 showPage();
             }));
+            addContainerSettings(rows, GameControls.WINDOWS_SHORTCUTS);
+            addContainerSettings(rows, GameControls.DOS_SHORTCUTS);
         }
         if (!screen.isInTouchMode() && rows.getChildCount() > 0) {
             rows.getChildAt(0).requestFocus();
         }
+    }
+
+    private void addContainerSettings(LinearLayout rows, GameControls settings) {
+        addRow(rows, button(getString(settings.title), () -> {
+            game = settings;
+            showPage();
+        }));
     }
 
     private void openLibraryImport() {

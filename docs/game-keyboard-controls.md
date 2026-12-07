@@ -18,9 +18,11 @@
 | 新绝代双骄叁 明月孤星 | 当前版本与本篇共用 `Tth3SP.exe`，沿用叁代原始键位。 | [宇峻说明书第 9–10 页](https://www.scribd.com/document/924655741/) |
 | 新绝代双骄前传 | 方向键移动，空格确认、调查、对话，Esc 取消或菜单，M 小地图，Tab 切换地图技能。战斗中使用主键盘 1–8 快捷栏、A 普攻、F 招式、I 道具、S 撤退、D 防御、U 自动、R 重复。 | [前传操作资料](https://chonghong1023.pixnet.net/blog/posts/7040721204) |
 | 金庸群侠传（DOS） | 方向键移动，空格确认、调查或对话，Esc 取消或调出菜单。 | [DOS 原版操作资料](https://www.youtube.com/watch?v=aMjavuPOdjU) |
-| 手绢2000 | 方向键移动，空格确认，Esc 取消或退出提示，A 跳跃，X 射击，Z 切换队员或上下载具，C 投掷策反弹，F1 帮助，F2 存档，F4 结束本局。 | [PC 键码表](https://github.com/IvandersonBordin/handkerchief-vita/blob/3ea8296528ec681d5ee4c6b4b057f20fec516b58/port/pc/main.c) · [原版程序动作核对](https://github.com/IvandersonBordin/handkerchief-vita/blob/3ea8296528ec681d5ee4c6b4b057f20fec516b58/port/vita/main.c) |
+| 手绢2000 | 方向键移动，空格确认，Esc 取消或退出提示，A 跳跃，X 射击，Z 切换队员或上下载具，C 投掷策反弹，F1 帮助，F2 存档，F4 结束本局。默认手柄 B 发送 A，Start 发送 Esc。 | [PC 键码表](https://github.com/IvandersonBordin/handkerchief-vita/blob/3ea8296528ec681d5ee4c6b4b057f20fec516b58/port/pc/main.c) · [原版程序动作核对](https://github.com/IvandersonBordin/handkerchief-vita/blob/3ea8296528ec681d5ee4c6b4b057f20fec516b58/port/vita/main.c) |
 
 设置页支持单个键盘键、手柄按钮和方向键。未映射输入沿用运行器原有行为，组合快捷键可用物理键盘直接输入。游戏内改过键位时，以该游戏自身的设置为准。
+
+「设置」中的「Windows 容器快捷键」和「DOSBox 容器快捷键」分别保存。为容器绑定的快捷键优先交给当前容器。Android 返回键打开 Wine 菜单，或在 DOSBox 中显示返回游戏库的确认框。
 
 ## 《天之痕》方向键如何进入引擎
 
