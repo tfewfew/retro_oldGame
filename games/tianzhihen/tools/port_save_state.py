@@ -84,6 +84,9 @@ MENU_EDITS = {
     **{pc: "if (!fz && fn == fv) { swd_save_menu_mode = r3; }" for pc in (0x9bfe8, 0x9c10a, 0x9c1bc, 0x9c214)},
     0x9c090: "if (fz) { swd_save_menu_mode = r2; }",
     0x9bb8c: "swd_save_menu_mode = r3; (void)swd_take_save_menu_direction();",
+    # The load list starts at automatic slot 0. The save list starts at slot 1.
+    0x9bf7c: "if (fn != fv || (fz && SWD_GAME_READ(extension_running) != 1)) { goto L_9c25e; }",
+    0x9c13a: "if (fn != fv || (fz && SWD_GAME_READ(extension_running) != 1)) { goto L_9c3ac; }",
     0x9c508: "r2 = (uint32_t)((int32_t)r2 >> 6) - r0;\n"
              "{\n"
              "  const SwdSaveSlot* slot = swd_save_slot((int32_t)r2);\n"

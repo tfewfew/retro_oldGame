@@ -4867,7 +4867,7 @@ L_9bf5c: RC_BLOCK(0x9bf5cu);
   /*9bf70*/ r12 = r2 + 0xffffffffu;
   /*9bf74*/ swd_selected_save_index = r12;
   /*9bf78*/ (void)ADDS(r12, 0xffffffffu, 1);
-  /*9bf7c*/ if ((fz || fn != fv)) { goto L_9c25e; }
+  /*9bf7c*/ if (fn != fv || (fz && SWD_GAME_READ(extension_running) != 1)) { goto L_9c25e; }
   r3 = swd_game_offset(swd_save_slot((int32_t)r12));
   /*9bfb8*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*9bfba*/ if (fz) { goto L_9c596; }
@@ -5010,7 +5010,7 @@ L_9c114: RC_BLOCK(0x9c114u);
   /*9c12e*/ r12 = r2 - 0x3u;
   /*9c132*/ swd_selected_save_index = r12;
   /*9c136*/ (void)ADDS(r12, 0xffffffffu, 1);
-  /*9c13a*/ if ((fz || fn != fv)) { goto L_9c3ac; }
+  /*9c13a*/ if (fn != fv || (fz && SWD_GAME_READ(extension_running) != 1)) { goto L_9c3ac; }
   r3 = swd_game_offset(swd_save_slot((int32_t)r12));
   /*9c18e*/ (void)ADDS(r3, 0xffffffffu, 1);
   /*9c190*/ if (fz) { goto L_9c590; }
