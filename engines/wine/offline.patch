@@ -360,15 +360,17 @@ index 53fb456..54cb6dc 100644
  
          final PreloaderDialog preloaderDialog = new PreloaderDialog(this);
          preferences = PreferenceManager.getDefaultSharedPreferences(this);
-@@ -224,6 +223,16 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -224,6 +223,18 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                  if (intent.hasExtra("exec_path")) win32AppWorkarounds.applyStartupWorkarounds(FileUtils.getName(intent.getStringExtra("exec_path")));
              }
  
++            String gameScreenSize = getIntent().getStringExtra(RetroWineActivity.SCREEN_SIZE);
++            if (gameScreenSize != null) screenInfo = new ScreenInfo(gameScreenSize);
++
 +            if (getIntent().getBooleanExtra(RetroWineActivity.HANDKERCHIEF_PROFILE, false)) {
 +                winHandler.gamepadHandler.disableGamepads();
 +                dxwrapper = DXWrappers.WINED3D;
 +                dxwrapperConfig = "ddrawWrapper=" + DXWrappers.CNC_DDRAW;
-+                screenInfo = new ScreenInfo("640x480");
 +                getOverrideEnvVars().put("WINEDLLOVERRIDES", "mscoree,mshtml=d;ddraw=n,b");
 +                getOverrideEnvVars().put("CNC_DDRAW_CONFIG_FILE",
 +                        "C:\\ProgramData\\" + RetroWineActivity.HANDKERCHIEF_DDRAW_INI);

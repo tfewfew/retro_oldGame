@@ -32,6 +32,7 @@ import org.json.JSONObject;
 public final class RetroWineActivity extends AppCompatActivity {
     public static final String EXECUTABLE = "retro.windows.executable";
     public static final String LIBRARY = "retro.windows.library";
+    static final String SCREEN_SIZE = "retro.windows.screen_size";
     static final String HANDKERCHIEF_PROFILE = "retro.windows.handkerchief";
     static final String HANDKERCHIEF_DDRAW_INI = "retro-handkerchief-ddraw.ini";
     private String executable;
@@ -122,6 +123,7 @@ public final class RetroWineActivity extends AppCompatActivity {
         try {
             File program = new File(executable).getCanonicalFile();
             boolean handkerchief = "HDKWIN.EXE".equalsIgnoreCase(program.getName());
+            boolean uses640x480 = handkerchief || "PALGAME.EXE".equalsIgnoreCase(program.getName());
             String path = mapExecutable(container, program, handkerchief);
             if (handkerchief) {
                 File programData = new File(container.getRootDir(), ".wine/drive_c/ProgramData");
@@ -134,6 +136,7 @@ public final class RetroWineActivity extends AppCompatActivity {
             Intent start = new Intent(this, XServerDisplayActivity.class)
                     .putExtra("container_id", container.id)
                     .putExtra("exec_path", path)
+                    .putExtra(SCREEN_SIZE, uses640x480 ? "640x480" : null)
                     .putExtra(HANDKERCHIEF_PROFILE, handkerchief)
                     .putExtra(ContainerInput.EXTRA_SHORTCUTS,
                             getIntent().getIntArrayExtra(ContainerInput.EXTRA_SHORTCUTS))
