@@ -4,8 +4,6 @@ Android ARM64 怀旧游戏库。只安装一个 `com.softstar.swd3e` APK，从�
 
 游戏退出后结束运行器进程并返回游戏库。再次选择游戏时会启动新进程。
 
-单 APK 的模块、引擎复用、裁剪和数据目录见 [单 APK 集成记录](docs/single-apk-integration.md)。
-
 ## 导入游戏库
 
 本机的游戏库压缩包放在 `libraries/`。
@@ -16,11 +14,13 @@ Android ARM64 怀旧游戏库。只安装一个 `com.softstar.swd3e` APK，从�
 
 | 游戏 | APK 内的运行器 | ZIP 内数据 |
 | --- | --- | --- |
-| 轩辕剑壹、贰，金庸群侠传 | WhereQ-DOSBox 1.0.0.23 | `swd1`、`swd2`、`jinyong` 的根目录放 `PLAY.BAT` 和对应数据。轩辕剑贰使用黄金纪念版。 |
+| 轩辕剑壹、贰，金庸群侠传 | WhereQ-DOSBox 1.0.0.23 | `swd1`、`swd2`、`jinyong` 的根目录放 `PLAY.BAT`。轩辕剑贰的游戏文件放在 `swd2/SWD2/`。 |
 | 轩辕剑叁外传 天之痕 | ARM64 静态转译引擎与 Android 兼容层 | `tianzhihen/main.56.com.softstar.swd3e.obb` |
 | 仙剑奇侠传 | SDLPAL 2.0 | `pal1` 内放原版 MKF、DAT 和其他数据。 |
 | 仙剑奇侠传三 | Pal3.Unity 0.78 | `pal3` 内放原版 `basedata`、`music`、`scene` 等数据目录，必需 CPK 文件路径使用小写。 |
 | 轩辕剑叁、仙剑二、新仙剑、新绝代双骄系列、手绢2000 | Winlator 11.2 | 各自目录内放可启动的 Windows 程序及相邻资源。新绝代双骄叁和明月孤星共用 `twin_heroes_3`，资料片需要本篇结局档。 |
+
+《轩辕剑贰》原版的 `SwdDos2Ready.zip` 和 `SwdDos2.zip` 可直接通过「设置 → 导入游戏库」选择。导入后从「轩辕剑贰」卡片启动。
 
 打包时，把游戏放进同一个工作目录的 `games/<游戏 ID>/`。游戏 ID 和必需文件见 [APK 游戏库清单](app/src/main/assets/game-library.json)。从仓库运行以下命令生成 ZIP 和工作目录中的 `manifest.json`。
 

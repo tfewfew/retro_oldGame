@@ -35,6 +35,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.IntConsumer;
 import java.util.zip.CRC32;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
@@ -51,6 +52,8 @@ final class GameLibrary {
     private static final String INITIALIZED = ".initialized";
     private static final String STAGING = ".import";
     private static final String REPLACED = "replaced";
+    private static final String ORIGINAL_SWORD_TWO = "swd2";
+    private static final String ORIGINAL_SWORD_TWO_LAUNCHER = "@ECHO OFF\r\nC:\r\nCD \\SWD2\r\nSWD2.EXE\r\n";
     private static final int MAX_MANIFEST_SIZE = 64 * 1024;
     private static final Object IMPORT_LOCK = new Object();
 
@@ -286,8 +289,10 @@ final class GameLibrary {
                 continue;
             }
             Pack pack = item.getValue();
+            pack.writeLauncher = pack.originalSwordTwo;
             for (ZipArchiveEntry entry : pack.entries) {
-                if (needsExtraction(entry, games, game, required, overwrite)) {
+                if (needsExtraction(entry, games.resolve(game), pack.relativePath(entry, game), required,
+                        game, overwrite)) {
                     pack.selected.add(entry);
                     if (!entry.isDirectory()) {
                         if (!zip.canReadEntryData(entry)) {
@@ -297,7 +302,7 @@ final class GameLibrary {
                     }
                 }
             }
-            if (pack.selected.isEmpty() && !installed.contains(game)) {
+            if (!pack.hasWork() && !installed.contains(game)) {
                 throw new ImportException(R.string.library_archive_missing_files, game);
             }
         }
@@ -312,11 +317,12 @@ final class GameLibrary {
         for (Map.Entry<String, Pack> item : packs.entrySet()) {
             String game = item.getKey();
             Pack pack = item.getValue();
-            if (pack.selected.isEmpty()) {
+            if (!pack.hasWork()) {
                 continue;
             }
+            Path source = stagedGames.resolve(game);
             for (ZipArchiveEntry entry : pack.selected) {
-                Path target = stagedGames.resolve(entry.getName().substring(GAMES.length() + 1));
+                Path target = source.resolve(pack.relativePath(entry, game));
                 if (entry.isDirectory()) {
                     Files.createDirectories(target);
                     continue;
@@ -347,7 +353,11 @@ final class GameLibrary {
                     throw new IOException("Invalid game file: " + entry.getName());
                 }
             }
-            Path source = stagedGames.resolve(game);
+            if (pack.writeLauncher) {
+                Files.createDirectories(source);
+                Files.write(source.resolve("PLAY.BAT"), ORIGINAL_SWORD_TWO_LAUNCHER.getBytes(StandardCharsets.US_ASCII),
+                        StandardOpenOption.CREATE_NEW);
+            }
             if (!hasData(games.resolve(game).toFile(), source.toFile(), game)) {
                 throw new ImportException(R.string.library_archive_missing_files, game);
             }
@@ -357,7 +367,7 @@ final class GameLibrary {
         int imported = 0;
         int overwritten = 0;
         for (Map.Entry<String, Pack> item : packs.entrySet()) {
-            if (!item.getValue().selected.isEmpty()) {
+            if (item.getValue().hasWork()) {
                 String game = item.getKey();
                 if (installGame(stagedGames.resolve(game), games.resolve(game), stage.resolve(REPLACED).resolve(game))) {
                     overwritten++;
@@ -369,10 +379,9 @@ final class GameLibrary {
         return new ImportResult(imported, overwritten, packs.size() - imported - overwritten);
     }
 
-    private static boolean needsExtraction(ZipArchiveEntry entry, Path games, String game,
-                                           JSONArray required, boolean overwrite) throws IOException {
-        String relative = entry.getName().substring(GAMES.length() + game.length() + 2);
-        Path target = games.resolve(game).resolve(relative);
+    private static boolean needsExtraction(ZipArchiveEntry entry, Path gameDirectory, String relative,
+                                           JSONArray required, String game, boolean overwrite) throws IOException {
+        Path target = gameDirectory.resolve(relative);
         if (entry.isDirectory() && Files.isDirectory(target, LinkOption.NOFOLLOW_LINKS)) {
             return false;
         }
@@ -395,8 +404,10 @@ final class GameLibrary {
 
     private Map<String, Pack> index(ZipFile zip) throws IOException, JSONException {
         ZipArchiveEntry header = zip.getEntry(MANIFEST);
-        if (header == null || header.isUnixSymlink() || header.getSize() > MAX_MANIFEST_SIZE
-                || !zip.canReadEntryData(header)) {
+        if (header == null) {
+            return indexOriginalSwordTwo(zip);
+        }
+        if (header.isUnixSymlink() || header.getSize() > MAX_MANIFEST_SIZE || !zip.canReadEntryData(header)) {
             throw new ImportException(R.string.library_manifest_missing);
         }
         JSONObject manifest;
@@ -416,7 +427,7 @@ final class GameLibrary {
                 throw new IOException("Invalid game identifier: " + game);
             }
             JSONObject counts = declared.getJSONObject(game);
-            Pack pack = new Pack(counts.getInt("files"), counts.getLong("bytes"));
+            Pack pack = new Pack(counts.getInt("files"), counts.getLong("bytes"), false);
             if (pack.count <= 0 || pack.bytes <= 0) {
                 throw new ImportException(R.string.library_archive_missing_files, game);
             }
@@ -439,12 +450,7 @@ final class GameLibrary {
             if (parts.length < 2 || !GAMES.equals(parts[0]) || !packs.containsKey(parts[1])) {
                 throw new IOException("ZIP entry is outside a declared game directory: " + name);
             }
-            for (String part : parts) {
-                if (part.isEmpty() || part.equals(".") || part.equals("..") || part.indexOf('\\') >= 0
-                        || part.indexOf(':') >= 0 || part.indexOf('\0') >= 0) {
-                    throw new IOException("Invalid ZIP entry path: " + name);
-                }
-            }
+            validateZipPath(parts, name);
             if (parts.length == 2 && entry.isDirectory()) {
                 continue;
             }
@@ -466,6 +472,40 @@ final class GameLibrary {
             }
         }
         return packs;
+    }
+
+    private static Map<String, Pack> indexOriginalSwordTwo(ZipFile zip) throws IOException {
+        ZipArchiveEntry program = zip.getEntry("SWD2.EXE");
+        ZipArchiveEntry engine = zip.getEntry("RPG.EXE");
+        if (program == null || engine == null || program.getSize() <= 0 || engine.getSize() <= 0) {
+            throw new ImportException(R.string.library_manifest_missing);
+        }
+        Pack pack = new Pack(0, 0, true);
+        Set<String> paths = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (Enumeration<ZipArchiveEntry> entries = zip.getEntries(); entries.hasMoreElements(); ) {
+            checkInterrupted();
+            ZipArchiveEntry entry = entries.nextElement();
+            String name = entry.getName();
+            String path = entry.isDirectory() ? name.substring(0, name.length() - 1) : name;
+            validateZipPath(path.split("/", -1), name);
+            if (!paths.add(path) || entry.isUnixSymlink() || entry.getSize() < 0) {
+                throw new IOException("Invalid ZIP entry: " + name);
+            }
+            // The old Ready launcher copied the flat archive to C:\SWD2. Stage it there directly.
+            if (!path.equalsIgnoreCase("PLAY.BAT")) {
+                pack.entries.add(entry);
+            }
+        }
+        return Collections.singletonMap(ORIGINAL_SWORD_TWO, pack);
+    }
+
+    private static void validateZipPath(String[] parts, String name) throws IOException {
+        for (String part : parts) {
+            if (part.isEmpty() || part.equals(".") || part.equals("..") || part.indexOf('\\') >= 0
+                    || part.indexOf(':') >= 0 || part.indexOf('\0') >= 0) {
+                throw new IOException("Invalid ZIP entry path: " + name);
+            }
+        }
     }
 
     private void checkCompatibility(JSONObject manifest) throws IOException, JSONException {
@@ -573,14 +613,26 @@ final class GameLibrary {
     private static final class Pack {
         final int count;
         final long bytes;
+        final boolean originalSwordTwo;
         final List<ZipArchiveEntry> entries = new ArrayList<>();
         final List<ZipArchiveEntry> selected = new ArrayList<>();
         int indexedCount;
         long indexedBytes;
+        boolean writeLauncher;
 
-        Pack(int count, long bytes) {
+        Pack(int count, long bytes, boolean originalSwordTwo) {
             this.count = count;
             this.bytes = bytes;
+            this.originalSwordTwo = originalSwordTwo;
+        }
+
+        String relativePath(ZipArchiveEntry entry, String game) {
+            return originalSwordTwo ? "SWD2/" + entry.getName()
+                    : entry.getName().substring(GAMES.length() + game.length() + 2);
+        }
+
+        boolean hasWork() {
+            return writeLauncher || !selected.isEmpty();
         }
     }
 
