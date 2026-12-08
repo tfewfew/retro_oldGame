@@ -22,6 +22,8 @@
 
 APK 的原生库目录统一使用 `arm64-v8a`。桌面菜单和五种运行方式由同一个 APK 交付。
 
+《新仙剑奇侠传》的 `Palgame.exe` 在繁中 Wine 区域运行。游戏用 Big5 请求「細明體」，并把字形绘制到固定高度的区域。APK 内的 `retro-serif-tc.otf` 基于 Noto Serif CJK TC 2.003，保留 ASCII 和 CP950 字符，将 Windows 与 hhea 的升部和降部设为字体自身的排版默认值 880 和 120，并使用独立字体名。Wine 有原字体时优先使用原字体。 [字体来源与许可](https://github.com/notofonts/noto-cjk/tree/Serif2.003/Serif)
+
 ## 统一游戏库
 
 从 APK 3.7.0 起，启动器用统一 ZIP 导入目录为各引擎注入路径。首次导入和设置中的增量导入共用入口。APK 支持但缺少数据的游戏会增量导入，已有数据的游戏按用户选择覆盖，APK 暂不支持的游戏跳过。游戏缺少必需文件时在启动器提示。包格式和目录见 [README](../README.md)。

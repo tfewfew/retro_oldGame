@@ -17,6 +17,7 @@ import com.winlator.container.ContainerManager;
 import com.winlator.container.DXWrappers;
 import com.winlator.container.GraphicsDrivers;
 import com.winlator.core.TarCompressorUtils;
+import com.winlator.core.WineRegistryEditor;
 import com.winlator.core.WineSocketPaths;
 import com.winlator.xenvironment.RootFS;
 import com.winlator.xenvironment.RootFSInstaller;
@@ -33,8 +34,11 @@ public final class RetroWineActivity extends AppCompatActivity {
     public static final String EXECUTABLE = "retro.windows.executable";
     public static final String LIBRARY = "retro.windows.library";
     static final String SCREEN_SIZE = "retro.windows.screen_size";
+    static final String NEW_PAL_PROFILE = "retro.windows.new_pal";
     static final String HANDKERCHIEF_PROFILE = "retro.windows.handkerchief";
     static final String HANDKERCHIEF_DDRAW_INI = "retro-handkerchief-ddraw.ini";
+    private static final String NEW_PAL_FONT_FILE = "retro-serif-tc.otf";
+    private static final String NEW_PAL_FONT_FAMILY = "Retro Serif TC";
     private String executable;
     private String library;
 
@@ -123,8 +127,11 @@ public final class RetroWineActivity extends AppCompatActivity {
         try {
             File program = new File(executable).getCanonicalFile();
             boolean handkerchief = "HDKWIN.EXE".equalsIgnoreCase(program.getName());
-            boolean uses640x480 = handkerchief || "PALGAME.EXE".equalsIgnoreCase(program.getName());
+            boolean newPal = "PALGAME.EXE".equalsIgnoreCase(program.getName());
             String path = mapExecutable(container, program, handkerchief);
+            if (newPal) {
+                prepareNewPalFont(container);
+            }
             if (handkerchief) {
                 File programData = new File(container.getRootDir(), ".wine/drive_c/ProgramData");
                 Files.createDirectories(programData.toPath());
@@ -136,7 +143,8 @@ public final class RetroWineActivity extends AppCompatActivity {
             Intent start = new Intent(this, XServerDisplayActivity.class)
                     .putExtra("container_id", container.id)
                     .putExtra("exec_path", path)
-                    .putExtra(SCREEN_SIZE, uses640x480 ? "640x480" : null)
+                    .putExtra(SCREEN_SIZE, handkerchief || newPal ? "640x480" : null)
+                    .putExtra(NEW_PAL_PROFILE, newPal)
                     .putExtra(HANDKERCHIEF_PROFILE, handkerchief)
                     .putExtra(ContainerInput.EXTRA_SHORTCUTS,
                             getIntent().getIntArrayExtra(ContainerInput.EXTRA_SHORTCUTS))
@@ -147,6 +155,31 @@ public final class RetroWineActivity extends AppCompatActivity {
         } catch (ErrnoException | IOException error) {
             Log.e("RetroWine", "Could not map the game library into Wine", error);
             showError("无法在 Windows 运行环境中打开游戏库。");
+        }
+    }
+
+    private void prepareNewPalFont(Container container) throws IOException {
+        File prefix = new File(container.getRootDir(), ".wine");
+        File fonts = new File(prefix, "drive_c/windows/Fonts");
+        Files.createDirectories(fonts.toPath());
+        File destination = new File(fonts, NEW_PAL_FONT_FILE);
+        if (!destination.isFile()) {
+            File staging = File.createTempFile("retro-serif-", ".tmp", fonts);
+            try (InputStream font = getAssets().open("fonts/" + NEW_PAL_FONT_FILE)) {
+                Files.copy(font, staging.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                Files.move(staging.toPath(), destination.toPath(), StandardCopyOption.ATOMIC_MOVE);
+            } finally {
+                Files.deleteIfExists(staging.toPath());
+            }
+        }
+        String replacements = "Software\\Wine\\Fonts\\Replacements";
+        try (WineRegistryEditor registry = new WineRegistryEditor(new File(prefix, "user.reg"))) {
+            for (String name : new String[]{"MingLiU", "PMingLiU", "細明體"}) {
+                String current = registry.getStringValue(replacements, name);
+                if (current == null || "Noto Serif CJK TC".equals(current)) {
+                    registry.setStringValue(replacements, name, NEW_PAL_FONT_FAMILY);
+                }
+            }
         }
     }
 

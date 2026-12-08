@@ -360,12 +360,16 @@ index 53fb456..54cb6dc 100644
  
          final PreloaderDialog preloaderDialog = new PreloaderDialog(this);
          preferences = PreferenceManager.getDefaultSharedPreferences(this);
-@@ -224,6 +223,18 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -224,6 +223,22 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                  if (intent.hasExtra("exec_path")) win32AppWorkarounds.applyStartupWorkarounds(FileUtils.getName(intent.getStringExtra("exec_path")));
              }
  
 +            String gameScreenSize = getIntent().getStringExtra(RetroWineActivity.SCREEN_SIZE);
 +            if (gameScreenSize != null) screenInfo = new ScreenInfo(gameScreenSize);
++
++            if (getIntent().getBooleanExtra(RetroWineActivity.NEW_PAL_PROFILE, false)) {
++                getOverrideEnvVars().put("LC_ALL", "zh_TW.UTF-8");
++            }
 +
 +            if (getIntent().getBooleanExtra(RetroWineActivity.HANDKERCHIEF_PROFILE, false)) {
 +                winHandler.gamepadHandler.disableGamepads();
