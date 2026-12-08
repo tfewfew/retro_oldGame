@@ -163,13 +163,10 @@ void swd_load_system_menu_tabs() {
 
 void swd_draw_system_menu_tab(unsigned index, int32_t x, int32_t y, int selected) {
     auto& button = system_menu_tabs[index];
-    if (!selected) {
-        swd_draw_menu_button(&button, x, y);
-        return;
-    }
     button.x = x;
     button.y = y;
-    auto* image = button.pressed ? button.pressed : button.normal;
+    // The Sys*Click sprites have dimmed borders. Use the bright sprite for focus.
+    auto* image = selected || !button.pressed ? button.normal : button.pressed;
     if (image) {
         swd_surface_draw_at(image, x, y);
     }
