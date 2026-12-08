@@ -36,6 +36,7 @@ RESUMES = {
 DRAW_PRIMARY = f"{PRIMARY}[r5]"
 DRAW_EXTENDED = f"{EXTENDED}[r5 - 5u]"
 DRAW_OBSOLETE = f"{OBSOLETE}[r8 - 1u]"
+CURSOR_RESUMES = (0x7835a, 0x7835c)
 
 
 def cut_initialization(source, first, last, name):
@@ -71,7 +72,44 @@ def port_selection(source):
 
 
 def draw(button):
-    return f"swd_draw_battle_command_button(&{button}, (int32_t)r1, (int32_t)r2, r5 + 1u);"
+    return (f"swd_draw_menu_button(&{button}, (int32_t)r1, (int32_t)r2);\n"
+            f"if (swd_selectitem == r5 + 1u && {button}.normal) {{\n"
+            "  ST32(sp + 0x28u, r1 - 10u); ST32(sp + 0x2cu, r2 - 8u);\n"
+            "}")
+
+
+def port_cursor(source):
+    # Draw the down-right sword from all_sys.tsw above the chosen button after
+    # the whole grid is painted. The coordinates live in spare frame slots.
+    source = replace_instructions(source, {
+        0x781e4: "ST32(sp + 0x1cu, r12); ST32(sp + 0x28u, UINT32_MAX);",
+        0x78356: """if (LD32(sp + 0x28u) == UINT32_MAX) goto L_7835c_done;
+r0 = 9036u; r1 = 5u;
+r14 = B + 0x7835bu; CALL(swd_f_00050a5c, B + 0x50a5du, B + 0x7835bu);""",
+        0x7835a: """L_7835a: RC_BLOCK(0x7835au);
+if (!r0) goto L_7835c_done;
+{
+  const SwdAnimationFrame* frame = (const SwdAnimationFrame*)(m + r0);
+  if (!frame->image_offset) goto L_7835c_done;
+  ST32(sp + 0x30u, swd_game_offset(swd_PicBuffer16));
+  swd_PicBuffer16 = swd_game_pointer(m, frame->image_offset);
+  r0 = LD32(sp + 0x28u); r1 = LD32(sp + 0x2cu);
+  r2 = frame->width; r3 = frame->height;
+  ST32(sp, 0); ST32(sp + 4u, 0);
+  r14 = B + 0x7835du; CALL(swd_f_000357c8, B + 0x357c9u, B + 0x7835du);
+}""",
+        0x7835c: """L_7835c: RC_BLOCK(0x7835cu);
+swd_PicBuffer16 = swd_game_pointer(m, LD32(sp + 0x30u));
+L_7835c_done:
+r3 = (uint32_t)(int32_t)(int8_t)swd_ForceCommandMenu;
+(void)ADDS(r3, 0xfffffffeu, 1);
+if (fz) { goto L_784ca; }""",
+    })
+    cases = "".join(f"    case 0x{pc:x}u: goto L_{pc:x};\n" for pc in CURSOR_RESUMES)
+    source = source.replace("    case 0x783a4u: goto L_783a4;\n",
+                            cases + "    case 0x783a4u: goto L_783a4;\n", 1)
+    return source.replace('#include "swd_decls.h"\n',
+                          '#include "swd_decls.h"\n#include "swd_animation_cache.h"\n', 1)
 
 
 def port_navigation(source):
@@ -168,7 +206,7 @@ def port_battle_command_buttons(lifted, module, got):
             source = cut_initialization(source, 0x73622, 0x7365a, "obsolete")
             source = cut_initialization(source, 0x736d8, 0x7374a, "extended")
         if shard == 14:
-            source = port_rendering(source)
+            source = port_cursor(port_rendering(source))
         include = '#include "swd_menu_button.h"\n'
         if include not in source:
             source = source.replace('#include "swd_decls.h"\n', '#include "swd_decls.h"\n' + include, 1)
@@ -190,5 +228,8 @@ def port_battle_command_buttons(lifted, module, got):
                     table.read_text(encoding="utf-8"), flags=re.M)
     for function, resumes in RESUMES.items():
         source = remove_resume_entries(source, function, resumes)
+    entries = "".join(f"  {{0x{pc | 1:08x}u, swd_f_000780d4, 0}},\n" for pc in CURSOR_RESUMES)
+    anchor = "  {0x000783a5u, swd_f_000780d4, 0},\n"
+    source = source.replace(anchor, entries + anchor, 1)
     write_changed(table, source.encode("utf-8"))
     return regions

@@ -2,7 +2,6 @@
 
 #include "swd_files.h"
 #include "swd_input.h"
-#include "swd_scalar_globals.h"
 #include "swd_surface.h"
 
 namespace {
@@ -89,28 +88,6 @@ void swd_draw_menu_button(SwdMenuButton* button, int32_t x, int32_t y) {
         swd_surface_draw_at(image, x, y);
     }
     swd_draw_menu_button_label(button);
-}
-
-void swd_draw_battle_command_button(SwdMenuButton* button, int32_t x, int32_t y, uint32_t selection) {
-    swd_draw_menu_button(button, x, y);
-    if (selection != swd_selectitem || !button->normal) {
-        return;
-    }
-    auto* target = swd_surface_back_buffer();
-    if (!target) {
-        return;
-    }
-    constexpr int stroke = 2;
-    const int width = button->width;
-    const int height = button->height;
-    const SDL_Rect border[] = {
-        {x, y, width, stroke}, {x, y + height - stroke, width, stroke},
-        {x, y + stroke, stroke, height - 2 * stroke},
-        {x + width - stroke, y + stroke, stroke, height - 2 * stroke},
-    };
-    const Uint32 color = button->enabled ? SDL_MapRGB(target->format, 248, 215, 126)
-                                         : SDL_MapRGB(target->format, 171, 164, 149);
-    SDL_FillRects(target, border, SDL_arraysize(border), color);
 }
 
 int swd_menu_button_under_pointer(const SwdMenuButton* button) {

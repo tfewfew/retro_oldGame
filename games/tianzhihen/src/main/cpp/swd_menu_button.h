@@ -39,7 +39,6 @@ extern SwdMenuButton swd_battle_obsolete_buttons[SWD_BATTLE_OBSOLETE_BUTTON_COUN
 void swd_load_menu_button_images(SwdMenuButton* button, const char* normal, const char* pressed,
                                 const char* disabled);
 void swd_draw_menu_button(SwdMenuButton* button, int32_t x, int32_t y);
-void swd_draw_battle_command_button(SwdMenuButton* button, int32_t x, int32_t y, uint32_t selection);
 int swd_menu_button_under_pointer(const SwdMenuButton* button);
 int swd_take_menu_button_click(const SwdMenuButton* button);
 void swd_set_menu_button_label(SwdMenuButton* button, uint32_t glyph_list, int32_t x, int32_t y);
