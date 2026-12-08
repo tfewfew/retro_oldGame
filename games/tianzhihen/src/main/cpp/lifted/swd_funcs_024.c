@@ -394,9 +394,11 @@ L_ac6ba: RC_BLOCK(0xac6bau);
   /*ac6ba*/ r5 = LD16((sp + 0x68u));
 L_ac6be: RC_BLOCK(0xac6beu);
   /*ac6c2*/ r14 = 0x4u;
+  /*ac6c6*/ r12 = LD32((sp + 0x18u));
   /*ac6d2*/ r9 = r9 + r12;
   /*ac6d4*/ r8 = r8 + r12;
   /*ac6d6*/ r3 = r8 + 0x4u;
+  /*ac6da*/ r2 = r9;
   /*ac6e2*/ r0 = swd_game_offset(swd_interface_font);
   /*ac6e6*/ r1 = (swd_screen_surface_owner ? rc_memory_offset(s, (const uint8_t*)swd_screen_surface_owner) : 0u);
   /*ac6ea*/ ST32((sp + 0x4u), r5);
@@ -472,6 +474,7 @@ L_ac774: RC_BLOCK(0xac774u);
   /*ac7e2*/ if (fz) { r12 = 0xffffffffu; }
   /*ac7e6*/ if (!fz) { r12 = 0x0u; }
   /*ac7ea*/ ST32((sp + 0x28u), r5);
+  /*ac7ec*/ ST32((sp + 0x18u), r12);
   /*ac7f0*/ r14 = B + 0xac7f5u; CALL(swd_f_0009ed88, B + 0x9ed89u, B + 0xac7f5u);
 L_ac7f4: RC_BLOCK(0xac7f4u);
   /*ac7f4*/ (void)ADDS(r0, 0xffffffffu, 1);
@@ -700,6 +703,7 @@ L_aca7a: RC_BLOCK(0xaca7au);
   /*acaa8*/ r14 = B + 0xacaadu; CALL(swd_f_0003562c, B + 0x3562du, B + 0xacaadu);
 L_acaac: RC_BLOCK(0xacaacu);
   /*acaac*/ r5 = LD32((sp + 0x30u));
+  /*acaae*/ r12 = LD32((sp + 0x18u));
   /*acab2*/ { uint32_t r_ = 0xc8u; NZ(r_); r2 = r_; }
   /*acab4*/ r1 = r9;
   /*acab6*/ r3 = r8 + 0x5u;
