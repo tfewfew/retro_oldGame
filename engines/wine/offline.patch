@@ -315,10 +315,19 @@ index ca3c83b..20a6fa1 100644
                          ContentDialog.confirm(context, R.string.do_you_want_to_remove_this_file, () -> {
                              shortcut.remove();
 diff --git a/app/src/main/java/com/winlator/XServerDisplayActivity.java b/app/src/main/java/com/winlator/XServerDisplayActivity.java
-index 53fb456..47e0a4a 100644
+index 53fb456..54cb6dc 100644
 --- a/app/src/main/java/com/winlator/XServerDisplayActivity.java
 +++ b/app/src/main/java/com/winlator/XServerDisplayActivity.java
-@@ -67,7 +67,6 @@ import com.winlator.inputcontrols.ExternalController;
+@@ -27,6 +27,8 @@ import androidx.drawerlayout.widget.DrawerLayout;
+ import androidx.preference.PreferenceManager;
+ 
+ import com.google.android.material.navigation.NavigationView;
++import com.retrooldgame.engines.androidruntimes.ContainerInput;
++import com.retrooldgame.engines.androidruntimes.GameInput;
+ import com.winlator.alsaserver.ALSAClient;
+ import com.winlator.container.AudioDrivers;
+ import com.winlator.container.Container;
+@@ -67,7 +69,6 @@ import com.winlator.inputcontrols.ExternalController;
  import com.winlator.inputcontrols.InputControlsManager;
  import com.winlator.math.Mathf;
  import com.winlator.renderer.GLRenderer;
@@ -326,7 +335,7 @@ index 53fb456..47e0a4a 100644
  import com.winlator.widget.FrameRating;
  import com.winlator.widget.InputControlsView;
  import com.winlator.widget.MagnifierView;
-@@ -80,7 +79,6 @@ import com.winlator.xenvironment.RootFS;
+@@ -80,7 +81,6 @@ import com.winlator.xenvironment.RootFS;
  import com.winlator.xenvironment.XEnvironment;
  import com.winlator.xenvironment.components.ALSAServerComponent;
  import com.winlator.xenvironment.components.GuestProgramLauncherComponent;
@@ -334,7 +343,16 @@ index 53fb456..47e0a4a 100644
  import com.winlator.xenvironment.components.PulseAudioComponent;
  import com.winlator.xenvironment.components.SysVSharedMemoryComponent;
  import com.winlator.xenvironment.components.VirGLRendererComponent;
-@@ -144,7 +142,6 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -102,7 +102,7 @@ import java.util.ArrayList;
+ import java.util.Iterator;
+ import java.util.concurrent.Executors;
+ 
+-public class XServerDisplayActivity extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener {
++public class XServerDisplayActivity extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener, ContainerInput {
+     private XServerView xServerView;
+     private InputControlsView inputControlsView;
+     private TouchpadView touchpadView;
+@@ -144,7 +144,6 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
          AppUtils.hideSystemUI(this);
          AppUtils.keepScreenOn(this);
          setContentView(R.layout.xserver_display_activity);
@@ -342,7 +360,30 @@ index 53fb456..47e0a4a 100644
  
          final PreloaderDialog preloaderDialog = new PreloaderDialog(this);
          preferences = PreferenceManager.getDefaultSharedPreferences(this);
-@@ -316,12 +313,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -224,6 +223,22 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+                 if (intent.hasExtra("exec_path")) win32AppWorkarounds.applyStartupWorkarounds(FileUtils.getName(intent.getStringExtra("exec_path")));
+             }
+ 
++            String gameScreenSize = getIntent().getStringExtra(RetroWineActivity.SCREEN_SIZE);
++            if (gameScreenSize != null) screenInfo = new ScreenInfo(gameScreenSize);
++
++            if (getIntent().getBooleanExtra(RetroWineActivity.NEW_PAL_PROFILE, false)) {
++                getOverrideEnvVars().put("LC_ALL", "zh_TW.UTF-8");
++            }
++
++            if (getIntent().getBooleanExtra(RetroWineActivity.HANDKERCHIEF_PROFILE, false)) {
++                winHandler.gamepadHandler.disableGamepads();
++                dxwrapper = DXWrappers.WINED3D;
++                dxwrapperConfig = "ddrawWrapper=" + DXWrappers.CNC_DDRAW;
++                getOverrideEnvVars().put("WINEDLLOVERRIDES", "mscoree,mshtml=d;ddraw=n,b");
++                getOverrideEnvVars().put("CNC_DDRAW_CONFIG_FILE",
++                        "C:\\ProgramData\\" + RetroWineActivity.HANDKERCHIEF_DDRAW_INI);
++            }
++
+             this.graphicsDriver = GraphicsDrivers.parseIdentifiers(graphicsDriver);
+             this.graphicsDriverConfig = GraphicsDrivers.parseConfigs(graphicsDriver, graphicsDriverConfig);
+             this.dxwrapper = DXWrappers.parseIdentifier(dxwrapper);
+@@ -316,12 +325,10 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
              xServerView.onResume();
              environment.onResume();
          }
@@ -355,7 +396,7 @@ index 53fb456..47e0a4a 100644
          super.onPause();
          if (environment != null && !isInPictureInPictureMode()) {
              environment.onPause();
-@@ -332,14 +327,12 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -332,52 +339,91 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
      @Override
      public void onPictureInPictureModeChanged(boolean isInPictureInPictureMode, Configuration newConfig) {
          super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
@@ -370,13 +411,66 @@ index 53fb456..47e0a4a 100644
          super.onDestroy();
      }
  
-@@ -356,28 +349,28 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+     @Override
+     public void onBackPressed() {
+         if (environment != null) {
+-            if (!drawerLayout.isDrawerOpen(GravityCompat.START)) {
+-                drawerLayout.openDrawer(GravityCompat.START);
++            if (drawerLayout.isDrawerVisible(GravityCompat.START)) {
++                drawerLayout.closeDrawers();
++            } else {
++                openContainerMenu();
+             }
+-            else drawerLayout.closeDrawers();
+         }
+     }
+ 
++    private void openContainerMenu() {
++        GameInput.release(getWindow());
++        drawerLayout.openDrawer(GravityCompat.START);
++    }
++
++    @Override
++    public void onContainerShortcut(int shortcut) {
++        if (environment == null) return;
++        switch (shortcut) {
++            case ContainerInput.MENU:
++                onBackPressed();
++                break;
++            case ContainerInput.KEYBOARD:
++                runContainerAction("menu_item_keyboard");
++                break;
++            case ContainerInput.FULLSCREEN:
++                runContainerAction("menu_item_toggle_fullscreen");
++                break;
++            case ContainerInput.TOUCH_CONTROLS:
++                runContainerAction("menu_item_input_controls");
++                break;
++            case ContainerInput.EXIT:
++                new androidx.appcompat.app.AlertDialog.Builder(this)
++                        .setMessage("退出 Windows 容器并返回游戏库？")
++                        .setNegativeButton(android.R.string.cancel, null)
++                        .setPositiveButton(android.R.string.ok, (dialog, which) -> exit())
++                        .show();
++                break;
++        }
++    }
++
++    @Override
++    public boolean acceptsGameInput() {
++        return xServer != null && !drawerLayout.isDrawerVisible(GravityCompat.START);
++    }
++
      @Override
      public boolean onNavigationItemSelected(@NonNull MenuItem item) {
++        return runContainerAction(getResources().getResourceEntryName(item.getItemId()));
++    }
++
++    private boolean runContainerAction(String item) {
          final GLRenderer renderer = xServerView.getRenderer();
 -        switch (item.getItemId()) {
 -            case R.id.menu_item_keyboard:
-+        switch (getResources().getResourceEntryName(item.getItemId())) {
++        switch (item) {
 +            case "menu_item_keyboard":
                  AppUtils.showKeyboard(this);
                  drawerLayout.closeDrawers();
@@ -406,7 +500,7 @@ index 53fb456..47e0a4a 100644
                  if (magnifierView == null) {
                      final FrameLayout container = findViewById(R.id.FLXServerDisplay);
                      magnifierView = new MagnifierView(this);
-@@ -394,25 +387,25 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -394,25 +440,25 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
                  }
                  drawerLayout.closeDrawers();
                  break;
@@ -437,7 +531,7 @@ index 53fb456..47e0a4a 100644
                  exit();
                  break;
          }
-@@ -426,16 +419,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -426,16 +472,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
      private void exit() {
          winHandler.stop();
          if (environment != null) environment.stopEnvironmentComponents();
@@ -455,7 +549,7 @@ index 53fb456..47e0a4a 100644
      }
  
      private void setupWineSystemFiles() {
-@@ -477,7 +461,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -477,7 +514,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
              containerDataChanged = true;
          }
  
@@ -464,7 +558,7 @@ index 53fb456..47e0a4a 100644
          String openAndroidBrowserFromWineStr = openAndroidBrowserFromWine ? "t" : "f";
          if (!openAndroidBrowserFromWineStr.equals(container.getExtra("openAndroidBrowserFromWine")) || wineprefixWasUpdated) {
              WineUtils.changeBrowsersRegistryKey(container, openAndroidBrowserFromWine);
-@@ -512,15 +496,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+@@ -512,15 +549,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
  
              envVars.putAll(container.getEnvVars());
              if (shortcut != null) envVars.putAll(shortcut.getExtra("envVars"));
@@ -483,6 +577,29 @@ index 53fb456..47e0a4a 100644
  
          if (audioDriver.equals(AudioDrivers.ALSA)) {
              envVars.put("ANDROID_ALSA_SERVER", rootPath+UnixSocketConfig.ALSA_SERVER_PATH);
+@@ -593,7 +630,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+         touchpadView.setSensitivity(globalCursorSpeed);
+         touchpadView.setMoveCursorToTouchpoint(preferences.getBoolean("move_cursor_to_touchpoint", false));
+         touchpadView.setFourFingersTapCallback(() -> {
+-            if (!drawerLayout.isDrawerOpen(GravityCompat.START)) drawerLayout.openDrawer(GravityCompat.START);
++            if (!drawerLayout.isDrawerVisible(GravityCompat.START)) openContainerMenu();
+         });
+         rootView.addView(touchpadView);
+ 
+@@ -788,11 +825,13 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
+ 
+     @Override
+     public boolean dispatchGenericMotionEvent(MotionEvent event) {
++        if (!acceptsGameInput()) return super.dispatchGenericMotionEvent(event);
+         return !winHandler.onGenericMotionEvent(event) && !touchpadView.onExternalMouseEvent(event) && super.dispatchGenericMotionEvent(event);
+     }
+ 
+     @Override
+     public boolean dispatchKeyEvent(KeyEvent event) {
++        if (!acceptsGameInput()) return super.dispatchKeyEvent(event);
+         return (!inputControlsView.onKeyEvent(event) && !winHandler.onKeyEvent(event) && xServer.keyboard.onKeyEvent(event)) ||
+                (!ExternalController.isGameController(event.getDevice()) && super.dispatchKeyEvent(event));
+     }
 diff --git a/app/src/main/java/com/winlator/core/GeneralComponents.java b/app/src/main/java/com/winlator/core/GeneralComponents.java
 index a035d2c..6ebc97f 100644
 --- a/app/src/main/java/com/winlator/core/GeneralComponents.java
@@ -640,6 +757,31 @@ index 131d341..6923231 100644
              registryEditor.setStringValue("Software\\Wine\\Drivers", "Graphics", "x11");
          }
      }
+diff --git a/app/src/main/java/com/winlator/winhandler/GamepadHandler.java b/app/src/main/java/com/winlator/winhandler/GamepadHandler.java
+index aab4cee..3251ebe 100644
+--- a/app/src/main/java/com/winlator/winhandler/GamepadHandler.java
++++ b/app/src/main/java/com/winlator/winhandler/GamepadHandler.java
+@@ -34,6 +34,7 @@ public class GamepadHandler {
+     public static final byte AXIS_MODE_X_Y_RX_RY_Z_RZ = 1;
+     private static final byte GAMEPAD_MAX_COUNT = 4;
+     private final WinHandler winHandler;
++    private boolean gamepadsEnabled = true;
+     private final List<Integer> gamepadClients = new CopyOnWriteArrayList<>();
+     private byte dinputMapperType = DINPUT_MAPPER_TYPE_XINPUT;
+     private final GamepadSlot[] gamepadSlots = new GamepadSlot[GAMEPAD_MAX_COUNT];
+@@ -68,7 +69,12 @@ public class GamepadHandler {
+         this.winHandler = winHandler;
+     }
+ 
++    public void disableGamepads() {
++        gamepadsEnabled = false;
++    }
++
+     private void updateGamepadSlots() {
++        if (!gamepadsEnabled) return;
+         if (gamepadPlayerConfigs == null) {
+             SharedPreferences preferences = winHandler.activity.getPreferences();
+             gamepadPlayerConfigs = new GamepadPlayerConfig[GAMEPAD_MAX_COUNT];
 diff --git a/app/src/main/java/com/winlator/winhandler/TaskManagerDialog.java b/app/src/main/java/com/winlator/winhandler/TaskManagerDialog.java
 index 28849bf..9ac7601 100644
 --- a/app/src/main/java/com/winlator/winhandler/TaskManagerDialog.java

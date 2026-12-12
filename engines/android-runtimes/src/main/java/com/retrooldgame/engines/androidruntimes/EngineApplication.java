@@ -3,7 +3,6 @@ package com.retrooldgame.engines.androidruntimes;
 import android.app.Application;
 import android.app.Activity;
 import android.os.Bundle;
-import android.view.Window;
 
 public final class EngineApplication extends Application {
     static EngineApplication instance;
@@ -20,15 +19,14 @@ public final class EngineApplication extends Application {
                     return;
                 }
                 int[] bindings = activity.getIntent().getIntArrayExtra(GameInput.EXTRA_BINDINGS);
-                GameInput.install(activity.getWindow(), bindings);
+                ContainerInput container = activity instanceof ContainerInput ? (ContainerInput) activity : null;
+                int[] shortcuts = activity.getIntent().getIntArrayExtra(ContainerInput.EXTRA_SHORTCUTS);
+                GameInput.install(activity.getWindow(), bindings, container, shortcuts);
             }
 
             @Override
             public void onActivityPaused(Activity activity) {
-                Window.Callback callback = activity.getWindow().getCallback();
-                if (callback instanceof GameInput) {
-                    ((GameInput) callback).releaseKeys();
-                }
+                GameInput.release(activity.getWindow());
             }
 
             @Override public void onActivityStarted(Activity activity) {}

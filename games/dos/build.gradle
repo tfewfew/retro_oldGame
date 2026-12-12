@@ -22,6 +22,7 @@ def sdk = androidComponents.sdkComponents.sdkDirectory
 def platformJar = sdk.map { it.file('platforms/android-36/android.jar') }
 def bridgeClasses = tasks.register('compileDosboxBridge', JavaCompile) {
     source = fileTree('src/bridge/java') { include '**/*.java' }
+    source rootProject.file('engines/android-runtimes/src/main/java/com/retrooldgame/engines/androidruntimes/ContainerInput.java')
     classpath = files(platformJar)
     options.release = 8
     destinationDirectory = layout.buildDirectory.dir('classes/dosboxBridge')
@@ -30,6 +31,8 @@ def bridgeJar = tasks.register('dosboxBridgeJar', Jar) {
     archiveFileName = 'dosbox-bridge.jar'
     destinationDirectory = layout.buildDirectory.dir('intermediates/dosboxBridge')
     from bridgeClasses.flatMap { it.destinationDirectory }
+    // The main APK supplies this interface to the engine's class loader.
+    exclude 'com/retrooldgame/engines/androidruntimes/ContainerInput.class'
 }
 
 def bridgeAssets = layout.buildDirectory.dir('generated/dosboxBridgeAssets')
